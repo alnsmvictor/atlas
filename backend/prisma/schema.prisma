@@ -35,8 +35,9 @@ model Workspace {
 
   owner User @relation("WorkspaceOwner", fields: [ownerId], references: [id])
 
-  members  WorkspaceMember[]
-  accounts Account[]
+  members      WorkspaceMember[]
+  accounts     Account[]
+  transactions Transaction[]
 
   @@map("workspaces")
 }
@@ -87,7 +88,48 @@ model Account {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  workspace               Workspace     @relation(fields: [workspaceId], references: [id])
+  sourceTransactions      Transaction[] @relation("SourceAccount")
+  destinationTransactions Transaction[] @relation("DestinationAccount")
 
   @@map("accounts")
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum TransactionStatus {
+  PENDING
+  PAID
+  CANCELED
+}
+
+model Transaction {
+  id String @id @default(uuid())
+
+  workspaceId          String  @map("workspace_id")
+  sourceAccountId      String? @map("source_account_id")
+  destinationAccountId String? @map("destination_account_id")
+
+  type   TransactionType
+  status TransactionStatus @default(PAID)
+
+  amount      Decimal
+  description String
+  notes       String?
+
+  transactionDate DateTime @map("transaction_date")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  sourceAccount      Account? @relation("SourceAccount", fields: [sourceAccountId], references: [id])
+  destinationAccount Account? @relation("DestinationAccount", fields: [destinationAccountId], references: [id])
+
+  @@map("transactions")
 }

@@ -3,47 +3,73 @@ import { prisma } from "../../shared/database/prisma";
 type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 export class AccountsRepository {
-  async create(
-    data: {
-      workspaceId: string;
-      name: string;
-      institution?: string;
-      type: "CHECKING" | "SAVINGS" | "INVESTMENT" | "CASH";
-      currency: string;
-      description?: string;
-      initialBalance: number;
-      currentBalance: number;
-      color?: string;
-      icon?: string;
-    },
-    tx: PrismaTransaction = prisma
-  ) {
-    return tx.account.create({
-      data,
-    });
-  }
+    async create(
+        data: {
+            workspaceId: string;
+            name: string;
+            institution?: string;
+            type: "CHECKING" | "SAVINGS" | "INVESTMENT" | "CASH";
+            currency: string;
+            description?: string;
+            initialBalance: number;
+            currentBalance: number;
+            color?: string;
+            icon?: string;
+        },
+        tx: PrismaTransaction = prisma
+    ) {
+        return tx.account.create({
+            data,
+        });
+    }
 
-  async findAllByWorkspace(workspaceId: string) {
-    return prisma.account.findMany({
-      where: {
-        workspaceId,
-        isActive: true,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
-  }
+    async findAllByWorkspace(workspaceId: string) {
+        return prisma.account.findMany({
+            where: {
+                workspaceId,
+                isActive: true,
+            },
+            orderBy: {
+                createdAt: "desc",
+            },
+        });
+    }
 
-  async findById(id: string, workspaceId: string) {
-  return prisma.account.findFirst({
-    where: {
-      id,
-      workspaceId,
-      isActive: true,
-    },
-  });
-}
+    async findById(id: string, workspaceId: string) {
+        return prisma.account.findFirst({
+            where: {
+                id,
+                workspaceId,
+                isActive: true,
+            },
+        });
+    }
+
+    async increaseBalance( accountId: string, amount: number, tx: PrismaTransaction = prisma) {
+        return tx.account.update({
+            where: {
+                id: accountId,
+            },
+            data: {
+                currentBalance: {
+                    increment: amount,
+                },
+            },
+        });
+    }
+
+    async decreaseBalance( accountId: string, amount: number, tx: PrismaTransaction = prisma) {
+        return tx.account.update({
+            where: {
+                id: accountId,
+            },
+            data: {
+                currentBalance: {
+                    decrement: amount,
+                },
+            },
+        });
+    }
 }
 
 export const accountsRepository = new AccountsRepository();

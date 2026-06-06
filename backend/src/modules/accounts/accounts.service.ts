@@ -32,7 +32,7 @@ export class AccountsService {
   }
 
   return account;
-}
+  }
 }
 
 export const accountsService = new AccountsService();
