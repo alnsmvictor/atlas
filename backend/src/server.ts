@@ -1,28 +1,29 @@
+import cors from "cors";
 import express from "express";
 import { env } from "./config/env";
 import { authRoutes } from "./modules/auth/auth.routes";
 import { usersRoutes } from "./modules/users/users.routes";
-import { accountsRoutes } from "./modules/accounts/accounts.routes";
-import { errorMiddleware } from "./middlewares/error.middleware";
 import { workspacesRoutes } from "./modules/workspaces/workspaces.routes";
-import { transactionsRoutes } from "./modules/transactions/transactions.routes";
+import { accountsRoutes } from "./modules/accounts/accounts.routes";
 import { categoriesRoutes } from "./modules/categories/categories.routes";
+import { transactionsRoutes } from "./modules/transactions/transactions.routes";
 import { dashboardRoutes } from "./modules/dashboard/dashboard.routes";
+import { errorMiddleware } from "./middlewares/error.middleware";
 
 const app = express();
 
-app.use(express.json());
+app.use(cors({
+  origin: "http://localhost:4200",
+}));
 
-app.get("/", (_req, res) => {
-  res.send("Atlas API");
-});
+app.use(express.json());
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", usersRoutes);
-app.use("/api/v1/accounts", accountsRoutes);
 app.use("/api/v1/workspaces", workspacesRoutes);
-app.use("/api/v1/transactions", transactionsRoutes);
+app.use("/api/v1/accounts", accountsRoutes);
 app.use("/api/v1/categories", categoriesRoutes);
+app.use("/api/v1/transactions", transactionsRoutes);
 app.use("/api/v1/dashboard", dashboardRoutes);
 
 app.use(errorMiddleware);

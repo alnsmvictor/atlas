@@ -1,0 +1,38 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  color: var(--atlas-on-surface);
+  background: var(--atlas-surface-page);
+}
+
+.app-layout {
+  min-height: 100dvh;
+}
+
+.app-layout__content {
+  min-height: 100dvh;
+  margin-left: 256px;
+  padding: 80px 40px 40px;
+  overflow-x: clip;
+}
+
+.app-layout__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: none;
+  cursor: pointer;
+  background: rgba(17, 28, 45, 0.46);
+  border: 0;
+}
+
+@media (max-width: 900px) {
+  .app-layout__content {
+    margin-left: 0;
+    padding: 72px 16px 24px;
+  }
+
+  .app-layout__overlay--visible {
+    display: block;
+  }
+}

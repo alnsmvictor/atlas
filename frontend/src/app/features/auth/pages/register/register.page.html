@@ -1,0 +1,132 @@
+<div class="register-page">
+  <section class="register-visual" aria-label="Atlas cadastro institucional">
+    <img
+      class="register-visual__image"
+      src="https://lh3.googleusercontent.com/aida-public/AB6AXuCMlTPmxEDaEjUYMx7o5bo2c-qAz83IBZuMW6G0k20fMlGz9XX4p1TxWBr0CPmespJD4cQjOoT6gH5eMBBFauYBevxvbFEm4I7TBtHEDX9iAQ01s1RPdeeAVy-obfv9Gt9eqh0uRLeolt2MONn5h6C19BHCcB7NAz4P0yc38sK94PtdQSLymD7k3RRkxbgJIxkjW-BVn_h86VXsGz0MxUfCsU-QVbxGMlb2UMRq29Ccer72fec_W4Jt-T46EqZApI0T9g6DgHifUg"
+      alt="Arquitetura abstrata em tons escuros e verdes"
+    />
+
+    <div class="register-visual__content">
+      <div class="brand-mark">
+        <span class="material-symbols-outlined" aria-hidden="true">account_balance</span>
+        <strong>Atlas</strong>
+      </div>
+
+      <h1>Eleve sua autonomia financeira.</h1>
+      <p>
+        Entre para uma plataforma de gestao patrimonial com padrao institucional,
+        clareza operacional e seguranca preparada para o crescimento.
+      </p>
+
+      <div class="trust-list" aria-label="Indicadores de confianca">
+        <div class="trust-item">
+          <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
+          <strong>Infraestrutura de seguranca Tier-1</strong>
+        </div>
+        <div class="trust-item">
+          <span class="material-symbols-outlined" aria-hidden="true">speed</span>
+          <strong>Execucao em tempo real de alta performance</strong>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="register-main">
+    <div class="register-card">
+      <div class="mobile-brand">
+        <span class="material-symbols-outlined" aria-hidden="true">account_balance</span>
+        <strong>Atlas</strong>
+      </div>
+
+      <header class="register-header">
+        <h2>Criar conta</h2>
+        <p>Comece sua jornada institucional com o Atlas.</p>
+      </header>
+
+      <form class="register-form" [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
+        <div class="form-field">
+          <label for="name">Nome Completo</label>
+          <input
+            id="name"
+            type="text"
+            formControlName="name"
+            autocomplete="name"
+            placeholder="Digite seu nome"
+            [class.input-error]="hasError('name', 'required') || hasError('name', 'minlength')"
+          />
+          <p class="field-error" *ngIf="hasError('name', 'required')">Informe seu nome completo</p>
+          <p class="field-error" *ngIf="hasError('name', 'minlength')">Nome deve possuir pelo menos 3 caracteres</p>
+        </div>
+
+        <div class="form-field">
+          <label for="email">Email</label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="voce@email.com"
+            [class.input-error]="hasError('email', 'required') || hasError('email', 'email')"
+          />
+          <p class="field-error" *ngIf="hasError('email', 'required')">Informe seu email</p>
+          <p class="field-error" *ngIf="hasError('email', 'email')">Informe um email valido</p>
+        </div>
+
+        <div class="form-field">
+          <label for="password">Senha</label>
+          <div class="password-field">
+            <input
+              id="password"
+              [type]="showPassword ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="new-password"
+              placeholder="••••••••"
+              [class.input-error]="hasError('password', 'required') || hasError('password', 'minlength')"
+            />
+            <button
+              class="password-field__toggle"
+              type="button"
+              (click)="togglePasswordVisibility()"
+              [attr.aria-label]="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">
+                {{ showPassword ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+          <p class="field-error" *ngIf="hasError('password', 'required')">Informe uma senha</p>
+          <p class="field-error" *ngIf="hasError('password', 'minlength')">
+            Senha deve possuir pelo menos 8 caracteres
+          </p>
+        </div>
+
+        <div class="terms-field">
+          <input
+            id="terms"
+            type="checkbox"
+            formControlName="terms"
+            [class.input-error]="hasError('terms', 'required')"
+          />
+          <label for="terms">
+            Aceito os <a href="#">Termos de Uso</a> e <a href="#">Politica de Privacidade</a>
+          </label>
+        </div>
+        <p class="field-error field-error--terms" *ngIf="hasError('terms', 'required')">
+          Aceite os termos para continuar
+        </p>
+
+        <p class="form-error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+        <button class="submit-button" type="submit" [disabled]="registerForm.invalid || isLoading">
+          <span class="button-spinner" *ngIf="isLoading" aria-hidden="true"></span>
+          <span>{{ isLoading ? 'Criando conta...' : 'Criar Conta' }}</span>
+        </button>
+
+        <p class="signin-link">
+          Ja possui uma conta?
+          <a routerLink="/login">Entrar</a>
+        </p>
+      </form>
+    </div>
+  </main>
+</div>

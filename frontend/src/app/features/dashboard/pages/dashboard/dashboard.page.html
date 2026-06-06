@@ -1,0 +1,153 @@
+<div class="dashboard">
+  <section class="summary-grid" aria-label="Resumo financeiro">
+    <article class="summary-card" *ngFor="let card of summaryCards">
+      <div class="summary-card__top">
+        <div class="metric-icon" [class]="'metric-icon metric-icon--' + card.tone">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ card.icon }}</span>
+        </div>
+        <span class="metric-badge" [class]="'metric-badge metric-badge--' + card.tone">{{ card.trend }}</span>
+      </div>
+      <p>{{ card.label }}</p>
+      <strong>{{ card.value }}</strong>
+    </article>
+  </section>
+
+  <section class="bento-grid">
+    <article class="panel">
+      <div class="panel__header">
+        <h3>Gastos por Categoria</h3>
+        <button class="details-button" type="button">
+          <span>Ver Detalhes</span>
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+
+      <div class="category-chart">
+        <div class="donut" aria-label="Grafico de gastos por categoria">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="donut__track" cx="18" cy="18" r="16" fill="none" stroke-width="4" />
+            <circle class="donut__primary" cx="18" cy="18" r="16" fill="none" stroke-dasharray="40 60"
+              stroke-dashoffset="0" stroke-width="4" />
+            <circle class="donut__tertiary" cx="18" cy="18" r="16" fill="none" stroke-dasharray="30 70"
+              stroke-dashoffset="-40" stroke-width="4" />
+            <circle class="donut__secondary" cx="18" cy="18" r="16" fill="none" stroke-dasharray="20 80"
+              stroke-dashoffset="-70" stroke-width="4" />
+          </svg>
+          <div>
+            <span>Total</span>
+            <strong>R$ 8.4k</strong>
+          </div>
+        </div>
+
+        <div class="category-list">
+          <div class="category-list__item" *ngFor="let category of categories">
+            <span class="category-dot" [class]="'category-dot category-dot--' + category.tone"></span>
+            <span>{{ category.label }}</span>
+            <strong>{{ category.value }}</strong>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel__header">
+        <h3>Renda vs Despesas</h3>
+        <div class="legend">
+          <span><i class="legend__dot legend__dot--income"></i>Renda</span>
+          <span><i class="legend__dot legend__dot--expense"></i>Despesa</span>
+        </div>
+      </div>
+
+      <div class="bar-chart">
+        <div class="bar-chart__month" *ngFor="let month of months" [class.bar-chart__month--active]="month.active">
+          <div class="bar-chart__bars">
+            <span class="bar-chart__bar bar-chart__bar--income" [style.height.%]="month.income"></span>
+            <span class="bar-chart__bar bar-chart__bar--expense" [style.height.%]="month.expense"></span>
+          </div>
+          <span>{{ month.label }}</span>
+        </div>
+      </div>
+
+      <div class="profit-callout">
+        <span>Lucro Liquido no Periodo</span>
+        <strong>R$ +28.400</strong>
+      </div>
+    </article>
+  </section>
+
+  <section class="panel">
+    <div class="panel__header">
+      <h3>Proximos Eventos Financeiros</h3>
+      <span class="pending-badge">04 Pendentes</span>
+    </div>
+
+    <div class="event-grid">
+      <article class="event-card" *ngFor="let event of events">
+        <div class="event-card__header">
+          <div class="event-card__icon" [class]="'event-card__icon event-card__icon--' + event.tone">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ event.icon }}</span>
+          </div>
+          <div>
+            <h4>{{ event.title }}</h4>
+            <p>{{ event.description }}</p>
+          </div>
+        </div>
+        <div class="event-card__footer">
+          <strong>{{ event.value }}</strong>
+          <button type="button" aria-label="Acao do evento financeiro">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ event.actionIcon }}</span>
+          </button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel panel--chart">
+    <div class="panel__header">
+      <div>
+        <h3>Evolucao Patrimonial</h3>
+        <p>Crescimento total nos ultimos 12 meses</p>
+      </div>
+      <div class="segmented-control" aria-label="Periodo do grafico">
+        <button class="segmented-control__item segmented-control__item--active" type="button">12 Meses</button>
+        <button class="segmented-control__item" type="button">6 Meses</button>
+        <button class="segmented-control__item" type="button">YTD</button>
+      </div>
+    </div>
+
+    <div class="asset-chart">
+      <svg viewBox="0 0 1000 300" preserveAspectRatio="none" role="img" aria-label="Grafico de evolucao patrimonial">
+        <defs>
+          <linearGradient id="chartGradient" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#22c55e" stop-opacity="0.2" />
+            <stop offset="100%" stop-color="#22c55e" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <path d="M0,280 Q100,260 200,230 T400,180 T600,120 T800,80 T1000,40 L1000,300 L0,300 Z"
+          fill="url(#chartGradient)" />
+        <path d="M0,280 Q100,260 200,230 T400,180 T600,120 T800,80 T1000,40" fill="none" stroke="#22c55e"
+          stroke-linecap="round" stroke-width="4" />
+        <circle cx="200" cy="230" r="6" fill="#ffffff" stroke="#22c55e" stroke-width="3" />
+        <circle cx="600" cy="120" r="6" fill="#ffffff" stroke="#22c55e" stroke-width="3" />
+        <circle cx="1000" cy="40" r="6" fill="#ffffff" stroke="#22c55e" stroke-width="3" />
+      </svg>
+
+      <div class="asset-chart__tooltip">
+        <p>Jun 2024</p>
+        <strong>R$ 1.240.400</strong>
+      </div>
+    </div>
+
+    <div class="chart-axis">
+      <span>Jul 23</span>
+      <span>Out 23</span>
+      <span>Jan 24</span>
+      <span>Abr 24</span>
+      <span>Hoje</span>
+    </div>
+  </section>
+
+  <button class="dashboard-fab" type="button" aria-label="Nova transacao">
+    <span class="material-symbols-outlined" aria-hidden="true">add</span>
+  </button>
+</div>
