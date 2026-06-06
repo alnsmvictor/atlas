@@ -180,6 +180,7 @@ Response:
 "message": "Usuário atualizado com sucesso"
 }
 
+
 # Workspaces
 
 ## POST /workspaces
@@ -262,3 +263,38 @@ Formato padrão:
 Todos os endpoints protegidos exigem:
 
 Authorization: Bearer TOKEN
+
+# Endpoints Implementados
+
+## Auth
+
+POST /api/v1/auth/register
+POST /api/v1/auth/login
+
+## Users
+
+GET /api/v1/users/me
+
+## Workspaces
+
+GET /api/v1/workspaces
+
+## Accounts
+
+POST /api/v1/accounts
+GET /api/v1/accounts
+GET /api/v1/accounts/:id
+
+## Categories
+
+POST /api/v1/categories
+GET /api/v1/categories
+
+## Transactions
+
+POST /api/v1/transactions
+GET /api/v1/transactions
+
+## Dashboard
+
+GET /api/v1/dashboard/summary
