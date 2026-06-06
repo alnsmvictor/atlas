@@ -38,6 +38,7 @@ model Workspace {
   members      WorkspaceMember[]
   accounts     Account[]
   transactions Transaction[]
+  categories   Category[]
 
   @@map("workspaces")
 }
@@ -128,8 +129,30 @@ model Transaction {
 
   workspace Workspace @relation(fields: [workspaceId], references: [id])
 
-  sourceAccount      Account? @relation("SourceAccount", fields: [sourceAccountId], references: [id])
-  destinationAccount Account? @relation("DestinationAccount", fields: [destinationAccountId], references: [id])
+  sourceAccount      Account?  @relation("SourceAccount", fields: [sourceAccountId], references: [id])
+  destinationAccount Account?  @relation("DestinationAccount", fields: [destinationAccountId], references: [id])
+  categoryId         String?   @map("category_id")
+  category           Category? @relation(fields: [categoryId], references: [id])
 
   @@map("transactions")
+}
+
+model Category {
+  id String @id @default(uuid())
+
+  workspaceId String @map("workspace_id")
+
+  name  String
+  type  TransactionType
+  color String?
+  icon  String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  transactions Transaction[]
+
+  @@map("categories")
 }

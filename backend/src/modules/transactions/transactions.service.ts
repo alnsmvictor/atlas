@@ -2,6 +2,7 @@ import { prisma } from "../../shared/database/prisma";
 import { AppError } from "../../shared/errors/AppError";
 
 import { accountsRepository } from "../accounts/accounts.repository";
+import { categoriesRepository } from "../categories/categories.repository";
 import { transactionsRepository } from "./transactions.repository";
 
 import { CreateTransactionDTO } from "./transactions.types";
@@ -45,12 +46,36 @@ export class TransactionsService {
     if (
       data.type === "TRANSFER" &&
       data.sourceAccountId ===
-        data.destinationAccountId
+      data.destinationAccountId
     ) {
       throw new AppError(
         "Contas de origem e destino devem ser diferentes",
         400
       );
+    }
+
+    if (data.sourceAccountId) {
+      const sourceAccount = await accountsRepository.findById(data.sourceAccountId, workspaceId);
+
+      if (!sourceAccount) {
+        throw new AppError("Conta de origem não encontrada", 404);
+      }
+    }
+
+    if (data.destinationAccountId) {
+      const destinationAccount = await accountsRepository.findById(data.destinationAccountId, workspaceId);
+
+      if (!destinationAccount) {
+        throw new AppError("Conta de destino não encontrada", 404);
+      }
+    }
+
+    if (data.categoryId) {
+      const category = await categoriesRepository.findById(data.categoryId, workspaceId);
+
+      if (!category) {
+        throw new AppError("Categoria não encontrada", 404);
+      }
     }
 
     return prisma.$transaction(async (tx) => {
@@ -106,6 +131,7 @@ export class TransactionsService {
           notes: data.notes,
           transactionDate:
             data.transactionDate,
+          categoryId: data.categoryId,
         },
         tx
       );
@@ -113,9 +139,8 @@ export class TransactionsService {
   }
 
   async findAll(workspaceId: string) {
-  return transactionsRepository.findAllByWorkspace(workspaceId);
+    return transactionsRepository.findAllByWorkspace(workspaceId);
   }
 }
 
-export const transactionsService =
-  new TransactionsService();
+export const transactionsService = new TransactionsService();

@@ -13,6 +13,7 @@ export class TransactionsRepository {
       destinationAccountId?: string;
       notes?: string;
       transactionDate: Date;
+      categoryId?: string;
     },
     tx: PrismaTransaction = prisma
   ) {

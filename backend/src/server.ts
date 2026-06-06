@@ -6,6 +6,7 @@ import { accountsRoutes } from "./modules/accounts/accounts.routes";
 import { errorMiddleware } from "./middlewares/error.middleware";
 import { workspacesRoutes } from "./modules/workspaces/workspaces.routes";
 import { transactionsRoutes } from "./modules/transactions/transactions.routes";
+import { categoriesRoutes } from "./modules/categories/categories.routes";
 
 const app = express();
 
@@ -20,6 +21,7 @@ app.use("/api/v1/users", usersRoutes);
 app.use("/api/v1/accounts", accountsRoutes);
 app.use("/api/v1/workspaces", workspacesRoutes);
 app.use("/api/v1/transactions", transactionsRoutes);
+app.use("/api/v1/categories", categoriesRoutes);
 
 app.use(errorMiddleware);
 

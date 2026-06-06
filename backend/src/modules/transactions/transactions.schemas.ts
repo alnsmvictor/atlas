@@ -8,4 +8,5 @@ export const createTransactionSchema = z.object({
   destinationAccountId: z.string().uuid().optional(),
   notes: z.string().optional(),
   transactionDate: z.coerce.date(),
+  categoryId: z.string().uuid().optional(),
 });
