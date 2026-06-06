@@ -1,7 +1,10 @@
 import express from "express";
 import { env } from "./config/env";
 import { authRoutes } from "./modules/auth/auth.routes";
+import { usersRoutes } from "./modules/users/users.routes";
+import { accountsRoutes } from "./modules/accounts/accounts.routes";
 import { errorMiddleware } from "./middlewares/error.middleware";
+import { workspacesRoutes } from "./modules/workspaces/workspaces.routes";
 
 const app = express();
 
@@ -12,6 +15,9 @@ app.get("/", (_req, res) => {
 });
 
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/users", usersRoutes);
+app.use("/api/v1/accounts", accountsRoutes);
+app.use("/api/v1/workspaces", workspacesRoutes);
 
 app.use(errorMiddleware);
 

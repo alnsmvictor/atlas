@@ -16,8 +16,8 @@ model User {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  ownedWorkspaces Workspace[] @relation("WorkspaceOwner")
-  memberships WorkspaceMember[]
+  ownedWorkspaces Workspace[]       @relation("WorkspaceOwner")
+  memberships     WorkspaceMember[]
 
   @@map("users")
 }
@@ -35,7 +35,8 @@ model Workspace {
 
   owner User @relation("WorkspaceOwner", fields: [ownerId], references: [id])
 
-  members WorkspaceMember[]
+  members  WorkspaceMember[]
+  accounts Account[]
 
   @@map("workspaces")
 }
@@ -44,7 +45,7 @@ model WorkspaceMember {
   id String @id @default(uuid())
 
   workspaceId String @map("workspace_id")
-  userId String @map("user_id")
+  userId      String @map("user_id")
 
   role String
 
@@ -52,7 +53,41 @@ model WorkspaceMember {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id])
-  user User @relation(fields: [userId], references: [id])
+  user      User      @relation(fields: [userId], references: [id])
 
   @@map("workspace_members")
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  INVESTMENT
+  CASH
+}
+
+model Account {
+  id String @id @default(uuid())
+
+  workspaceId String @map("workspace_id")
+
+  name        String
+  institution String?
+  type        AccountType
+  currency    String      @default("BRL")
+  description String?
+
+  initialBalance Decimal @default(0) @map("initial_balance")
+  currentBalance Decimal @default(0) @map("current_balance")
+
+  isActive Boolean @default(true) @map("is_active")
+
+  color String?
+  icon  String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@map("accounts")
 }

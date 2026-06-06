@@ -27,6 +27,34 @@ export class WorkspacesRepository {
       data,
     });
   }
+
+  async findMember(workspaceId: string, userId: string) {
+    return prisma.workspaceMember.findFirst({
+      where: {
+        workspaceId,
+        userId,
+      },
+    });
+  }
+
+  async findByUserId(userId: string) {
+  return prisma.workspaceMember.findMany({
+    where: {
+      userId,
+    },
+    select: {
+      role: true,
+      workspace: {
+        select: {
+          id: true,
+          name: true,
+          type: true,
+          createdAt: true,
+        },
+      },
+    },
+  });
+}
 }
 
 export const workspacesRepository = new WorkspacesRepository();
