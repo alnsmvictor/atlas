@@ -4,6 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -16,7 +17,7 @@ model User {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   ownedWorkspaces Workspace[] @relation("WorkspaceOwner")
-  memberships     WorkspaceMember[]
+  memberships WorkspaceMember[]
 
   @@map("users")
 }
@@ -43,7 +44,7 @@ model WorkspaceMember {
   id String @id @default(uuid())
 
   workspaceId String @map("workspace_id")
-  userId      String @map("user_id")
+  userId String @map("user_id")
 
   role String
 
@@ -51,7 +52,7 @@ model WorkspaceMember {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id])
-  user      User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 
   @@map("workspace_members")
 }

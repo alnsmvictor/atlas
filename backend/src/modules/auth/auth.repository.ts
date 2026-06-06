@@ -1,4 +1,5 @@
 import { prisma } from "../../shared/database/prisma";
+type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 export class AuthRepository {
   async findByEmail(email: string) {
@@ -9,12 +10,15 @@ export class AuthRepository {
     });
   }
 
-  async createUser(data: {
-    name: string;
-    email: string;
-    passwordHash: string;
-  }) {
-    return prisma.user.create({
+   async createUser(
+    data: {
+      name: string;
+      email: string;
+      passwordHash: string;
+    },
+    tx: PrismaTransaction = prisma
+  ) {
+    return tx.user.create({
       data,
     });
   }
