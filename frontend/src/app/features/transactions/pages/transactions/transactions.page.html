@@ -1,0 +1,555 @@
+<div class="transactions-ledger">
+  <header class="ledger-header">
+    <div>
+      <div class="ledger-header__title">
+        <h1>Transaction Ledger</h1>
+        <span class="audit-pill">
+          <i aria-hidden="true"></i>
+          Live audit active
+        </span>
+      </div>
+      <p>Fluxo financeiro real do workspace, organizado para auditoria rapida.</p>
+    </div>
+
+    <div class="ledger-header__actions">
+      <button class="secondary-action" type="button" (click)="openCategoryModal()">
+        <span class="material-symbols-outlined" aria-hidden="true">category</span>
+        <span>Categorias</span>
+      </button>
+      <button class="primary-action ledger-header__action" type="button" (click)="createTransaction()">
+        <span class="material-symbols-outlined" aria-hidden="true">add</span>
+        <span>Nova transacao</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="mobile-insights" aria-label="Insights de fluxo mensal">
+    <h2>Monthly Flow Insights</h2>
+    <div class="flow-card">
+      <div class="flow-chart" *ngIf="flowBars().length > 0; else emptyChart">
+        <div class="flow-chart__bar" *ngFor="let bar of flowBars()" [class]="'flow-chart__bar flow-chart__bar--' + bar.tone">
+          <span [style.height.%]="bar.height"></span>
+          <small>{{ bar.label }}</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mobile-summary" aria-label="Resumo mobile">
+    <article *ngFor="let card of summaryCards()" [class]="'mobile-summary__card mobile-summary__card--' + card.tone">
+      <p>{{ card.label }}</p>
+      <strong>{{ card.value }}</strong>
+      <span>{{ card.helper }}</span>
+    </article>
+  </section>
+
+  <nav class="mobile-chips" aria-label="Filtros rapidos">
+    <button type="button">Mes atual</button>
+    <button type="button">Receitas</button>
+    <button type="button">Despesas</button>
+    <button type="button">Transferencias</button>
+    <button class="mobile-chip-action" type="button" (click)="openCategoryModal()">
+      <span class="material-symbols-outlined" aria-hidden="true">category</span>
+      <span>Categorias</span>
+    </button>
+  </nav>
+
+  <div class="ledger-shell">
+    <aside class="ledger-filters" aria-label="Filtros de transacoes">
+      <section>
+        <h2>Periodo</h2>
+        <button class="filter-option filter-option--active" type="button">
+          <span>Mes atual</span>
+          <span class="material-symbols-outlined" aria-hidden="true">check</span>
+        </button>
+        <button class="filter-option" type="button">Ultimos 30 dias</button>
+        <button class="filter-option" type="button">Pendentes</button>
+      </section>
+
+      <section>
+        <h2>Tipo e fluxo</h2>
+        <div class="filter-check">
+          <span class="filter-check__dot filter-check__dot--income"></span>
+          <span>Receitas</span>
+          <strong>{{ formatCurrency(totalIncome()) }}</strong>
+        </div>
+        <div class="filter-check">
+          <span class="filter-check__dot filter-check__dot--expense"></span>
+          <span>Despesas</span>
+          <strong>{{ formatCurrency(totalExpense()) }}</strong>
+        </div>
+        <div class="filter-check">
+          <span class="filter-check__dot filter-check__dot--transfer"></span>
+          <span>Transferencias</span>
+          <strong>{{ transactions().length }}</strong>
+        </div>
+      </section>
+
+      <button class="category-manager-button" type="button" (click)="openCategoryModal()">
+        <span class="material-symbols-outlined" aria-hidden="true">category</span>
+        <span>Categorias</span>
+        <strong>{{ categories().length }}</strong>
+      </button>
+
+      <button class="reset-button" type="button">
+        <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+        <span>Resetar filtros</span>
+      </button>
+    </aside>
+
+    <main class="ledger-content">
+      <section class="insights-panel">
+        <div class="insights-panel__chart">
+          <div class="insights-panel__eyebrow">
+            <span class="material-symbols-outlined" aria-hidden="true">query_stats</span>
+            <span>Monthly Flow Insights</span>
+          </div>
+
+          <div class="flow-chart flow-chart--desktop" *ngIf="flowBars().length > 0; else emptyChart">
+            <div class="flow-chart__bar" *ngFor="let bar of flowBars()" [class]="'flow-chart__bar flow-chart__bar--' + bar.tone">
+              <span [style.height.%]="bar.height"></span>
+              <small>{{ bar.label }}</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="insights-panel__cards">
+          <article *ngFor="let card of summaryCards()" [class]="'insight-card insight-card--' + card.tone">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ card.icon }}</span>
+            <p>{{ card.label }}</p>
+            <strong>{{ card.value }}</strong>
+            <small>{{ card.helper }}</small>
+          </article>
+        </div>
+      </section>
+
+      <section class="ledger-table" aria-label="Lista de transacoes">
+        <div class="ledger-table__header">
+          <div>
+            <h2>Auditoria de transacoes</h2>
+            <p>{{ transactions().length }} registro(s) retornado(s) pela API.</p>
+          </div>
+          <button class="secondary-action" type="button">
+            <span class="material-symbols-outlined" aria-hidden="true">file_download</span>
+            <span>Exportar</span>
+          </button>
+        </div>
+
+        <div class="alert alert--error" *ngIf="!isLoading() && errorMessage()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ errorMessage() }}</p>
+        </div>
+
+        <div class="state-card" *ngIf="isLoading()">
+          <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
+          <p>Carregando transacoes...</p>
+        </div>
+
+        <div class="empty-state" *ngIf="!isLoading() && !errorMessage() && transactions().length === 0">
+          <div class="empty-state__icon">
+            <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+          </div>
+          <h3>Nenhuma transacao encontrada</h3>
+          <p>Registre sua primeira movimentacao para acompanhar seu fluxo financeiro.</p>
+          <button class="primary-action" type="button" (click)="createTransaction()">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            <span>Nova transacao</span>
+          </button>
+        </div>
+
+        <div class="ledger-list" *ngIf="!isLoading() && !errorMessage() && transactions().length > 0">
+          <div class="ledger-list__head" aria-hidden="true">
+            <span></span>
+            <span>Descricao e narrativa</span>
+            <span>Classificacao</span>
+            <span>Data</span>
+            <span>Status</span>
+            <span>Valor</span>
+            <span>Acoes</span>
+          </div>
+
+          <article
+            class="ledger-row"
+            *ngFor="let transaction of transactions()"
+            [class]="'ledger-row ledger-row--' + transaction.type.toLowerCase()"
+          >
+            <div class="ledger-row__icon">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ getTypeIcon(transaction.type) }}</span>
+            </div>
+
+            <div class="ledger-row__description">
+              <strong>{{ transaction.description }}</strong>
+              <span>{{ transaction.notes || getTypeLabel(transaction.type) + ' as ' + formatTime(transaction.transactionDate) }}</span>
+            </div>
+
+            <span class="type-pill">{{ getTypeLabel(transaction.type) }}</span>
+            <span class="ledger-row__date">{{ formatDate(transaction.transactionDate) }}</span>
+            <span class="status-dot" [class]="'status-dot status-dot--' + transaction.status.toLowerCase()" [title]="getStatusLabel(transaction.status)">
+              {{ getStatusLabel(transaction.status) }}
+            </span>
+            <strong class="ledger-row__amount">{{ formatAmount(transaction) }}</strong>
+            <div class="ledger-row__actions">
+              <button type="button" aria-label="Editar transacao" (click)="openEditModal(transaction)">
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+              </button>
+              <button class="ledger-row__action--danger" type="button" aria-label="Excluir transacao" (click)="openDeleteConfirmation(transaction)">
+                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <button class="mobile-fab" type="button" aria-label="Nova transacao" (click)="createTransaction()">
+    <span class="material-symbols-outlined" aria-hidden="true">add</span>
+  </button>
+
+  <div
+    class="transaction-modal"
+    *ngIf="isCreateModalOpen()"
+    [class.transaction-modal--closing]="isCreateModalClosing()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="transaction-modal-title"
+  >
+    <button
+      class="transaction-modal__backdrop"
+      type="button"
+      aria-label="Fechar modal"
+      (click)="closeTransactionModal()"
+    ></button>
+
+    <section class="transaction-modal__sheet">
+      <header class="transaction-modal__header">
+        <div>
+          <span class="transaction-modal__eyebrow">Atlas Transactions</span>
+          <h2 id="transaction-modal-title">{{ mode() === "edit" ? "Editar transacao" : "Nova transacao" }}</h2>
+          <p>{{ mode() === "edit" ? "Atualize os dados desta movimentacao." : "Registre uma receita, despesa ou transferencia." }}</p>
+        </div>
+
+        <button class="transaction-modal__close" type="button" aria-label="Fechar" (click)="closeTransactionModal()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <form class="transaction-form" [formGroup]="transactionForm" (ngSubmit)="submitTransaction()">
+        <section class="transaction-type-toggle" aria-label="Tipo da transacao">
+          <button
+            *ngFor="let option of transactionTypes"
+            type="button"
+            class="transaction-type-button"
+            [class.transaction-type-button--active]="transactionForm.controls.type.value === option.value"
+            [class.transaction-type-button--income]="option.value === 'INCOME'"
+            [class.transaction-type-button--expense]="option.value === 'EXPENSE'"
+            [class.transaction-type-button--transfer]="option.value === 'TRANSFER'"
+            (click)="selectTransactionType(option.value)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">{{ option.icon }}</span>
+            <span>{{ option.label }}</span>
+          </button>
+        </section>
+
+        <label class="transaction-amount">
+          <span>Valor</span>
+          <div class="transaction-amount__control">
+            <strong aria-hidden="true">R$</strong>
+            <input
+              type="number"
+              inputmode="decimal"
+              min="0.01"
+              step="0.01"
+              formControlName="amount"
+              placeholder="0,00"
+            />
+          </div>
+        </label>
+        <p class="field-error" *ngIf="hasFieldError('amount', 'required')">Informe o valor da transacao.</p>
+        <p class="field-error" *ngIf="hasFieldError('amount', 'min')">O valor deve ser maior que zero.</p>
+
+        <div class="form-grid">
+          <label class="form-field form-field--wide">
+            <span>Descricao</span>
+            <input type="text" formControlName="description" placeholder="Mercado, salario, aluguel..." />
+            <small *ngIf="hasFieldError('description', 'required')">Informe uma descricao.</small>
+            <small *ngIf="hasFieldError('description', 'minlength')">Use pelo menos 2 caracteres.</small>
+          </label>
+
+          <label class="form-field" *ngIf="shouldShowSourceAccount()">
+            <span>Conta de origem</span>
+            <select formControlName="sourceAccountId">
+              <option value="">Selecione uma conta</option>
+              <option *ngFor="let account of accounts()" [value]="account.id">{{ getAccountLabel(account) }}</option>
+            </select>
+            <small *ngIf="hasFormError('sourceAccountRequired')">Selecione a conta de origem.</small>
+          </label>
+
+          <label class="form-field" *ngIf="shouldShowDestinationAccount()">
+            <span>Conta de destino</span>
+            <select formControlName="destinationAccountId">
+              <option value="">Selecione uma conta</option>
+              <option *ngFor="let account of accounts()" [value]="account.id">{{ getAccountLabel(account) }}</option>
+            </select>
+            <small *ngIf="hasFormError('destinationAccountRequired')">Selecione a conta de destino.</small>
+            <small *ngIf="hasFormError('sameAccountTransfer')">Origem e destino devem ser contas diferentes.</small>
+          </label>
+
+          <label class="form-field">
+            <span>Data</span>
+            <input type="date" formControlName="transactionDate" />
+            <small *ngIf="hasFieldError('transactionDate', 'required')">Informe a data da transacao.</small>
+          </label>
+
+          <label class="form-field">
+            <span>Categoria</span>
+            <select formControlName="categoryId">
+              <option value="">Sem categoria</option>
+              <option *ngFor="let category of getCompatibleCategories()" [value]="category.id">
+                {{ category.name }}
+              </option>
+            </select>
+          </label>
+
+          <label class="form-field form-field--wide">
+            <span>Notas</span>
+            <textarea rows="3" formControlName="notes" placeholder="Detalhes opcionais"></textarea>
+          </label>
+        </div>
+
+        <div class="form-alert" *ngIf="accountsErrorMessage()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ accountsErrorMessage() }}</p>
+        </div>
+
+        <div class="form-alert" *ngIf="!accountsErrorMessage() && !isAccountsLoading() && accounts().length === 0" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
+          <p>Cadastre uma conta antes de criar transacoes.</p>
+        </div>
+
+        <div class="form-alert form-alert--error" *ngIf="createErrorMessage()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ createErrorMessage() }}</p>
+        </div>
+
+        <footer class="transaction-modal__actions">
+          <button class="cancel-action" type="button" (click)="closeTransactionModal()" [disabled]="isSubmitting()">
+            Cancelar
+          </button>
+          <button class="primary-action" type="submit" [disabled]="isSubmitting() || isAccountsLoading()">
+            <span class="button-spinner" *ngIf="isSubmitting()" aria-hidden="true"></span>
+            <span>
+              {{
+                isSubmitting()
+                  ? (mode() === "edit" ? "Salvando..." : "Criando...")
+                  : (mode() === "edit" ? "Salvar alteracoes" : "Criar transacao")
+              }}
+            </span>
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+
+  <div
+    class="transaction-modal delete-modal"
+    *ngIf="transactionToDelete()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="delete-modal-title"
+  >
+    <button
+      class="transaction-modal__backdrop"
+      type="button"
+      aria-label="Cancelar exclusao"
+      (click)="closeDeleteConfirmation()"
+    ></button>
+
+    <section class="transaction-modal__sheet delete-modal__sheet">
+      <header class="transaction-modal__header">
+        <div>
+          <span class="transaction-modal__eyebrow">Atlas Transactions</span>
+          <h2 id="delete-modal-title">Excluir transacao</h2>
+          <p>Tem certeza que deseja excluir esta transacao?</p>
+        </div>
+      </header>
+
+      <div class="delete-modal__content">
+        <div class="form-alert form-alert--error" *ngIf="transactionErrorMessage()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ transactionErrorMessage() }}</p>
+        </div>
+
+        <footer class="transaction-modal__actions">
+          <button class="cancel-action" type="button" (click)="closeDeleteConfirmation()" [disabled]="isDeleting()">
+            Cancelar
+          </button>
+          <button class="danger-action" type="button" (click)="confirmDeleteTransaction()" [disabled]="isDeleting()">
+            <span class="button-spinner" *ngIf="isDeleting()" aria-hidden="true"></span>
+            <span>{{ isDeleting() ? "Excluindo..." : "Excluir" }}</span>
+          </button>
+        </footer>
+      </div>
+    </section>
+  </div>
+
+  <div
+    class="transaction-modal category-modal"
+    *ngIf="isCategoryModalOpen()"
+    [class.transaction-modal--closing]="isCategoryModalClosing()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="category-modal-title"
+  >
+    <button
+      class="transaction-modal__backdrop"
+      type="button"
+      aria-label="Fechar modal"
+      (click)="closeCategoryModal()"
+    ></button>
+
+    <section class="transaction-modal__sheet category-modal__sheet">
+      <header class="transaction-modal__header">
+        <div>
+          <span class="transaction-modal__eyebrow">Atlas Categories</span>
+          <h2 id="category-modal-title">Categorias</h2>
+          <p>Veja as categorias existentes e crie novas com icones padronizados.</p>
+        </div>
+
+        <button class="transaction-modal__close" type="button" aria-label="Fechar" (click)="closeCategoryModal()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div class="category-manager">
+        <section class="category-existing" aria-label="Categorias existentes">
+          <div class="category-section-title">
+            <h3>Existentes</h3>
+            <span>{{ categories().length }}</span>
+          </div>
+
+          <div class="form-alert" *ngIf="isCategoriesLoading()" role="status">
+            <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
+            <p>Carregando categorias...</p>
+          </div>
+
+          <div class="form-alert form-alert--error" *ngIf="!isCategoriesLoading() && categoriesErrorMessage()" role="alert">
+            <span class="material-symbols-outlined" aria-hidden="true">error</span>
+            <p>{{ categoriesErrorMessage() }}</p>
+          </div>
+
+          <div class="category-empty" *ngIf="!isCategoriesLoading() && !categoriesErrorMessage() && categories().length === 0">
+            <span class="material-symbols-outlined" aria-hidden="true">category</span>
+            <strong>Nenhuma categoria criada</strong>
+            <p>Crie uma categoria para organizar suas transacoes.</p>
+          </div>
+
+          <div class="category-list category-list--modal" *ngIf="!isCategoriesLoading() && !categoriesErrorMessage() && categories().length > 0">
+            <article class="category-chip" *ngFor="let category of categories()">
+              <span class="category-chip__icon" [style.background]="getCategoryColor(category)">
+                <span class="material-symbols-outlined" aria-hidden="true">{{ getCategoryIcon(category) }}</span>
+              </span>
+              <div>
+                <strong>{{ category.name }}</strong>
+                <small>{{ getTypeLabel(category.type) }}</small>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <form class="category-form" [formGroup]="categoryForm" (ngSubmit)="submitCategory()">
+          <div class="category-preview-card">
+            <div class="category-preview-card__icon" [style.background]="categoryForm.controls.color.value">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ categoryForm.controls.icon.value }}</span>
+            </div>
+            <div>
+              <strong>{{ getCategoryPreviewName() }}</strong>
+              <span>Preview</span>
+            </div>
+          </div>
+
+          <label class="form-field form-field--wide">
+            <span>Nome da categoria</span>
+            <input type="text" formControlName="name" maxlength="20" placeholder="Ex: Viagens, Saude, Casa..." />
+            <small *ngIf="hasCategoryFieldError('name', 'required')">Informe o nome da categoria.</small>
+            <small *ngIf="hasCategoryFieldError('name', 'minlength')">Use pelo menos 2 caracteres.</small>
+          </label>
+
+          <section class="transaction-type-toggle" aria-label="Tipo da categoria">
+            <label
+              *ngFor="let option of transactionTypes"
+              class="transaction-type-button"
+              [class.transaction-type-button--active]="categoryForm.controls.type.value === option.value"
+              [class.transaction-type-button--income]="option.value === 'INCOME'"
+              [class.transaction-type-button--expense]="option.value === 'EXPENSE'"
+              [class.transaction-type-button--transfer]="option.value === 'TRANSFER'"
+            >
+              <input
+                type="radio"
+                formControlName="type"
+                [value]="option.value"
+                (change)="selectCategoryType(option.value)"
+              />
+              <span class="material-symbols-outlined" aria-hidden="true">{{ option.icon }}</span>
+              <span>{{ option.label }}</span>
+            </label>
+          </section>
+
+          <section class="category-picker">
+            <span>Escolha um icone</span>
+            <div class="category-icon-grid">
+              <button
+                type="button"
+                *ngFor="let option of categoryIconOptions"
+                [class.category-icon-option--active]="categoryForm.controls.icon.value === option.value"
+                class="category-icon-option"
+                [attr.aria-label]="option.label"
+                (click)="selectCategoryIcon(option.value)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">{{ option.value }}</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="category-picker">
+            <span>Cor da categoria</span>
+            <div class="category-color-row">
+              <button
+                type="button"
+                *ngFor="let option of categoryColorOptions"
+                [style.background]="option.value"
+                [style.color]="option.value"
+                [class.category-color-option--active]="categoryForm.controls.color.value === option.value"
+                class="category-color-option"
+                [attr.aria-label]="option.label"
+                (click)="selectCategoryColor(option.value)"
+              ></button>
+            </div>
+          </section>
+
+          <div class="form-alert form-alert--error" *ngIf="categoryCreateErrorMessage()" role="alert">
+            <span class="material-symbols-outlined" aria-hidden="true">error</span>
+            <p>{{ categoryCreateErrorMessage() }}</p>
+          </div>
+
+          <footer class="transaction-modal__actions category-modal__actions">
+            <button class="cancel-action" type="button" (click)="closeCategoryModal()" [disabled]="isCreatingCategory()">
+              Cancelar
+            </button>
+            <button class="primary-action" type="submit" [disabled]="isCreatingCategory()">
+              <span class="button-spinner" *ngIf="isCreatingCategory()" aria-hidden="true"></span>
+              <span>{{ isCreatingCategory() ? "Criando..." : "Criar categoria" }}</span>
+            </button>
+          </footer>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <ng-template #emptyChart>
+    <div class="flow-chart__empty">
+      <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
+      <p>Sem dados para o grafico.</p>
+    </div>
+  </ng-template>
+</div>

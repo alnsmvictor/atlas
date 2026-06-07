@@ -31,6 +31,95 @@ export class DashboardRepository {
       },
     });
   }
+
+  async getExpensesByCategory(workspaceId: string) {
+    return prisma.transaction.groupBy({
+      by: ["categoryId"],
+      where: {
+        workspaceId,
+        type: "EXPENSE",
+        status: "PAID",
+        categoryId: {
+          not: null,
+        },
+      },
+      _sum: {
+        amount: true,
+      },
+      _count: {
+        id: true,
+      },
+    });
+  }
+
+  async getCategoriesByIds(ids: string[]) {
+    return prisma.category.findMany({
+      where: {
+        id: {
+          in: ids,
+        },
+      },
+    });
+  }
+
+  async getRecentTransactions(workspaceId: string) {
+    return prisma.transaction.findMany({
+      where: {
+        workspaceId,
+        status: "PAID",
+      },
+      orderBy: {
+        transactionDate: "desc",
+      },
+      take: 5,
+      include: {
+        category: true,
+        sourceAccount: true,
+        destinationAccount: true,
+      },
+    });
+  }
+
+  async getBalancesByAccount(workspaceId: string) {
+    return prisma.account.findMany({
+      where: {
+        workspaceId,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        name: true,
+        institution: true,
+        type: true,
+        currentBalance: true,
+        color: true,
+        icon: true,
+      },
+      orderBy: {
+        currentBalance: "desc",
+      },
+    });
+  }
+
+  async getMonthlyCashFlow(workspaceId: string) {
+    return prisma.transaction.findMany({
+      where: {
+        workspaceId,
+        status: "PAID",
+        type: {
+          in: ["INCOME", "EXPENSE"],
+        },
+      },
+      select: {
+        type: true,
+        amount: true,
+        transactionDate: true,
+      },
+      orderBy: {
+        transactionDate: "asc",
+      },
+    });
+  }
 }
 
 export const dashboardRepository = new DashboardRepository();

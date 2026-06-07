@@ -35,6 +35,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: "transactions",
+        loadComponent: () =>
+          import("./features/transactions/pages/transactions/transactions.page").then(
+            (m) => m.TransactionsPage,
+          ),
+      },
+      {
         path: "",
         redirectTo: "dashboard",
         pathMatch: "full",

@@ -1,5 +1,4 @@
 import { prisma } from "../../shared/database/prisma";
-
 type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 export class TransactionsRepository {
@@ -23,15 +22,54 @@ export class TransactionsRepository {
   }
 
   async findAllByWorkspace(workspaceId: string) {
-  return prisma.transaction.findMany({
-    where: {
-      workspaceId,
+    return prisma.transaction.findMany({
+      where: {
+        workspaceId,
+      },
+      orderBy: {
+        transactionDate: "desc",
+      },
+    });
+  }
+
+  async findById(id: string, workspaceId: string) {
+    return prisma.transaction.findFirst({
+      where: {
+        id,
+        workspaceId,
+      },
+    });
+  }
+
+  async update(
+    id: string,
+    data: {
+      type: "INCOME" | "EXPENSE" | "TRANSFER";
+      amount: number;
+      description: string;
+      sourceAccountId?: string;
+      destinationAccountId?: string;
+      categoryId?: string;
+      notes?: string;
+      transactionDate: Date;
     },
-    orderBy: {
-      transactionDate: "desc",
-    },
-  });
-}
+    tx: PrismaTransaction = prisma
+  ) {
+    return tx.transaction.update({
+      where: {
+        id,
+      },
+      data,
+    });
+  }
+
+  async delete(id: string, tx: PrismaTransaction = prisma) {
+    return tx.transaction.delete({
+      where: {
+        id,
+      },
+    });
+  }
 }
 
 export const transactionsRepository = new TransactionsRepository();
