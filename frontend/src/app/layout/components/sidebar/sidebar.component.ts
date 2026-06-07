@@ -21,14 +21,14 @@ export class SidebarComponent {
 
   readonly items: SidebarItem[] = [
     { icon: 'dashboard', label: 'Dashboard', route: '/app/dashboard' },
-    { icon: 'account_balance', label: 'Accounts', route: '/app/accounts' },
-    { icon: 'credit_card', label: 'Cards', route: '/app/cards' },
-    { icon: 'receipt_long', label: 'Transactions', route: '/app/transactions' },
-    { icon: 'track_changes', label: 'Goals', route: '/app/goals' },
-    { icon: 'monitoring', label: 'Investments', route: '/app/investments' },
-    { icon: 'event_repeat', label: 'Subscriptions', route: '/app/subscriptions' },
-    { icon: 'account_balance_wallet', label: 'Debts', route: '/app/debts' },
-    { icon: 'bar_chart', label: 'Reports', route: '/app/reports' },
-    { icon: 'settings', label: 'Settings', route: '/app/settings' },
+    { icon: 'account_balance', label: 'Contas', route: '/app/accounts' },
+    { icon: 'credit_card', label: 'Cartões', route: '/app/cards' },
+    { icon: 'receipt_long', label: 'Transações', route: '/app/transactions' },
+    { icon: 'track_changes', label: 'Metas', route: '/app/goals' },
+    { icon: 'monitoring', label: 'Investimentos', route: '/app/investments' },
+    { icon: 'event_repeat', label: 'Assinaturas', route: '/app/subscriptions' },
+    { icon: 'account_balance_wallet', label: 'Dívidas', route: '/app/debts' },
+    { icon: 'bar_chart', label: 'Relatórios', route: '/app/reports' },
+    { icon: 'settings', label: 'Configurações', route: '/app/settings' },
   ];
 }

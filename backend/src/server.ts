@@ -14,6 +14,8 @@ const app = express();
 
 app.use(cors({
   origin: "http://localhost:4200",
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "x-workspace-id"],
 }));
 
 app.use(express.json());

@@ -1,6 +1,19 @@
 <div class="dashboard">
   <section class="summary-grid" aria-label="Resumo financeiro">
-    <article class="summary-card" *ngFor="let card of summaryCards">
+    <article class="summary-card summary-card--loading" *ngIf="isLoading() && summaryCards().length === 0">
+      <div class="summary-card__top">
+        <div class="metric-icon metric-icon--neutral">
+          <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
+        </div>
+        <span class="metric-badge metric-badge--neutral">Carregando</span>
+      </div>
+      <p>Resumo financeiro</p>
+      <strong>...</strong>
+    </article>
+
+    <p class="summary-error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
+
+    <article class="summary-card" *ngFor="let card of summaryCards()">
       <div class="summary-card__top">
         <div class="metric-icon" [class]="'metric-icon metric-icon--' + card.tone">
           <span class="material-symbols-outlined" aria-hidden="true">{{ card.icon }}</span>
