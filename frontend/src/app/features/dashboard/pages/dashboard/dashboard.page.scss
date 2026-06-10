@@ -145,6 +145,64 @@
   border-radius: var(--atlas-radius-xl);
 }
 
+.accounts-balance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.account-balance-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--atlas-surface-soft);
+}
+
+.account-balance-card__left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.account-balance-card__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.account-balance-card h4 {
+  margin: 0;
+  color: var(--atlas-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.account-balance-card p {
+  margin: 2px 0 0;
+  color: var(--atlas-text-muted);
+  font-size: 13px;
+}
+
+.account-balance-card strong {
+  color: var(--atlas-text);
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .account-balance-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 .panel__header {
   display: flex;
   align-items: center;

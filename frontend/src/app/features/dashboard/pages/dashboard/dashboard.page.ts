@@ -13,9 +13,17 @@ interface SummaryCard {
   tone: "primary" | "tertiary" | "error" | "secondary" | "neutral";
 }
 
+interface MonthCashFlow {
+  label: string;
+  income: number;
+  expense: number;
+  active: boolean;
+}
+
 interface CategoryItem {
   label: string;
   value: string;
+  rawValue: number;
   tone: "primary" | "tertiary" | "secondary" | "surface";
 }
 
@@ -26,6 +34,16 @@ interface FinancialEvent {
   value: string;
   actionIcon: string;
   tone: "primary" | "tertiary" | "error" | "secondary";
+}
+
+interface AccountBalance {
+  id: string;
+  name: string;
+  institution: string | null;
+  type: string;
+  currentBalance: string;
+  color: string | null;
+  icon: string | null;
 }
 
 @Component({
@@ -39,25 +57,17 @@ export class DashboardPage implements OnInit {
   readonly summaryCards = signal<SummaryCard[]>([]);
   readonly isLoading = signal(false);
   readonly errorMessage = signal("");
-
+  readonly recentTransactions = signal<any[]>([]);
+  readonly balancesByAccount = signal<AccountBalance[]>([]);
+  readonly monthsRaw = signal<{ month: string; income: number; expense: number }[]>([]);
   constructor(
     private readonly dashboardService: DashboardService,
     private readonly workspaceService: WorkspaceService
-  ) {}
+  ) { }
 
-  readonly categories: CategoryItem[] = [
-    { label: "Moradia", value: "R$ 3.360", tone: "primary" },
-    { label: "Alimentacao", value: "R$ 2.520", tone: "tertiary" },
-    { label: "Lazer", value: "R$ 1.680", tone: "secondary" },
-    { label: "Outros", value: "R$ 840", tone: "surface" },
-  ];
+  readonly categories = signal<CategoryItem[]>([]);
 
-  readonly months = [
-    { label: "Jan", income: 80, expense: 40, active: false },
-    { label: "Fev", income: 85, expense: 45, active: false },
-    { label: "Mar", income: 90, expense: 35, active: false },
-    { label: "Abr", income: 100, expense: 55, active: true },
-  ];
+  readonly months = signal<MonthCashFlow[]>([]);
 
   readonly events: FinancialEvent[] = [
     { icon: "description", title: "Fatura Nubank", description: "Vence em 2 dias", value: "R$ 4.820,00", actionIcon: "payments", tone: "error" },
@@ -96,17 +106,19 @@ export class DashboardPage implements OnInit {
     this.isLoading.set(true);
     this.errorMessage.set("");
 
-    this.dashboardService.getSummary().pipe(
+    this.dashboardService.getOverview().pipe(
       finalize(() => {
         this.isLoading.set(false);
       })
     ).subscribe({
-      next: (summary) => {
-        console.log("summary recebido:", summary);
-
-        this.summaryCards.set(this.buildSummaryCards(summary));
-
-        console.log("cards montados:", this.summaryCards());
+      next: (overview) => {
+        this.summaryCards.set(this.buildSummaryCards(overview.summary));
+        this.categories.set(this.buildCategories(overview.expensesByCategory));
+        this.months.set(this.buildMonths(overview.monthlyCashFlow));
+        this.monthsRaw.set(overview.monthlyCashFlow);
+        this.months.set(this.buildMonths(overview.monthlyCashFlow));
+        this.recentTransactions.set(overview.recentTransactions);
+        this.balancesByAccount.set(overview.balancesByAccount);
       },
       error: (error) => {
         console.error("erro dashboard:", error);
@@ -126,12 +138,130 @@ export class DashboardPage implements OnInit {
     ];
   }
 
-  private formatCurrency(value: number | string | null): string {
+  formatCurrency(value: number | string | null): string {
     const amount = Number(value ?? 0);
 
     return new Intl.NumberFormat("pt-BR", {
       style: "currency",
       currency: "BRL",
     }).format(Number.isFinite(amount) ? amount : 0);
+  }
+
+  private buildCategories(expensesByCategory: any[]): CategoryItem[] {
+    return expensesByCategory.map((item, index) => ({
+      label: item.categoryName,
+      value: this.formatCurrency(item.amount),
+      rawValue: Number(item.amount ?? 0),
+      tone: index === 0 ? "primary" : index === 1 ? "tertiary" : index === 2 ? "secondary" : "surface",
+    }));
+  }
+
+  totalExpensesByCategory(): string {
+    const total = this.categories().reduce((sum, category) => {
+      return sum + Number(category.rawValue ?? 0);
+    }, 0);
+
+    return this.formatCurrency(total);
+  }
+
+  private buildMonths(monthlyCashFlow: any[]): MonthCashFlow[] {
+    const maxValue = Math.max(
+      ...monthlyCashFlow.map((item) => Math.max(item.income, item.expense)),
+      1
+    );
+
+    return monthlyCashFlow.map((item, index) => ({
+      label: this.formatMonth(item.month),
+      income: (item.income / maxValue) * 100,
+      expense: (item.expense / maxValue) * 100,
+      active: index === monthlyCashFlow.length - 1,
+    }));
+  }
+
+  private formatMonth(month: string): string {
+    const [year, monthNumber] = month.split("-");
+    const date = new Date(Number(year), Number(monthNumber) - 1, 1);
+
+    return new Intl.DateTimeFormat("pt-BR", {
+      month: "short",
+    }).format(date).replace(".", "");
+  }
+
+  getTransactionIcon(type: string): string {
+    switch (type) {
+      case "INCOME":
+        return "trending_up";
+
+      case "EXPENSE":
+        return "trending_down";
+
+      case "TRANSFER":
+        return "swap_horiz";
+
+      default:
+        return "payments";
+    }
+  }
+
+  getTransactionIconName(transaction: any): string {
+    if (transaction.category?.icon === "utensils") {
+      return "restaurant";
+    }
+
+    return transaction.category?.icon || this.getTransactionIcon(transaction.type);
+  }
+
+  getTransactionIconColor(transaction: any): string {
+    return transaction.category?.color || this.getTransactionToneColor(transaction.type);
+  }
+
+  getTransactionIconBackground(transaction: any): string {
+    const color = this.getTransactionIconColor(transaction);
+
+    return `${color}20`;
+  }
+
+  getTransactionToneColor(type: string): string {
+    if (type === "INCOME") return "#22C55E";
+    if (type === "EXPENSE") return "#BA1A1A";
+    if (type === "TRANSFER") return "#475569";
+
+    return "#475569";
+  }
+
+  getTransactionSubtitle(transaction: any): string {
+    if (transaction.category?.name) {
+      return transaction.category.name;
+    }
+
+    if (transaction.type === "TRANSFER") {
+      return `${transaction.sourceAccount?.name} → ${transaction.destinationAccount?.name}`;
+    }
+
+    if (transaction.type === "INCOME") {
+      return transaction.destinationAccount?.name ?? "Receita";
+    }
+
+    if (transaction.type === "EXPENSE") {
+      return transaction.sourceAccount?.name ?? "Despesa";
+    }
+
+    return "";
+  }
+
+  getAccountTypeLabel(type: string): string {
+    const labels: Record<string, string> = {
+      CHECKING: "Conta Corrente",
+      SAVINGS: "Poupança",
+      INVESTMENT: "Investimento",
+      CASH: "Dinheiro",
+    };
+
+    return labels[type] ?? type;
+  }
+
+  netCashFlow(): string {
+    const total = this.monthsRaw().reduce((sum, item) => sum + item.income - item.expense, 0);
+    return this.formatCurrency(total);
   }
 }

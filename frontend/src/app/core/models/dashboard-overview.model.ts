@@ -1,0 +1,48 @@
+import { DashboardSummary } from "./dashboard.model";
+
+export interface ExpenseByCategory {
+  categoryId: string | null;
+  categoryName: string;
+  color: string;
+  icon: string;
+  amount: string;
+  transactions: number;
+}
+
+export interface MonthlyCashFlow {
+  month: string;
+  income: number;
+  expense: number;
+}
+
+export interface RecentTransaction {
+  id: string;
+  type: string;
+  amount: string;
+  description: string;
+  transactionDate: string;
+  category: {
+    id: string;
+    name: string;
+    color: string;
+    icon: string;
+  } | null;
+}
+
+export interface AccountBalance {
+  id: string;
+  name: string;
+  institution: string | null;
+  type: string;
+  currentBalance: string;
+  color: string | null;
+  icon: string | null;
+}
+
+export interface DashboardOverview {
+  summary: DashboardSummary;
+  expensesByCategory: ExpenseByCategory[];
+  monthlyCashFlow: MonthlyCashFlow[];
+  recentTransactions: RecentTransaction[];
+  balancesByAccount: AccountBalance[];
+}

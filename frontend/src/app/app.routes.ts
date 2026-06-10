@@ -42,6 +42,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: "goals",
+        loadComponent: () =>
+          import("./features/goals/pages/goals/goals.page").then(
+            (m) => m.GoalsPage,
+          ),
+      },
+      {
         path: "",
         redirectTo: "dashboard",
         pathMatch: "full",

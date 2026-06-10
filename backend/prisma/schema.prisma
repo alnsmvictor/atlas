@@ -39,6 +39,7 @@ model Workspace {
   accounts     Account[]
   transactions Transaction[]
   categories   Category[]
+  goals        Goal[]
 
   @@map("workspaces")
 }
@@ -155,4 +156,36 @@ model Category {
   transactions Transaction[]
 
   @@map("categories")
+}
+
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  CANCELED
+}
+
+model Goal {
+  id String @id @default(uuid())
+
+  workspaceId String @map("workspace_id")
+
+  name        String
+  description String?
+
+  targetAmount  Decimal @map("target_amount")
+  currentAmount Decimal @default(0) @map("current_amount")
+
+  status GoalStatus @default(ACTIVE)
+
+  dueDate DateTime? @map("due_date")
+
+  color String?
+  icon  String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@map("goals")
 }

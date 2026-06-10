@@ -52,6 +52,103 @@
   gap: 24px;
 }
 
+.workspace-switcher {
+  position: relative;
+  flex: 0 1 auto;
+}
+
+.header .workspace-switcher__button {
+  display: inline-flex;
+  width: auto;
+  max-width: 220px;
+  min-width: 148px;
+  height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px 0 14px;
+  color: var(--atlas-on-surface);
+  background: var(--atlas-surface);
+  border: 1px solid rgba(188, 203, 185, 0.42);
+  border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(17, 28, 45, 0.04);
+}
+
+.workspace-switcher__name {
+  overflow: hidden;
+  color: var(--atlas-on-surface);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-switcher__menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 50;
+  display: grid;
+  width: min(280px, calc(100vw - 32px));
+  gap: 6px;
+  padding: 8px;
+  background: var(--atlas-surface);
+  border: 1px solid rgba(188, 203, 185, 0.42);
+  border-radius: 18px;
+  box-shadow: var(--atlas-shadow-modal);
+}
+
+.header .workspace-switcher__item {
+  display: grid;
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 10px;
+  align-items: center;
+  justify-items: start;
+  padding: 9px 10px;
+  text-align: left;
+  border-radius: 12px;
+}
+
+.workspace-switcher__item span:first-child {
+  overflow: hidden;
+  color: var(--atlas-on-surface);
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-switcher__item small {
+  grid-column: 1;
+  color: var(--atlas-on-surface-variant);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.workspace-switcher__item .material-symbols-outlined {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--atlas-primary);
+}
+
+.workspace-switcher__item--active {
+  background: var(--atlas-surface-container-low);
+}
+
+.workspace-switcher__empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--atlas-on-surface-variant);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .header__icons {
   gap: 8px;
 }
@@ -173,7 +270,23 @@
   }
 
   .header__actions {
+    min-width: 0;
     gap: 8px;
+  }
+
+  .header .workspace-switcher__button {
+    min-width: 0;
+    max-width: 148px;
+    height: 40px;
+    padding: 0 10px;
+  }
+
+  .workspace-switcher__name {
+    font-size: 13px;
+  }
+
+  .workspace-switcher__menu {
+    right: -48px;
   }
 
   .header__profile {

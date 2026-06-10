@@ -9,6 +9,7 @@ import { categoriesRoutes } from "./modules/categories/categories.routes";
 import { transactionsRoutes } from "./modules/transactions/transactions.routes";
 import { dashboardRoutes } from "./modules/dashboard/dashboard.routes";
 import { errorMiddleware } from "./middlewares/error.middleware";
+import { goalsRoutes } from "./modules/goals/goals.routes";
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.use("/api/v1/accounts", accountsRoutes);
 app.use("/api/v1/categories", categoriesRoutes);
 app.use("/api/v1/transactions", transactionsRoutes);
 app.use("/api/v1/dashboard", dashboardRoutes);
+app.use("/api/v1/goals", goalsRoutes);
 
 app.use(errorMiddleware);
 

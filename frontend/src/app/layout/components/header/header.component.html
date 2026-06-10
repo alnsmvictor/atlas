@@ -9,6 +9,37 @@
   </div>
 
   <div class="header__actions">
+    <div class="workspace-switcher" (click)="$event.stopPropagation()">
+      <button
+        class="workspace-switcher__button"
+        type="button"
+        aria-label="Selecionar workspace"
+        [attr.aria-expanded]="isWorkspaceMenuOpen"
+        (click)="toggleWorkspaceMenu($event)"
+      >
+        <span class="workspace-switcher__name">{{ getSelectedWorkspaceName() }}</span>
+        <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span>
+      </button>
+
+      <div class="workspace-switcher__menu" *ngIf="isWorkspaceMenuOpen">
+        <p class="workspace-switcher__empty" *ngIf="workspaces.length === 0">Nenhum workspace</p>
+
+        <button
+          class="workspace-switcher__item"
+          type="button"
+          *ngFor="let workspace of workspaces"
+          [class.workspace-switcher__item--active]="workspace.id === selectedWorkspace?.id"
+          (click)="selectWorkspace(workspace, $event)"
+        >
+          <span>{{ workspace.name }}</span>
+          <small>{{ workspace.role }}</small>
+          <span class="material-symbols-outlined" aria-hidden="true" *ngIf="workspace.id === selectedWorkspace?.id">
+            check
+          </span>
+        </button>
+      </div>
+    </div>
+
     <div class="header__icons" aria-label="Acoes rapidas">
       <button type="button" aria-label="Pesquisar">
         <span class="material-symbols-outlined" aria-hidden="true">search</span>
