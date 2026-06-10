@@ -1,0 +1,55 @@
+export type CardBrand = "VISA" | "MASTERCARD" | "ELO" | "AMEX" | "HIPERCARD" | "OTHER";
+export type CardStatus = "ACTIVE" | "INACTIVE" | "BLOCKED";
+export type CardInvoiceStatus = "OPEN" | "CLOSED" | "PAID";
+
+export interface CardInvoice {
+  id: string;
+  workspaceId: string;
+  cardId: string;
+  referenceMonth: number;
+  referenceYear: number;
+  closingDate: string;
+  dueDate: string;
+  totalAmount: string;
+  status: CardInvoiceStatus;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Card {
+  id: string;
+  workspaceId: string;
+  accountId: string | null;
+  name: string;
+  institution: string | null;
+  brand: CardBrand;
+  limit: string;
+  usedLimit: string;
+  availableLimit?: number;
+  closingDay: number;
+  dueDay: number;
+  status: CardStatus;
+  color: string | null;
+  icon: string | null;
+  currentInvoice?: CardInvoice | null;
+  invoices?: CardInvoice[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateCardRequest {
+  accountId?: string;
+  name: string;
+  institution?: string;
+  brand: CardBrand;
+  limit: number;
+  closingDay: number;
+  dueDay: number;
+  color?: string;
+  icon?: string;
+}
+
+export interface UpdateCardRequest extends CreateCardRequest {
+  status: CardStatus;
+}

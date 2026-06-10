@@ -40,6 +40,8 @@ model Workspace {
   transactions Transaction[]
   categories   Category[]
   goals        Goal[]
+  cards        Card[]
+  cardInvoices CardInvoice[]
 
   @@map("workspaces")
 }
@@ -93,6 +95,7 @@ model Account {
   workspace               Workspace     @relation(fields: [workspaceId], references: [id])
   sourceTransactions      Transaction[] @relation("SourceAccount")
   destinationTransactions Transaction[] @relation("DestinationAccount")
+  cards                   Card[]
 
   @@map("accounts")
 }
@@ -115,6 +118,7 @@ model Transaction {
   workspaceId          String  @map("workspace_id")
   sourceAccountId      String? @map("source_account_id")
   destinationAccountId String? @map("destination_account_id")
+  cardId               String? @map("card_id")
 
   type   TransactionType
   status TransactionStatus @default(PAID)
@@ -134,6 +138,7 @@ model Transaction {
   destinationAccount Account?  @relation("DestinationAccount", fields: [destinationAccountId], references: [id])
   categoryId         String?   @map("category_id")
   category           Category? @relation(fields: [categoryId], references: [id])
+  card               Card?     @relation(fields: [cardId], references: [id])
 
   @@map("transactions")
 }
@@ -188,4 +193,84 @@ model Goal {
   workspace Workspace @relation(fields: [workspaceId], references: [id])
 
   @@map("goals")
+}
+
+enum CardBrand {
+  VISA
+  MASTERCARD
+  ELO
+  AMEX
+  HIPERCARD
+  OTHER
+}
+
+enum CardStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+model Card {
+  id String @id @default(uuid())
+
+  workspaceId String  @map("workspace_id")
+  accountId   String? @map("account_id")
+
+  name        String
+  institution String?
+  brand       CardBrand
+  limit       Decimal
+  usedLimit   Decimal   @default(0) @map("used_limit")
+
+  closingDay Int @map("closing_day")
+  dueDay     Int @map("due_day")
+
+  status CardStatus @default(ACTIVE)
+
+  color String?
+  icon  String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  account   Account?  @relation(fields: [accountId], references: [id])
+
+  transactions Transaction[]
+  invoices     CardInvoice[]
+
+  @@map("cards")
+}
+
+enum CardInvoiceStatus {
+  OPEN
+  CLOSED
+  PAID
+}
+
+model CardInvoice {
+  id String @id @default(uuid())
+
+  workspaceId String @map("workspace_id")
+  cardId      String @map("card_id")
+
+  referenceMonth Int @map("reference_month")
+  referenceYear  Int @map("reference_year")
+
+  closingDate DateTime @map("closing_date")
+  dueDate     DateTime @map("due_date")
+
+  totalAmount Decimal           @default(0) @map("total_amount")
+  status      CardInvoiceStatus @default(OPEN)
+
+  paidAt DateTime? @map("paid_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  card      Card      @relation(fields: [cardId], references: [id])
+
+  @@unique([cardId, referenceMonth, referenceYear])
+  @@map("card_invoices")
 }

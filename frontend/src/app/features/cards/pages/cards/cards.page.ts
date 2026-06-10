@@ -1,0 +1,452 @@
+import { CommonModule } from "@angular/common";
+import { Component, OnInit, computed, inject, signal } from "@angular/core";
+import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
+import { finalize } from "rxjs";
+import {
+  Card,
+  CardBrand,
+  CardInvoice,
+  CardInvoiceStatus,
+  CardStatus,
+  CreateCardRequest,
+  UpdateCardRequest,
+} from "../../../../core/models/card.model";
+import { CardsService } from "../../../../core/services/cards.service";
+
+type CardModalMode = "create" | "edit";
+type CardsTab = "invoice" | "history" | "installments";
+
+@Component({
+  selector: "app-cards-page",
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule],
+  templateUrl: "./cards.page.html",
+  styleUrl: "./cards.page.scss",
+})
+export class CardsPage implements OnInit {
+  private readonly cardsService = inject(CardsService);
+  private readonly formBuilder = inject(FormBuilder);
+
+  readonly cards = signal<Card[]>([]);
+  readonly selectedCard = signal<Card | null>(null);
+  readonly selectedInvoices = signal<CardInvoice[]>([]);
+  readonly cardToDelete = signal<Card | null>(null);
+  readonly activeTab = signal<CardsTab>("invoice");
+  readonly mode = signal<CardModalMode>("create");
+  readonly isLoading = signal(false);
+  readonly isInvoicesLoading = signal(false);
+  readonly isSubmitting = signal(false);
+  readonly isDeleting = signal(false);
+  readonly isCardModalOpen = signal(false);
+  readonly isCardModalClosing = signal(false);
+  readonly errorMessage = signal("");
+  readonly modalErrorMessage = signal("");
+  readonly deleteErrorMessage = signal("");
+
+  readonly brands: CardBrand[] = ["VISA", "MASTERCARD", "ELO", "AMEX", "HIPERCARD", "OTHER"];
+  readonly statuses: CardStatus[] = ["ACTIVE", "INACTIVE", "BLOCKED"];
+  readonly colors = ["#1E293B", "#22C55E", "#006E2F", "#3B82F6", "#8B5CF6", "#F59E0B"];
+  readonly icons = ["credit_card", "contactless", "finance_chip", "shield", "payments", "account_balance"];
+
+  readonly cardForm = this.formBuilder.nonNullable.group({
+    name: ["", [Validators.required, Validators.minLength(2)]],
+    institution: [""],
+    brand: ["VISA" as CardBrand, [Validators.required]],
+    limit: [0, [Validators.required, Validators.min(0.01)]],
+    closingDay: [1, [Validators.required, Validators.min(1), Validators.max(31)]],
+    dueDay: [1, [Validators.required, Validators.min(1), Validators.max(31)]],
+    color: ["#1E293B"],
+    icon: ["credit_card"],
+    status: ["ACTIVE" as CardStatus, [Validators.required]],
+  });
+
+  readonly currentInvoice = computed(() => {
+    const card = this.selectedCard();
+    return card?.currentInvoice ?? this.selectedInvoices().find((invoice) => invoice.status === "OPEN") ?? null;
+  });
+
+  ngOnInit(): void {
+    this.loadCards();
+  }
+
+  loadCards(selectedCardId?: string): void {
+    this.isLoading.set(true);
+    this.errorMessage.set("");
+
+    this.cardsService.getAll().pipe(
+      finalize(() => {
+        this.isLoading.set(false);
+      })
+    ).subscribe({
+      next: (cards) => {
+        this.cards.set(cards);
+        const selected = cards.find((card) => card.id === selectedCardId) ?? cards[0] ?? null;
+        this.selectCard(selected);
+      },
+      error: () => {
+        this.errorMessage.set("Nao foi possivel carregar seus cartoes.");
+      },
+    });
+  }
+
+  selectCard(card: Card | null): void {
+    this.selectedCard.set(card);
+    this.selectedInvoices.set(card?.invoices ?? []);
+    this.activeTab.set("invoice");
+
+    if (card && (!card.currentInvoice || !card.invoices)) {
+      this.loadInvoices(card.id);
+    }
+  }
+
+  loadInvoices(cardId: string): void {
+    this.isInvoicesLoading.set(true);
+
+    this.cardsService.getInvoices(cardId).pipe(
+      finalize(() => {
+        this.isInvoicesLoading.set(false);
+      })
+    ).subscribe({
+      next: (invoices) => {
+        this.selectedInvoices.set(invoices);
+      },
+      error: () => {
+        this.selectedInvoices.set([]);
+      },
+    });
+  }
+
+  openCreateModal(): void {
+    this.mode.set("create");
+    this.modalErrorMessage.set("");
+    this.resetCardForm();
+    this.isCardModalClosing.set(false);
+    this.isCardModalOpen.set(true);
+  }
+
+  openEditModal(card: Card): void {
+    this.mode.set("edit");
+    this.modalErrorMessage.set("");
+    this.fillCardForm(card);
+    this.selectedCard.set(card);
+    this.isCardModalClosing.set(false);
+    this.isCardModalOpen.set(true);
+  }
+
+  closeCardModal(): void {
+    if (this.isSubmitting()) {
+      return;
+    }
+
+    this.isCardModalClosing.set(true);
+    window.setTimeout(() => {
+      this.isCardModalOpen.set(false);
+      this.isCardModalClosing.set(false);
+      this.modalErrorMessage.set("");
+      this.resetCardForm();
+    }, 220);
+  }
+
+  submitCard(): void {
+    this.modalErrorMessage.set("");
+
+    if (this.cardForm.invalid) {
+      this.cardForm.markAllAsTouched();
+      this.modalErrorMessage.set("Preencha os campos obrigatorios para salvar o cartao.");
+      return;
+    }
+
+    if (this.mode() === "edit") {
+      this.updateCard();
+      return;
+    }
+
+    this.createCard();
+  }
+
+  openDeleteConfirmation(card: Card): void {
+    this.deleteErrorMessage.set("");
+    this.cardToDelete.set(card);
+  }
+
+  closeDeleteConfirmation(): void {
+    if (this.isDeleting()) {
+      return;
+    }
+
+    this.cardToDelete.set(null);
+    this.deleteErrorMessage.set("");
+  }
+
+  confirmDeleteCard(): void {
+    const card = this.cardToDelete();
+
+    if (!card) {
+      return;
+    }
+
+    this.isDeleting.set(true);
+    this.deleteErrorMessage.set("");
+
+    this.cardsService.delete(card.id).pipe(
+      finalize(() => {
+        this.isDeleting.set(false);
+      })
+    ).subscribe({
+      next: () => {
+        this.cardToDelete.set(null);
+        this.loadCards();
+      },
+      error: () => {
+        this.deleteErrorMessage.set("Nao foi possivel excluir este cartao.");
+      },
+    });
+  }
+
+  setTab(tab: CardsTab): void {
+    this.activeTab.set(tab);
+  }
+
+  selectColor(color: string): void {
+    this.cardForm.controls.color.setValue(color);
+  }
+
+  selectIcon(icon: string): void {
+    this.cardForm.controls.icon.setValue(icon);
+  }
+
+  hasFieldError(field: keyof typeof this.cardForm.controls, error: string): boolean {
+    const control = this.cardForm.controls[field];
+    return control.hasError(error) && (control.dirty || control.touched);
+  }
+
+  getUsed(card: Card): number {
+    return this.toNumber(card.usedLimit);
+  }
+
+  getLimit(card: Card): number {
+    return this.toNumber(card.limit);
+  }
+
+  getAvailable(card: Card): number {
+    return typeof card.availableLimit === "number"
+      ? card.availableLimit
+      : this.getLimit(card) - this.getUsed(card);
+  }
+
+  getUsagePercentage(card: Card): number {
+    const limit = this.getLimit(card);
+    return limit > 0 ? Math.round((this.getUsed(card) / limit) * 100) : 0;
+  }
+
+  getLimitedPercentage(card: Card): number {
+    return Math.min(Math.max(this.getUsagePercentage(card), 0), 100);
+  }
+
+  getUsageBadge(card: Card): string {
+    const percentage = this.getUsagePercentage(card);
+
+    if (percentage > 80) {
+      return "Alto uso";
+    }
+
+    if (percentage > 50) {
+      return "Atencao";
+    }
+
+    return "Saudavel";
+  }
+
+  getUsageTone(card: Card): "healthy" | "warning" | "danger" {
+    const percentage = this.getUsagePercentage(card);
+    return percentage > 80 ? "danger" : percentage > 50 ? "warning" : "healthy";
+  }
+
+  getCardColor(card: Card): string {
+    return card.color || "#1E293B";
+  }
+
+  getCardIcon(card: Card): string {
+    return card.icon || "credit_card";
+  }
+
+  getBrandLabel(brand: CardBrand): string {
+    return brand === "OTHER" ? "OUTRA" : brand;
+  }
+
+  getInvoiceStatusLabel(status: CardInvoiceStatus): string {
+    const labels: Record<CardInvoiceStatus, string> = {
+      OPEN: "Aberta",
+      CLOSED: "Fechada",
+      PAID: "Paga",
+    };
+
+    return labels[status];
+  }
+
+  getStatusLabel(status: CardStatus): string {
+    const labels: Record<CardStatus, string> = {
+      ACTIVE: "Ativo",
+      INACTIVE: "Inativo",
+      BLOCKED: "Bloqueado",
+    };
+
+    return labels[status];
+  }
+
+  formatCurrency(value: number | string): string {
+    return new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    }).format(this.toNumber(value));
+  }
+
+  formatDate(date: string | null): string {
+    if (!date) {
+      return "--";
+    }
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "--";
+    }
+
+    return new Intl.DateTimeFormat("pt-BR", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).format(parsedDate);
+  }
+
+  formatInvoicePeriod(invoice: CardInvoice): string {
+    return `${String(invoice.referenceMonth).padStart(2, "0")}/${invoice.referenceYear}`;
+  }
+
+  private createCard(): void {
+    this.isSubmitting.set(true);
+
+    this.cardsService.create(this.buildCreatePayload()).pipe(
+      finalize(() => {
+        this.isSubmitting.set(false);
+      })
+    ).subscribe({
+      next: (card) => {
+        this.finishSubmit(card.id);
+      },
+      error: () => {
+        this.modalErrorMessage.set("Nao foi possivel salvar este cartao.");
+      },
+    });
+  }
+
+  private updateCard(): void {
+    const card = this.selectedCard();
+
+    if (!card) {
+      this.modalErrorMessage.set("Nao foi possivel salvar este cartao.");
+      return;
+    }
+
+    this.isSubmitting.set(true);
+
+    this.cardsService.update(card.id, this.buildUpdatePayload()).pipe(
+      finalize(() => {
+        this.isSubmitting.set(false);
+      })
+    ).subscribe({
+      next: (updatedCard) => {
+        this.finishSubmit(updatedCard.id);
+      },
+      error: () => {
+        this.modalErrorMessage.set("Nao foi possivel salvar este cartao.");
+      },
+    });
+  }
+
+  private finishSubmit(selectedCardId: string): void {
+    this.isCardModalOpen.set(false);
+    this.isCardModalClosing.set(false);
+    this.resetCardForm();
+    this.loadCards(selectedCardId);
+  }
+
+  private buildCreatePayload(): CreateCardRequest {
+    const formValue = this.cardForm.getRawValue();
+    const payload: CreateCardRequest = {
+      name: formValue.name.trim(),
+      brand: formValue.brand,
+      limit: this.toNumber(formValue.limit),
+      closingDay: this.toNumber(formValue.closingDay),
+      dueDay: this.toNumber(formValue.dueDay),
+    };
+
+    this.assignOptionalFields(payload, formValue);
+    return payload;
+  }
+
+  private buildUpdatePayload(): UpdateCardRequest {
+    const formValue = this.cardForm.getRawValue();
+    const payload: UpdateCardRequest = {
+      ...this.buildCreatePayload(),
+      status: formValue.status,
+    };
+
+    return payload;
+  }
+
+  private assignOptionalFields(
+    payload: CreateCardRequest,
+    formValue: ReturnType<typeof this.cardForm.getRawValue>
+  ): void {
+    const institution = formValue.institution.trim();
+    const color = formValue.color.trim();
+    const icon = formValue.icon.trim();
+
+    if (institution) {
+      payload.institution = institution;
+    }
+
+    if (color) {
+      payload.color = color;
+    }
+
+    if (icon) {
+      payload.icon = icon;
+    }
+  }
+
+  private fillCardForm(card: Card): void {
+    this.cardForm.reset({
+      name: card.name,
+      institution: card.institution ?? "",
+      brand: card.brand,
+      limit: this.toNumber(card.limit),
+      closingDay: card.closingDay,
+      dueDay: card.dueDay,
+      color: card.color || "#1E293B",
+      icon: card.icon || "credit_card",
+      status: card.status,
+    });
+  }
+
+  private resetCardForm(): void {
+    this.mode.set("create");
+    this.cardForm.reset({
+      name: "",
+      institution: "",
+      brand: "VISA",
+      limit: 0,
+      closingDay: 1,
+      dueDay: 1,
+      color: "#1E293B",
+      icon: "credit_card",
+      status: "ACTIVE",
+    });
+  }
+
+  private toNumber(value: number | string): number {
+    const amount = Number(value);
+    return Number.isFinite(amount) ? amount : 0;
+  }
+}

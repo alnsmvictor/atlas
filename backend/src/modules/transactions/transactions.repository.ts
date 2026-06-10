@@ -8,6 +8,7 @@ export class TransactionsRepository {
       type: "INCOME" | "EXPENSE" | "TRANSFER";
       amount: number;
       description: string;
+      cardId?: string;
       sourceAccountId?: string;
       destinationAccountId?: string;
       notes?: string;
@@ -47,6 +48,7 @@ export class TransactionsRepository {
       type: "INCOME" | "EXPENSE" | "TRANSFER";
       amount: number;
       description: string;
+      cardId?: string;
       sourceAccountId?: string;
       destinationAccountId?: string;
       categoryId?: string;
