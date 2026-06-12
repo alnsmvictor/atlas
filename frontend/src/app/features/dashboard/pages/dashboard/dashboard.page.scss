@@ -5,7 +5,7 @@
 .dashboard {
   display: grid;
   width: min(100%);
-  gap: 40px;
+  gap: 28px;
 }
 
 .material-symbols-outlined {
@@ -141,14 +141,16 @@
 }
 
 .panel {
-  padding: 32px;
+  padding: 28px;
   border-radius: var(--atlas-radius-xl);
 }
 
 .accounts-balance-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+  max-height: 390px;
+  overflow: auto;
 }
 
 .account-balance-card {
@@ -331,6 +333,7 @@
   font-weight: 600;
   line-height: 16px;
   background: transparent;
+  text-decoration: none;
 }
 
 .details-button .material-symbols-outlined {
@@ -555,16 +558,19 @@
 
 .event-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .event-card {
-  display: grid;
-  gap: 20px;
-  padding: 20px;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
   border: 1px solid rgba(188, 203, 185, 0.32);
-  border-radius: var(--atlas-radius-xl);
+  border-radius: 18px;
   transition: border-color 160ms ease, transform 180ms ease;
 }
 
@@ -641,6 +647,7 @@
   align-items: end;
   justify-content: space-between;
   gap: 16px;
+  flex: 0 0 auto;
 }
 
 .event-card__footer strong {
@@ -648,6 +655,19 @@
   font-size: 18px;
   font-weight: 700;
   line-height: 28px;
+  white-space: nowrap;
+}
+
+.panel-link {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  color: var(--atlas-primary-dark);
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
 }
 
 .event-card button {
@@ -736,6 +756,11 @@
     padding: 20px;
   }
 
+  .event-card {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
   .panel__header,
   .panel--chart .panel__header {
     align-items: flex-start;
@@ -771,6 +796,10 @@
     align-items: stretch;
     flex-direction: column;
     gap: 24px;
+  }
+
+  .accounts-balance-list {
+    max-height: none;
   }
 
   .donut {

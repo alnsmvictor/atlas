@@ -8,7 +8,7 @@
 
     <button class="cards-primary-action" type="button" (click)="openCreateModal()">
       <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      <span>Add New</span>
+      <span>Novo cartao</span>
     </button>
   </header>
 
@@ -30,7 +30,7 @@
     <p>Cadastre seu primeiro cartao para acompanhar limite e faturas.</p>
     <button class="cards-primary-action" type="button" (click)="openCreateModal()">
       <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      <span>Add New</span>
+      <span>Novo cartao</span>
     </button>
   </section>
 
@@ -149,9 +149,18 @@
             </article>
           </div>
 
-          <div class="invoice-coming-soon">
-            <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
-            <p>Compras recentes por cartao em breve.</p>
+          <div class="invoice-list" *ngIf="selectedCardTransactions().length > 0; else noCardTransactions">
+            <article *ngFor="let transaction of visibleCardTransactions()">
+              <div>
+                <strong>{{ transaction.description }}</strong>
+                <span>{{ formatDate(transaction.transactionDate) }} · {{ getInstallmentsLabel(transaction) }}</span>
+              </div>
+              <p>{{ transaction.status }}</p>
+              <strong>{{ formatCurrency(transaction.amount) }}</strong>
+            </article>
+            <button class="invoice-list__more" type="button" *ngIf="canShowMoreCardTransactions()" (click)="showMoreCardTransactions()">
+              Ver mais compras
+            </button>
           </div>
         </section>
 
@@ -162,7 +171,7 @@
           </header>
 
           <div class="invoice-list" *ngIf="selectedInvoices().length > 0; else noInvoices">
-            <article *ngFor="let invoice of selectedInvoices()">
+            <article *ngFor="let invoice of visibleInvoices()">
               <div>
                 <strong>{{ formatInvoicePeriod(invoice) }}</strong>
                 <span>Vence em {{ formatDate(invoice.dueDate) }}</span>
@@ -170,14 +179,25 @@
               <p>{{ getInvoiceStatusLabel(invoice.status) }}</p>
               <strong>{{ formatCurrency(invoice.totalAmount) }}</strong>
             </article>
+            <button class="invoice-list__more" type="button" *ngIf="canShowMoreInvoices()" (click)="showMoreInvoices()">
+              Ver mais faturas
+            </button>
           </div>
         </section>
 
         <section class="invoice-panel" *ngIf="activeTab() === 'installments'">
-          <div class="invoice-coming-soon invoice-coming-soon--large">
-            <span class="material-symbols-outlined" aria-hidden="true">pending_actions</span>
-            <h2>Parcelamentos ainda nao disponiveis</h2>
-            <p>Quando o backend expuser parcelamentos por cartao, eles aparecerao aqui.</p>
+          <div class="invoice-list" *ngIf="selectedInstallmentTransactions().length > 0; else noInstallments">
+            <article *ngFor="let transaction of visibleInstallmentTransactions()">
+              <div>
+                <strong>{{ transaction.description }}</strong>
+                <span>{{ formatDate(transaction.transactionDate) }} · {{ getInstallmentsLabel(transaction) }}</span>
+              </div>
+              <p>Parcelado</p>
+              <strong>{{ formatCurrency(transaction.amount) }}</strong>
+            </article>
+            <button class="invoice-list__more" type="button" *ngIf="canShowMoreInstallments()" (click)="showMoreInstallments()">
+              Ver mais parcelamentos
+            </button>
           </div>
         </section>
       </main>
@@ -376,6 +396,20 @@
     <div class="invoice-coming-soon invoice-coming-soon--large">
       <span class="material-symbols-outlined" aria-hidden="true">history</span>
       <h2>Nenhuma fatura encontrada</h2>
+    </div>
+  </ng-template>
+
+  <ng-template #noCardTransactions>
+    <div class="invoice-coming-soon">
+      <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+      <p>Nenhuma compra encontrada para este cartao.</p>
+    </div>
+  </ng-template>
+
+  <ng-template #noInstallments>
+    <div class="invoice-coming-soon invoice-coming-soon--large">
+      <span class="material-symbols-outlined" aria-hidden="true">pending_actions</span>
+      <h2>Nenhum parcelamento encontrado</h2>
     </div>
   </ng-template>
 </div>

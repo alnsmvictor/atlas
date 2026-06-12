@@ -14,12 +14,14 @@ export class TransactionsRepository {
       notes?: string;
       transactionDate: Date;
       categoryId?: string;
-      installmentsCount?: number;
     },
     tx: PrismaTransaction = prisma
   ) {
     return tx.transaction.create({
       data,
+      include: {
+        installments: true,
+      },
     });
   }
 
@@ -28,17 +30,35 @@ export class TransactionsRepository {
       where: {
         workspaceId,
       },
+      include: {
+        installments: {
+          orderBy: {
+            installmentNumber: "asc",
+          },
+        },
+      },
       orderBy: {
         transactionDate: "desc",
       },
     });
   }
 
-  async findById(id: string, workspaceId: string) {
-    return prisma.transaction.findFirst({
+  async findById(
+    id: string,
+    workspaceId: string,
+    tx: PrismaTransaction = prisma
+  ) {
+    return tx.transaction.findFirst({
       where: {
         id,
         workspaceId,
+      },
+      include: {
+        installments: {
+          orderBy: {
+            installmentNumber: "asc",
+          },
+        },
       },
     });
   }
@@ -55,7 +75,6 @@ export class TransactionsRepository {
       categoryId?: string;
       notes?: string;
       transactionDate: Date;
-      installmentsCount?: number;
     },
     tx: PrismaTransaction = prisma
   ) {
@@ -64,6 +83,9 @@ export class TransactionsRepository {
         id,
       },
       data,
+      include: {
+        installments: true,
+      },
     });
   }
 

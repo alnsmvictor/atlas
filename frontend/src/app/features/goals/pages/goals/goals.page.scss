@@ -147,7 +147,7 @@
 
 .goals-summary-card--main > div:first-child {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -172,6 +172,7 @@
   display: block;
   color: rgba(255, 255, 255, 0.86);
   line-height: 20px;
+  max-width: 34ch;
 }
 
 .goals-summary-card .material-symbols-outlined {
@@ -256,6 +257,19 @@
   font-size: 13px;
   font-weight: 850;
   background: var(--atlas-primary-soft);
+  border-radius: 999px;
+}
+
+.goals-section__more {
+  justify-self: center;
+  min-height: 42px;
+  padding: 0 16px;
+  color: var(--atlas-primary-dark);
+  font-size: 13px;
+  font-weight: 850;
+  cursor: pointer;
+  background: var(--atlas-primary-soft);
+  border: 1px solid rgba(34, 197, 94, 0.2);
   border-radius: 999px;
 }
 

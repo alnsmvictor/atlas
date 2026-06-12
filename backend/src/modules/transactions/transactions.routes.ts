@@ -8,7 +8,7 @@ const transactionsRoutes = Router();
 
 transactionsRoutes.post("/", authMiddleware, workspaceMiddleware, transactionsController.create);
 transactionsRoutes.get("/", authMiddleware, workspaceMiddleware, transactionsController.findAll);
-transactionsRoutes.patch("/:id", transactionsController.update);
-transactionsRoutes.delete("/:id", transactionsController.delete);
+transactionsRoutes.patch("/:id", authMiddleware, workspaceMiddleware, transactionsController.update);
+transactionsRoutes.delete("/:id", authMiddleware, workspaceMiddleware, transactionsController.delete);
 
 export { transactionsRoutes };

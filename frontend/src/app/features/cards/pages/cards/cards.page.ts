@@ -11,7 +11,9 @@ import {
   CreateCardRequest,
   UpdateCardRequest,
 } from "../../../../core/models/card.model";
+import { Transaction } from "../../../../core/models/transaction.model";
 import { CardsService } from "../../../../core/services/cards.service";
+import { TransactionsService } from "../../../../core/services/transaction.service";
 
 type CardModalMode = "create" | "edit";
 type CardsTab = "invoice" | "history" | "installments";
@@ -25,14 +27,19 @@ type CardsTab = "invoice" | "history" | "installments";
 })
 export class CardsPage implements OnInit {
   private readonly cardsService = inject(CardsService);
+  private readonly transactionsService = inject(TransactionsService);
   private readonly formBuilder = inject(FormBuilder);
 
   readonly cards = signal<Card[]>([]);
+  readonly transactions = signal<Transaction[]>([]);
   readonly selectedCard = signal<Card | null>(null);
   readonly selectedInvoices = signal<CardInvoice[]>([]);
   readonly cardToDelete = signal<Card | null>(null);
   readonly activeTab = signal<CardsTab>("invoice");
   readonly mode = signal<CardModalMode>("create");
+  readonly cardTransactionsLimit = signal(6);
+  readonly invoicesLimit = signal(6);
+  readonly installmentsLimit = signal(5);
   readonly isLoading = signal(false);
   readonly isInvoicesLoading = signal(false);
   readonly isSubmitting = signal(false);
@@ -65,8 +72,23 @@ export class CardsPage implements OnInit {
     return card?.currentInvoice ?? this.selectedInvoices().find((invoice) => invoice.status === "OPEN") ?? null;
   });
 
+  readonly selectedCardTransactions = computed(() => {
+    const card = this.selectedCard();
+
+    if (!card) {
+      return [];
+    }
+
+    return this.transactions().filter((transaction) => transaction.cardId === card.id);
+  });
+
+  readonly selectedInstallmentTransactions = computed(() =>
+    this.selectedCardTransactions().filter((transaction) => Number(transaction.installmentsCount ?? 1) > 1)
+  );
+
   ngOnInit(): void {
     this.loadCards();
+    this.loadTransactions();
   }
 
   loadCards(selectedCardId?: string): void {
@@ -93,6 +115,9 @@ export class CardsPage implements OnInit {
     this.selectedCard.set(card);
     this.selectedInvoices.set(card?.invoices ?? []);
     this.activeTab.set("invoice");
+    this.cardTransactionsLimit.set(6);
+    this.invoicesLimit.set(6);
+    this.installmentsLimit.set(5);
 
     if (card && (!card.currentInvoice || !card.invoices)) {
       this.loadInvoices(card.id);
@@ -112,6 +137,19 @@ export class CardsPage implements OnInit {
       },
       error: () => {
         this.selectedInvoices.set([]);
+      },
+    });
+  }
+
+  loadTransactions(): void {
+    this.transactionsService.getAll().subscribe({
+      next: (transactions) => {
+        this.transactions.set(transactions.filter((transaction) => transaction.type === "EXPENSE" && !!transaction.cardId));
+        this.cardTransactionsLimit.set(6);
+        this.installmentsLimit.set(5);
+      },
+      error: () => {
+        this.transactions.set([]);
       },
     });
   }
@@ -323,6 +361,47 @@ export class CardsPage implements OnInit {
     return `${String(invoice.referenceMonth).padStart(2, "0")}/${invoice.referenceYear}`;
   }
 
+  visibleCardTransactions(): Transaction[] {
+    return this.selectedCardTransactions().slice(0, this.cardTransactionsLimit());
+  }
+
+  visibleInvoices(): CardInvoice[] {
+    return this.selectedInvoices().slice(0, this.invoicesLimit());
+  }
+
+  visibleInstallmentTransactions(): Transaction[] {
+    return this.selectedInstallmentTransactions().slice(0, this.installmentsLimit());
+  }
+
+  canShowMoreCardTransactions(): boolean {
+    return this.selectedCardTransactions().length > this.cardTransactionsLimit();
+  }
+
+  canShowMoreInvoices(): boolean {
+    return this.selectedInvoices().length > this.invoicesLimit();
+  }
+
+  canShowMoreInstallments(): boolean {
+    return this.selectedInstallmentTransactions().length > this.installmentsLimit();
+  }
+
+  showMoreCardTransactions(): void {
+    this.cardTransactionsLimit.update((limit) => limit + 6);
+  }
+
+  showMoreInvoices(): void {
+    this.invoicesLimit.update((limit) => limit + 6);
+  }
+
+  showMoreInstallments(): void {
+    this.installmentsLimit.update((limit) => limit + 5);
+  }
+
+  getInstallmentsLabel(transaction: Transaction): string {
+    const installmentsCount = Number(transaction.installmentsCount ?? 1);
+    return installmentsCount > 1 ? `${installmentsCount}x` : "A vista";
+  }
+
   private createCard(): void {
     this.isSubmitting.set(true);
 
@@ -369,6 +448,7 @@ export class CardsPage implements OnInit {
     this.isCardModalClosing.set(false);
     this.resetCardForm();
     this.loadCards(selectedCardId);
+    this.loadTransactions();
   }
 
   private buildCreatePayload(): CreateCardRequest {

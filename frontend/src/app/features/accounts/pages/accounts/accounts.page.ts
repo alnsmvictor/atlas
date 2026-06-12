@@ -30,6 +30,7 @@ export class AccountsPage implements OnInit {
   readonly isCreateModalOpen = signal(false);
   readonly isCreateModalClosing = signal(false);
   readonly isCreating = signal(false);
+  readonly visibleAccountsLimit = signal(9);
   readonly createErrorMessage = signal("");
 
   readonly accountTypes: Array<{ value: AccountType; label: string; helper: string; icon: string }> = [
@@ -115,6 +116,7 @@ export class AccountsPage implements OnInit {
     ).subscribe({
       next: (accounts) => {
         this.accounts.set(accounts);
+        this.visibleAccountsLimit.set(9);
       },
       error: () => {
         this.errorMessage.set("Nao foi possivel carregar suas contas.");
@@ -231,6 +233,18 @@ export class AccountsPage implements OnInit {
       style: "currency",
       currency: "BRL",
     }).format(amount);
+  }
+
+  visibleAccounts(): Account[] {
+    return this.accounts().slice(0, this.visibleAccountsLimit());
+  }
+
+  canShowMoreAccounts(): boolean {
+    return this.accounts().length > this.visibleAccountsLimit();
+  }
+
+  showMoreAccounts(): void {
+    this.visibleAccountsLimit.update((limit) => limit + 6);
   }
 
   private toNumber(value: number | string): number {

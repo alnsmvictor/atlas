@@ -8,8 +8,8 @@ class InstallmentsRepository {
             data,
         });
     }
-    async findByTransaction(transactionId, workspaceId) {
-        return prisma_1.prisma.installment.findMany({
+    async findByTransaction(transactionId, workspaceId, tx = prisma_1.prisma) {
+        return tx.installment.findMany({
             where: {
                 transactionId,
                 workspaceId,

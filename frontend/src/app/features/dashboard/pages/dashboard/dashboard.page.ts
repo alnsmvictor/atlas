@@ -1,5 +1,6 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import { finalize } from "rxjs";
 import { DashboardSummary } from "../../../../core/models/dashboard.model";
 import { DashboardService } from "../../../../core/services/dashboard.service";
@@ -27,15 +28,6 @@ interface CategoryItem {
   tone: "primary" | "tertiary" | "secondary" | "surface";
 }
 
-interface FinancialEvent {
-  icon: string;
-  title: string;
-  description: string;
-  value: string;
-  actionIcon: string;
-  tone: "primary" | "tertiary" | "error" | "secondary";
-}
-
 interface AccountBalance {
   id: string;
   name: string;
@@ -46,10 +38,29 @@ interface AccountBalance {
   icon: string | null;
 }
 
+interface DashboardCategory {
+  icon?: string | null;
+  name?: string | null;
+  color?: string | null;
+}
+
+interface DashboardAccountRef {
+  name?: string | null;
+}
+
+interface DashboardTransaction {
+  type: string;
+  amount: number | string;
+  description: string;
+  category?: DashboardCategory | null;
+  sourceAccount?: DashboardAccountRef | null;
+  destinationAccount?: DashboardAccountRef | null;
+}
+
 @Component({
   selector: "app-dashboard-page",
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: "./dashboard.page.html",
   styleUrl: "./dashboard.page.scss",
 })
@@ -57,7 +68,7 @@ export class DashboardPage implements OnInit {
   readonly summaryCards = signal<SummaryCard[]>([]);
   readonly isLoading = signal(false);
   readonly errorMessage = signal("");
-  readonly recentTransactions = signal<any[]>([]);
+  readonly recentTransactions = signal<DashboardTransaction[]>([]);
   readonly balancesByAccount = signal<AccountBalance[]>([]);
   readonly monthsRaw = signal<{ month: string; income: number; expense: number }[]>([]);
   constructor(
@@ -68,13 +79,6 @@ export class DashboardPage implements OnInit {
   readonly categories = signal<CategoryItem[]>([]);
 
   readonly months = signal<MonthCashFlow[]>([]);
-
-  readonly events: FinancialEvent[] = [
-    { icon: "description", title: "Fatura Nubank", description: "Vence em 2 dias", value: "R$ 4.820,00", actionIcon: "payments", tone: "error" },
-    { icon: "event_repeat", title: "Netflix & Spotify", description: "Assinatura Mensal", value: "R$ 89,90", actionIcon: "task_alt", tone: "primary" },
-    { icon: "flag", title: "Meta: Viagem Japao", description: "Aporte programado", value: "R$ 1.500,00", actionIcon: "savings", tone: "tertiary" },
-    { icon: "account_balance_wallet", title: "Parcela Imovel", description: "Divida de Longo Prazo", value: "R$ 2.450,00", actionIcon: "schedule", tone: "secondary" },
-  ];
 
   ngOnInit(): void {
     const workspaceId = this.workspaceService.getWorkspace();
@@ -147,7 +151,7 @@ export class DashboardPage implements OnInit {
     }).format(Number.isFinite(amount) ? amount : 0);
   }
 
-  private buildCategories(expensesByCategory: any[]): CategoryItem[] {
+  private buildCategories(expensesByCategory: { categoryName: string; amount: number | string }[]): CategoryItem[] {
     return expensesByCategory.map((item, index) => ({
       label: item.categoryName,
       value: this.formatCurrency(item.amount),
@@ -164,7 +168,27 @@ export class DashboardPage implements OnInit {
     return this.formatCurrency(total);
   }
 
-  private buildMonths(monthlyCashFlow: any[]): MonthCashFlow[] {
+  visibleCategories(): CategoryItem[] {
+    return this.categories().slice(0, 4);
+  }
+
+  visibleRecentTransactions(): DashboardTransaction[] {
+    return this.recentTransactions().slice(0, 4);
+  }
+
+  visibleBalancesByAccount(): AccountBalance[] {
+    return this.balancesByAccount().slice(0, 5);
+  }
+
+  hasMoreTransactions(): boolean {
+    return this.recentTransactions().length > this.visibleRecentTransactions().length;
+  }
+
+  hasMoreAccounts(): boolean {
+    return this.balancesByAccount().length > this.visibleBalancesByAccount().length;
+  }
+
+  private buildMonths(monthlyCashFlow: { month: string; income: number; expense: number }[]): MonthCashFlow[] {
     const maxValue = Math.max(
       ...monthlyCashFlow.map((item) => Math.max(item.income, item.expense)),
       1
@@ -203,7 +227,7 @@ export class DashboardPage implements OnInit {
     }
   }
 
-  getTransactionIconName(transaction: any): string {
+  getTransactionIconName(transaction: DashboardTransaction): string {
     if (transaction.category?.icon === "utensils") {
       return "restaurant";
     }
@@ -211,11 +235,11 @@ export class DashboardPage implements OnInit {
     return transaction.category?.icon || this.getTransactionIcon(transaction.type);
   }
 
-  getTransactionIconColor(transaction: any): string {
+  getTransactionIconColor(transaction: DashboardTransaction): string {
     return transaction.category?.color || this.getTransactionToneColor(transaction.type);
   }
 
-  getTransactionIconBackground(transaction: any): string {
+  getTransactionIconBackground(transaction: DashboardTransaction): string {
     const color = this.getTransactionIconColor(transaction);
 
     return `${color}20`;
@@ -229,7 +253,7 @@ export class DashboardPage implements OnInit {
     return "#475569";
   }
 
-  getTransactionSubtitle(transaction: any): string {
+  getTransactionSubtitle(transaction: DashboardTransaction): string {
     if (transaction.category?.name) {
       return transaction.category.name;
     }

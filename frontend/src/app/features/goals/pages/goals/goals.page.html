@@ -67,10 +67,13 @@
         <span>{{ activeGoals().length }}</span>
       </div>
       <div class="goals-grid">
-        <ng-container *ngFor="let goal of activeGoals()">
+        <ng-container *ngFor="let goal of visibleActiveGoals()">
           <ng-container *ngTemplateOutlet="goalCard; context: { $implicit: goal }"></ng-container>
         </ng-container>
       </div>
+      <button class="goals-section__more" type="button" *ngIf="canShowMoreActiveGoals()" (click)="showMoreActiveGoals()">
+        Ver mais metas ativas
+      </button>
     </section>
 
     <section class="goals-section" *ngIf="completedGoals().length > 0">
@@ -79,10 +82,13 @@
         <span>{{ completedGoals().length }}</span>
       </div>
       <div class="goals-grid goals-grid--compact">
-        <ng-container *ngFor="let goal of completedGoals()">
+        <ng-container *ngFor="let goal of visibleCompletedGoals()">
           <ng-container *ngTemplateOutlet="goalCard; context: { $implicit: goal }"></ng-container>
         </ng-container>
       </div>
+      <button class="goals-section__more" type="button" *ngIf="canShowMoreCompletedGoals()" (click)="showMoreCompletedGoals()">
+        Ver mais metas concluidas
+      </button>
     </section>
 
     <section class="goals-section" *ngIf="canceledGoals().length > 0">
@@ -91,10 +97,13 @@
         <span>{{ canceledGoals().length }}</span>
       </div>
       <div class="goals-grid goals-grid--compact">
-        <ng-container *ngFor="let goal of canceledGoals()">
+        <ng-container *ngFor="let goal of visibleCanceledGoals()">
           <ng-container *ngTemplateOutlet="goalCard; context: { $implicit: goal }"></ng-container>
         </ng-container>
       </div>
+      <button class="goals-section__more" type="button" *ngIf="canShowMoreCanceledGoals()" (click)="showMoreCanceledGoals()">
+        Ver mais metas canceladas
+      </button>
     </section>
   </ng-container>
 

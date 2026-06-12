@@ -6,6 +6,9 @@ class TransactionsRepository {
     async create(data, tx = prisma_1.prisma) {
         return tx.transaction.create({
             data,
+            include: {
+                installments: true,
+            },
         });
     }
     async findAllByWorkspace(workspaceId) {
@@ -13,16 +16,30 @@ class TransactionsRepository {
             where: {
                 workspaceId,
             },
+            include: {
+                installments: {
+                    orderBy: {
+                        installmentNumber: "asc",
+                    },
+                },
+            },
             orderBy: {
                 transactionDate: "desc",
             },
         });
     }
-    async findById(id, workspaceId) {
-        return prisma_1.prisma.transaction.findFirst({
+    async findById(id, workspaceId, tx = prisma_1.prisma) {
+        return tx.transaction.findFirst({
             where: {
                 id,
                 workspaceId,
+            },
+            include: {
+                installments: {
+                    orderBy: {
+                        installmentNumber: "asc",
+                    },
+                },
             },
         });
     }
@@ -32,6 +49,9 @@ class TransactionsRepository {
                 id,
             },
             data,
+            include: {
+                installments: true,
+            },
         });
     }
     async delete(id, tx = prisma_1.prisma) {

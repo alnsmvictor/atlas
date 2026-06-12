@@ -9,6 +9,6 @@ const transactionsRoutes = (0, express_1.Router)();
 exports.transactionsRoutes = transactionsRoutes;
 transactionsRoutes.post("/", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, transactions_controller_1.transactionsController.create);
 transactionsRoutes.get("/", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, transactions_controller_1.transactionsController.findAll);
-transactionsRoutes.patch("/:id", transactions_controller_1.transactionsController.update);
-transactionsRoutes.delete("/:id", transactions_controller_1.transactionsController.delete);
+transactionsRoutes.patch("/:id", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, transactions_controller_1.transactionsController.update);
+transactionsRoutes.delete("/:id", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, transactions_controller_1.transactionsController.delete);
 //# sourceMappingURL=transactions.routes.js.map

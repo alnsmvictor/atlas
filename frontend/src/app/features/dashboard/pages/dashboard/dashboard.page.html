@@ -28,7 +28,10 @@
   <section class="bento-grid">
     <article class="panel">
       <div class="panel__header">
-        <h3>Gastos por Categoria</h3>
+        <div>
+          <h3>Gastos por Categoria</h3>
+          <p>Principais categorias no periodo.</p>
+        </div>
         <button class="details-button" type="button">
           <span>Ver Detalhes</span>
           <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
@@ -53,7 +56,7 @@
         </div>
 
         <div class="category-list">
-          <div class="category-list__item" *ngFor="let category of categories()">
+          <div class="category-list__item" *ngFor="let category of visibleCategories()">
             <span class="category-dot" [ngClass]="'category-dot category-dot--' + category.tone"></span>
             <span>{{ category.label }}</span>
             <strong>{{ category.value }}</strong>
@@ -90,12 +93,18 @@
 
   <section class="panel">
     <div class="panel__header">
-      <h3>Ultimas movimentações</h3>
-      <span class="pending-badge">04 Pendentes</span>
+      <div>
+        <h3>Ultimas movimentacoes</h3>
+        <p>Movimentos recentes do workspace.</p>
+      </div>
+      <a class="details-button" routerLink="/app/transactions">
+        <span>{{ hasMoreTransactions() ? 'Ver todas' : 'Transacoes' }}</span>
+        <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+      </a>
     </div>
 
     <div class="event-grid">
-      <article class="event-card" *ngFor="let transaction of recentTransactions()">
+      <article class="event-card" *ngFor="let transaction of visibleRecentTransactions()">
         <div class="event-card__header">
 
           <div class="event-card__icon" [style.background]="getTransactionIconBackground(transaction)">
@@ -138,7 +147,7 @@
       </div>
 
       <div class="accounts-balance-list">
-        <article class="account-balance-card" *ngFor="let account of balancesByAccount()">
+        <article class="account-balance-card" *ngFor="let account of visibleBalancesByAccount()">
           <div class="account-balance-card__left">
             <div class="account-balance-card__icon" [style.background]="(account.color || '#22C55E') + '20'">
               <span class="material-symbols-outlined" [style.color]="account.color || '#22C55E'">
@@ -155,6 +164,11 @@
           <strong>{{ formatCurrency(account.currentBalance) }}</strong>
         </article>
       </div>
+
+      <a class="panel-link" *ngIf="hasMoreAccounts()" routerLink="/app/accounts">
+        <span>Ver todas as contas</span>
+        <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+      </a>
     </section>
 
     <div class="asset-chart">

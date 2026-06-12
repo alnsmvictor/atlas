@@ -6,8 +6,8 @@ import { transactionsService } from "./transactions.service";
 
 
 export class TransactionsController {
-  async create(req: AuthenticatedRequest, res: Response) {
-    const { workspaceId } = req;
+  async create(req: Request, res: Response) {
+    const { workspaceId } = req as AuthenticatedRequest;
     const data = createTransactionSchema.parse(req.body);
 
     const transaction = await transactionsService.create(workspaceId, data);
@@ -15,16 +15,16 @@ export class TransactionsController {
     return res.status(201).json(transaction);
   }
 
-  async findAll(req: AuthenticatedRequest, res: Response) {
-    const { workspaceId } = req;
+  async findAll(req: Request, res: Response) {
+    const { workspaceId } = req as AuthenticatedRequest;
 
     const transactions = await transactionsService.findAll(workspaceId);
 
     return res.status(200).json(transactions);
   }
 
-  update = async (req: AuthenticatedRequest, res: Response) => {
-    const { workspaceId } = req;
+  update = async (req: Request, res: Response) => {
+    const { workspaceId } = req as AuthenticatedRequest;
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
     const data = updateTransactionSchema.parse(req.body);
@@ -38,8 +38,8 @@ export class TransactionsController {
     return res.json(transaction);
   };
 
-  delete = async (req: AuthenticatedRequest, res: Response) => {
-    const { workspaceId } = req;
+  delete = async (req: Request, res: Response) => {
+    const { workspaceId } = req as AuthenticatedRequest;
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
     const result = await transactionsService.delete(

@@ -455,6 +455,11 @@
   overflow: hidden;
 }
 
+.ledger-list {
+  max-height: min(980px, calc(100dvh - 260px));
+  overflow-y: auto;
+}
+
 .ledger-table__header {
   display: flex;
   align-items: center;
@@ -566,18 +571,12 @@
   transition: background 160ms ease, transform 160ms ease;
 }
 
-.ledger-row:hover {
-  background: var(--atlas-surface-container-low);
-  transform: scale(1.002);
-}
-
 .ledger-row__icon {
   display: grid;
   width: 42px;
   height: 42px;
   place-items: center;
   border-radius: 14px;
-  transition: color 160ms ease, background 160ms ease;
 }
 
 .ledger-row--income .ledger-row__icon {
@@ -593,22 +592,6 @@
 .ledger-row--transfer .ledger-row__icon {
   color: var(--atlas-text-muted);
   background: var(--atlas-surface-soft);
-}
-
-.ledger-row:hover .ledger-row__icon {
-  color: #ffffff;
-}
-
-.ledger-row--income:hover .ledger-row__icon {
-  background: var(--atlas-primary-dark);
-}
-
-.ledger-row--expense:hover .ledger-row__icon {
-  background: var(--atlas-error);
-}
-
-.ledger-row--transfer:hover .ledger-row__icon {
-  background: var(--atlas-text-muted);
 }
 
 .ledger-row__description {
@@ -639,6 +622,18 @@
   font-size: 12px;
   font-weight: 800;
   background: var(--atlas-surface-soft);
+  border-radius: 999px;
+}
+
+.installment-tag {
+  justify-self: start;
+  width: fit-content;
+  padding: 4px 8px;
+  color: var(--atlas-primary-dark);
+  font-size: 11px;
+  font-weight: 850;
+  line-height: 14px;
+  background: var(--atlas-primary-soft);
   border-radius: 999px;
 }
 
@@ -713,6 +708,11 @@
 
 .ledger-row__action--danger:hover {
   color: var(--atlas-error);
+}
+
+.ledger-list__more {
+  width: calc(100% - 48px);
+  margin: 16px 24px 24px;
 }
 
 .mobile-insights,
@@ -947,6 +947,68 @@
   grid-column: 1 / -1;
 }
 
+.payment-method__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.payment-method__option {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--atlas-text-muted);
+  font-weight: 850;
+  cursor: pointer;
+  background: var(--atlas-surface);
+  border: 1px solid var(--atlas-border);
+  border-radius: 14px;
+}
+
+.payment-method__option--active {
+  color: var(--atlas-primary-dark);
+  border-color: rgba(34, 197, 94, 0.55);
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.1);
+}
+
+.installment-preview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  color: var(--atlas-primary-dark);
+  background: var(--atlas-primary-soft);
+  border: 1px solid rgba(34, 197, 94, 0.22);
+  border-radius: 16px;
+}
+
+.installment-preview .material-symbols-outlined {
+  color: var(--atlas-primary-dark);
+}
+
+.installment-preview strong,
+.installment-preview p {
+  margin: 0;
+}
+
+.installment-preview strong {
+  display: block;
+  color: var(--atlas-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.installment-preview p {
+  margin-top: 4px;
+  color: var(--atlas-text-muted);
+  font-size: 12px;
+  line-height: 17px;
+}
+
 .form-field input,
 .form-field select,
 .form-field textarea {
@@ -1007,9 +1069,13 @@
 }
 
 .transaction-modal__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   justify-content: flex-end;
   gap: 12px;
   padding-top: 2px;
+  background: var(--atlas-surface);
 }
 
 .cancel-action {
@@ -1428,6 +1494,11 @@
     box-shadow: none;
   }
 
+  .ledger-list {
+    max-height: none;
+    overflow: visible;
+  }
+
   .ledger-table__header {
     display: none;
   }
@@ -1441,14 +1512,11 @@
     grid-template-columns: 48px minmax(0, 1fr) auto;
     gap: 12px;
     min-height: auto;
-    padding: 14px 0;
-    background: transparent;
-    border-top: 0;
-  }
-
-  .ledger-row:hover {
-    background: transparent;
-    transform: none;
+    margin-bottom: 10px;
+    padding: 14px;
+    background: var(--atlas-surface);
+    border: 1px solid var(--atlas-border);
+    border-radius: 18px;
   }
 
   .ledger-row__icon {
@@ -1474,6 +1542,11 @@
     grid-column: 2 / 4;
     grid-row: 2;
     justify-self: end;
+  }
+
+  .ledger-list__more {
+    width: 100%;
+    margin: 12px 0 0;
   }
 
   .ledger-row__actions button {

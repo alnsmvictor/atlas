@@ -1,4 +1,5 @@
 import { prisma } from "../../shared/database/prisma";
+import { Installment, Transaction } from "@prisma/client";
 import { AppError } from "../../shared/errors/AppError";
 import { accountsRepository } from "../accounts/accounts.repository";
 import { cardInvoicesRepository } from "../card-invoices/card-invoices.repository";
@@ -10,6 +11,7 @@ import { transactionsRepository } from "./transactions.repository";
 import { CreateTransactionDTO, UpdateTransactionDTO } from "./transactions.types";
 
 type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+type TransactionWithInstallments = Transaction & { installments?: Installment[] };
 
 export class TransactionsService {
   async create(workspaceId: string, data: CreateTransactionDTO) {
@@ -25,6 +27,7 @@ export class TransactionsService {
           destinationAccountId: data.destinationAccountId,
           cardId: data.cardId,
           installmentsCount: data.installmentsCount,
+          transactionDate: data.transactionDate,
         },
         tx
       );
@@ -41,7 +44,6 @@ export class TransactionsService {
           notes: data.notes,
           transactionDate: data.transactionDate,
           categoryId: data.categoryId,
-          installmentsCount: data.installmentsCount,
         },
         tx
       );
@@ -59,17 +61,26 @@ export class TransactionsService {
             cardId: data.cardId,
             amount: data.amount,
             installmentsCount: data.installmentsCount,
+            transactionDate: data.transactionDate,
           },
           tx
         );
       }
 
-      return createdTransaction;
+      const transaction = await transactionsRepository.findById(
+        createdTransaction.id,
+        workspaceId,
+        tx
+      );
+
+      return transaction ? this.withInstallmentsCount(transaction) : createdTransaction;
     });
   }
 
   async findAll(workspaceId: string) {
-    return transactionsRepository.findAllByWorkspace(workspaceId);
+    const transactions = await transactionsRepository.findAllByWorkspace(workspaceId);
+
+    return transactions.map((transaction) => this.withInstallmentsCount(transaction));
   }
 
   async update(id: string, workspaceId: string, data: UpdateTransactionDTO) {
@@ -90,8 +101,8 @@ export class TransactionsService {
           sourceAccountId: transaction.sourceAccountId,
           destinationAccountId: transaction.destinationAccountId,
           cardId: transaction.cardId,
-          installmentsCount: (transaction as any).installmentsCount ?? undefined,
           transactionId: transaction.id,
+          transactionDate: transaction.transactionDate,
         },
         tx
       );
@@ -108,7 +119,6 @@ export class TransactionsService {
           categoryId: data.categoryId,
           notes: data.notes,
           transactionDate: data.transactionDate,
-          installmentsCount: data.installmentsCount,
         },
         tx
       );
@@ -122,6 +132,7 @@ export class TransactionsService {
           destinationAccountId: data.destinationAccountId,
           cardId: data.cardId,
           installmentsCount: data.installmentsCount,
+          transactionDate: data.transactionDate,
         },
         tx
       );
@@ -139,12 +150,19 @@ export class TransactionsService {
             cardId: data.cardId,
             amount: data.amount,
             installmentsCount: data.installmentsCount,
+            transactionDate: data.transactionDate,
           },
           tx
         );
       }
 
-      return updatedTransaction;
+      const refreshedTransaction = await transactionsRepository.findById(
+        updatedTransaction.id,
+        workspaceId,
+        tx
+      );
+
+      return refreshedTransaction ? this.withInstallmentsCount(refreshedTransaction) : updatedTransaction;
     });
   }
 
@@ -164,8 +182,8 @@ export class TransactionsService {
           sourceAccountId: transaction.sourceAccountId,
           destinationAccountId: transaction.destinationAccountId,
           cardId: transaction.cardId,
-          installmentsCount: (transaction as any).installmentsCount ?? undefined,
           transactionId: transaction.id,
+          transactionDate: transaction.transactionDate,
         },
         tx
       );
@@ -188,6 +206,7 @@ export class TransactionsService {
       cardId?: string | null;
       installmentsCount?: number;
       transactionId?: string;
+      transactionDate?: Date;
     },
     tx: PrismaTransaction
   ) {
@@ -214,38 +233,44 @@ export class TransactionsService {
         tx
       );
 
-      if (
-        transaction.installmentsCount &&
-        transaction.installmentsCount > 1 &&
-        transaction.transactionId
-      ) {
+      if (transaction.transactionId) {
         const installments = await installmentsRepository.findByTransaction(
-          transaction.transactionId,
-          transaction.workspaceId
-        );
-
-        for (const installment of installments) {
-          await cardInvoicesRepository.decreaseTotal(
-            installment.invoiceId,
-            Number(installment.amount),
-            tx
-          );
-        }
-
-        await installmentsRepository.deleteByTransaction(
           transaction.transactionId,
           transaction.workspaceId,
           tx
         );
 
-        return;
+        if (installments.length > 0) {
+          for (const installment of installments) {
+            await cardInvoicesRepository.decreaseTotal(
+              installment.invoiceId,
+              Number(installment.amount),
+              tx
+            );
+          }
+
+          await installmentsRepository.deleteByTransaction(
+            transaction.transactionId,
+            transaction.workspaceId,
+            tx
+          );
+
+          return;
+        }
       }
 
-      const invoice = await cardInvoicesService.getOrCreateOpenInvoice(
-        transaction.cardId,
-        transaction.workspaceId,
-        tx
-      );
+      const invoice = transaction.transactionDate
+        ? await this.getOrCreateInvoiceForDate(
+            transaction.cardId,
+            transaction.workspaceId,
+            transaction.transactionDate,
+            tx
+          )
+        : await cardInvoicesService.getOrCreateOpenInvoice(
+            transaction.cardId,
+            transaction.workspaceId,
+            tx
+          );
 
       await cardInvoicesRepository.decreaseTotal(
         invoice.id,
@@ -282,6 +307,7 @@ export class TransactionsService {
       destinationAccountId?: string;
       cardId?: string;
       installmentsCount?: number;
+      transactionDate?: Date;
     },
     tx: PrismaTransaction
   ) {
@@ -309,11 +335,18 @@ export class TransactionsService {
       );
 
       if (!transaction.installmentsCount || transaction.installmentsCount <= 1) {
-        const invoice = await cardInvoicesService.getOrCreateOpenInvoice(
-          transaction.cardId,
-          transaction.workspaceId,
-          tx
-        );
+        const invoice = transaction.transactionDate
+          ? await this.getOrCreateInvoiceForDate(
+              transaction.cardId,
+              transaction.workspaceId,
+              transaction.transactionDate,
+              tx
+            )
+          : await cardInvoicesService.getOrCreateOpenInvoice(
+              transaction.cardId,
+              transaction.workspaceId,
+              tx
+            );
 
         await cardInvoicesRepository.increaseTotal(
           invoice.id,
@@ -349,6 +382,7 @@ export class TransactionsService {
       cardId: string;
       amount: number;
       installmentsCount: number;
+      transactionDate: Date;
     },
     tx: PrismaTransaction
   ) {
@@ -365,12 +399,10 @@ export class TransactionsService {
       amount: number;
     }[] = [];
 
-    const today = new Date();
-
     for (let index = 0; index < data.installmentsCount; index++) {
       const referenceDate = new Date(
-        today.getFullYear(),
-        today.getMonth() + index,
+        data.transactionDate.getFullYear(),
+        data.transactionDate.getMonth() + index,
         1
       );
 
@@ -494,6 +526,31 @@ export class TransactionsService {
         throw new AppError("Categoria não encontrada", 404);
       }
     }
+  }
+
+  private getOrCreateInvoiceForDate(
+    cardId: string,
+    workspaceId: string,
+    date: Date,
+    tx: PrismaTransaction
+  ) {
+    return cardInvoicesService.getOrCreateInvoiceForReference(
+      cardId,
+      workspaceId,
+      date.getMonth() + 1,
+      date.getFullYear(),
+      tx
+    );
+  }
+
+  private withInstallmentsCount<T extends TransactionWithInstallments>(transaction: T) {
+    const installmentsCount = transaction.installments?.[0]?.totalInstallments ?? 1;
+    const { installments, ...transactionData } = transaction;
+
+    return {
+      ...transactionData,
+      installmentsCount,
+    };
   }
 }
 

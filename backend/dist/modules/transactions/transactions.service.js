@@ -22,6 +22,7 @@ class TransactionsService {
                 destinationAccountId: data.destinationAccountId,
                 cardId: data.cardId,
                 installmentsCount: data.installmentsCount,
+                transactionDate: data.transactionDate,
             }, tx);
             const createdTransaction = await transactions_repository_1.transactionsRepository.create({
                 workspaceId,
@@ -34,7 +35,6 @@ class TransactionsService {
                 notes: data.notes,
                 transactionDate: data.transactionDate,
                 categoryId: data.categoryId,
-                installmentsCount: data.installmentsCount,
             }, tx);
             if (data.type === "EXPENSE" &&
                 data.cardId &&
@@ -46,13 +46,16 @@ class TransactionsService {
                     cardId: data.cardId,
                     amount: data.amount,
                     installmentsCount: data.installmentsCount,
+                    transactionDate: data.transactionDate,
                 }, tx);
             }
-            return createdTransaction;
+            const transaction = await transactions_repository_1.transactionsRepository.findById(createdTransaction.id, workspaceId, tx);
+            return transaction ? this.withInstallmentsCount(transaction) : createdTransaction;
         });
     }
     async findAll(workspaceId) {
-        return transactions_repository_1.transactionsRepository.findAllByWorkspace(workspaceId);
+        const transactions = await transactions_repository_1.transactionsRepository.findAllByWorkspace(workspaceId);
+        return transactions.map((transaction) => this.withInstallmentsCount(transaction));
     }
     async update(id, workspaceId, data) {
         const transaction = await transactions_repository_1.transactionsRepository.findById(id, workspaceId);
@@ -68,8 +71,8 @@ class TransactionsService {
                 sourceAccountId: transaction.sourceAccountId,
                 destinationAccountId: transaction.destinationAccountId,
                 cardId: transaction.cardId,
-                installmentsCount: transaction.installmentsCount ?? undefined,
                 transactionId: transaction.id,
+                transactionDate: transaction.transactionDate,
             }, tx);
             const updatedTransaction = await transactions_repository_1.transactionsRepository.update(id, {
                 type: data.type,
@@ -81,7 +84,6 @@ class TransactionsService {
                 categoryId: data.categoryId,
                 notes: data.notes,
                 transactionDate: data.transactionDate,
-                installmentsCount: data.installmentsCount,
             }, tx);
             await this.applyTransactionImpact({
                 workspaceId,
@@ -91,6 +93,7 @@ class TransactionsService {
                 destinationAccountId: data.destinationAccountId,
                 cardId: data.cardId,
                 installmentsCount: data.installmentsCount,
+                transactionDate: data.transactionDate,
             }, tx);
             if (data.type === "EXPENSE" &&
                 data.cardId &&
@@ -102,9 +105,11 @@ class TransactionsService {
                     cardId: data.cardId,
                     amount: data.amount,
                     installmentsCount: data.installmentsCount,
+                    transactionDate: data.transactionDate,
                 }, tx);
             }
-            return updatedTransaction;
+            const refreshedTransaction = await transactions_repository_1.transactionsRepository.findById(updatedTransaction.id, workspaceId, tx);
+            return refreshedTransaction ? this.withInstallmentsCount(refreshedTransaction) : updatedTransaction;
         });
     }
     async delete(id, workspaceId) {
@@ -120,8 +125,8 @@ class TransactionsService {
                 sourceAccountId: transaction.sourceAccountId,
                 destinationAccountId: transaction.destinationAccountId,
                 cardId: transaction.cardId,
-                installmentsCount: transaction.installmentsCount ?? undefined,
                 transactionId: transaction.id,
+                transactionDate: transaction.transactionDate,
             }, tx);
             await transactions_repository_1.transactionsRepository.delete(id, tx);
             return {
@@ -138,17 +143,19 @@ class TransactionsService {
         }
         if (transaction.type === "EXPENSE" && transaction.cardId) {
             await cards_repository_1.cardsRepository.decreaseUsedLimit(transaction.cardId, transaction.amount, tx);
-            if (transaction.installmentsCount &&
-                transaction.installmentsCount > 1 &&
-                transaction.transactionId) {
-                const installments = await installments_repository_1.installmentsRepository.findByTransaction(transaction.transactionId, transaction.workspaceId);
-                for (const installment of installments) {
-                    await card_invoices_repository_1.cardInvoicesRepository.decreaseTotal(installment.invoiceId, Number(installment.amount), tx);
+            if (transaction.transactionId) {
+                const installments = await installments_repository_1.installmentsRepository.findByTransaction(transaction.transactionId, transaction.workspaceId, tx);
+                if (installments.length > 0) {
+                    for (const installment of installments) {
+                        await card_invoices_repository_1.cardInvoicesRepository.decreaseTotal(installment.invoiceId, Number(installment.amount), tx);
+                    }
+                    await installments_repository_1.installmentsRepository.deleteByTransaction(transaction.transactionId, transaction.workspaceId, tx);
+                    return;
                 }
-                await installments_repository_1.installmentsRepository.deleteByTransaction(transaction.transactionId, transaction.workspaceId, tx);
-                return;
             }
-            const invoice = await card_invoices_service_1.cardInvoicesService.getOrCreateOpenInvoice(transaction.cardId, transaction.workspaceId, tx);
+            const invoice = transaction.transactionDate
+                ? await this.getOrCreateInvoiceForDate(transaction.cardId, transaction.workspaceId, transaction.transactionDate, tx)
+                : await card_invoices_service_1.cardInvoicesService.getOrCreateOpenInvoice(transaction.cardId, transaction.workspaceId, tx);
             await card_invoices_repository_1.cardInvoicesRepository.decreaseTotal(invoice.id, transaction.amount, tx);
         }
         if (transaction.type === "TRANSFER" &&
@@ -168,7 +175,9 @@ class TransactionsService {
         if (transaction.type === "EXPENSE" && transaction.cardId) {
             await cards_repository_1.cardsRepository.increaseUsedLimit(transaction.cardId, transaction.amount, tx);
             if (!transaction.installmentsCount || transaction.installmentsCount <= 1) {
-                const invoice = await card_invoices_service_1.cardInvoicesService.getOrCreateOpenInvoice(transaction.cardId, transaction.workspaceId, tx);
+                const invoice = transaction.transactionDate
+                    ? await this.getOrCreateInvoiceForDate(transaction.cardId, transaction.workspaceId, transaction.transactionDate, tx)
+                    : await card_invoices_service_1.cardInvoicesService.getOrCreateOpenInvoice(transaction.cardId, transaction.workspaceId, tx);
                 await card_invoices_repository_1.cardInvoicesRepository.increaseTotal(invoice.id, transaction.amount, tx);
             }
         }
@@ -182,9 +191,8 @@ class TransactionsService {
     async createInstallments(data, tx) {
         const installmentAmount = Number((data.amount / data.installmentsCount).toFixed(2));
         const installments = [];
-        const today = new Date();
         for (let index = 0; index < data.installmentsCount; index++) {
-            const referenceDate = new Date(today.getFullYear(), today.getMonth() + index, 1);
+            const referenceDate = new Date(data.transactionDate.getFullYear(), data.transactionDate.getMonth() + index, 1);
             const referenceMonth = referenceDate.getMonth() + 1;
             const referenceYear = referenceDate.getFullYear();
             const invoice = await card_invoices_service_1.cardInvoicesService.getOrCreateInvoiceForReference(data.cardId, data.workspaceId, referenceMonth, referenceYear, tx);
@@ -252,6 +260,17 @@ class TransactionsService {
                 throw new AppError_1.AppError("Categoria não encontrada", 404);
             }
         }
+    }
+    getOrCreateInvoiceForDate(cardId, workspaceId, date, tx) {
+        return card_invoices_service_1.cardInvoicesService.getOrCreateInvoiceForReference(cardId, workspaceId, date.getMonth() + 1, date.getFullYear(), tx);
+    }
+    withInstallmentsCount(transaction) {
+        const installmentsCount = transaction.installments?.[0]?.totalInstallments ?? 1;
+        const { installments, ...transactionData } = transaction;
+        return {
+            ...transactionData,
+            installmentsCount,
+        };
     }
 }
 exports.TransactionsService = TransactionsService;

@@ -59,7 +59,7 @@
     <div class="accounts-grid" *ngIf="!isLoading() && !errorMessage() && accounts().length > 0">
       <article
         class="account-card"
-        *ngFor="let account of accounts()"
+        *ngFor="let account of visibleAccounts()"
         [style.--account-color]="getAccountColor(account)"
       >
         <div class="account-card__top">
@@ -89,6 +89,15 @@
         </div>
       </article>
     </div>
+
+    <button
+      class="accounts-panel__more"
+      type="button"
+      *ngIf="!isLoading() && !errorMessage() && canShowMoreAccounts()"
+      (click)="showMoreAccounts()"
+    >
+      Ver mais contas
+    </button>
   </section>
 
   <button class="mobile-create-fab" type="button" aria-label="Nova conta" (click)="openCreateModal()">

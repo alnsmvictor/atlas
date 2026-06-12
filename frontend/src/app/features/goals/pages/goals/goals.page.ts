@@ -40,6 +40,9 @@ export class GoalsPage implements OnInit {
   readonly selectedGoal = signal<Goal | null>(null);
   readonly goalToDelete = signal<Goal | null>(null);
   readonly mode = signal<GoalModalMode>("create");
+  readonly activeGoalsLimit = signal(6);
+  readonly completedGoalsLimit = signal(4);
+  readonly canceledGoalsLimit = signal(4);
   readonly errorMessage = signal("");
   readonly modalErrorMessage = signal("");
   readonly deleteErrorMessage = signal("");
@@ -147,6 +150,9 @@ export class GoalsPage implements OnInit {
     ).subscribe({
       next: (goals) => {
         this.goals.set(goals);
+        this.activeGoalsLimit.set(6);
+        this.completedGoalsLimit.set(4);
+        this.canceledGoalsLimit.set(4);
       },
       error: () => {
         this.errorMessage.set("Nao foi possivel carregar suas metas.");
@@ -313,6 +319,42 @@ export class GoalsPage implements OnInit {
       month: "short",
       year: "numeric",
     }).format(parsedDate);
+  }
+
+  visibleActiveGoals(): Goal[] {
+    return this.activeGoals().slice(0, this.activeGoalsLimit());
+  }
+
+  visibleCompletedGoals(): Goal[] {
+    return this.completedGoals().slice(0, this.completedGoalsLimit());
+  }
+
+  visibleCanceledGoals(): Goal[] {
+    return this.canceledGoals().slice(0, this.canceledGoalsLimit());
+  }
+
+  canShowMoreActiveGoals(): boolean {
+    return this.activeGoals().length > this.activeGoalsLimit();
+  }
+
+  canShowMoreCompletedGoals(): boolean {
+    return this.completedGoals().length > this.completedGoalsLimit();
+  }
+
+  canShowMoreCanceledGoals(): boolean {
+    return this.canceledGoals().length > this.canceledGoalsLimit();
+  }
+
+  showMoreActiveGoals(): void {
+    this.activeGoalsLimit.update((limit) => limit + 6);
+  }
+
+  showMoreCompletedGoals(): void {
+    this.completedGoalsLimit.update((limit) => limit + 4);
+  }
+
+  showMoreCanceledGoals(): void {
+    this.canceledGoalsLimit.update((limit) => limit + 4);
   }
 
   private createGoal(): void {
