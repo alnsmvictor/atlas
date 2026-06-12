@@ -17,7 +17,7 @@ import { cardInvoicesRoutes } from "./modules/card-invoices/card-invoices.routes
 const app = express();
 
 app.use(cors({
-  origin: "http://localhost:4200",
+  origin: ["http://localhost:4200", "https://atlas-tau-peach.vercel.app/login"],
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "x-workspace-id"],
 }));
