@@ -10,8 +10,8 @@ class AuthRepository {
             },
         });
     }
-    async createUser(data) {
-        return prisma_1.prisma.user.create({
+    async createUser(data, tx = prisma_1.prisma) {
+        return tx.user.create({
             data,
         });
     }

@@ -1,0 +1,58 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.accountsRepository = exports.AccountsRepository = void 0;
+const prisma_1 = require("../../shared/database/prisma");
+class AccountsRepository {
+    async create(data, tx = prisma_1.prisma) {
+        return tx.account.create({
+            data,
+        });
+    }
+    async findAllByWorkspace(workspaceId) {
+        return prisma_1.prisma.account.findMany({
+            where: {
+                workspaceId,
+                isActive: true,
+            },
+            orderBy: {
+                createdAt: "desc",
+            },
+        });
+    }
+    async findById(id, workspaceId) {
+        return prisma_1.prisma.account.findFirst({
+            where: {
+                id,
+                workspaceId,
+                isActive: true,
+            },
+        });
+    }
+    async increaseBalance(accountId, amount, tx = prisma_1.prisma) {
+        return tx.account.update({
+            where: {
+                id: accountId,
+            },
+            data: {
+                currentBalance: {
+                    increment: amount,
+                },
+            },
+        });
+    }
+    async decreaseBalance(accountId, amount, tx = prisma_1.prisma) {
+        return tx.account.update({
+            where: {
+                id: accountId,
+            },
+            data: {
+                currentBalance: {
+                    decrement: amount,
+                },
+            },
+        });
+    }
+}
+exports.AccountsRepository = AccountsRepository;
+exports.accountsRepository = new AccountsRepository();
+//# sourceMappingURL=accounts.repository.js.map

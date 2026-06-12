@@ -14,6 +14,7 @@ export class TransactionsRepository {
       notes?: string;
       transactionDate: Date;
       categoryId?: string;
+      installmentsCount?: number;
     },
     tx: PrismaTransaction = prisma
   ) {
@@ -54,6 +55,7 @@ export class TransactionsRepository {
       categoryId?: string;
       notes?: string;
       transactionDate: Date;
+      installmentsCount?: number;
     },
     tx: PrismaTransaction = prisma
   ) {

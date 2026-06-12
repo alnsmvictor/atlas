@@ -10,6 +10,7 @@ export const createTransactionSchema = z.object({
   categoryId: z.string().uuid().optional(),
   notes: z.string().optional(),
   transactionDate: z.coerce.date(),
+  installmentsCount: z.number().int().min(1).max(48).optional(),
 });
 
 export const updateTransactionSchema = z.object({
@@ -22,4 +23,5 @@ export const updateTransactionSchema = z.object({
   categoryId: z.string().uuid().optional(),
   notes: z.string().optional(),
   transactionDate: z.coerce.date(),
+  installmentsCount: z.number().int().min(1).max(48).optional(),
 });

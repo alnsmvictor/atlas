@@ -1,0 +1,76 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.cardInvoicesRepository = exports.CardInvoicesRepository = void 0;
+const prisma_1 = require("../../shared/database/prisma");
+class CardInvoicesRepository {
+    async findOpenByCard(cardId, workspaceId, tx = prisma_1.prisma) {
+        return tx.cardInvoice.findFirst({
+            where: {
+                cardId,
+                workspaceId,
+                status: "OPEN",
+            },
+            orderBy: {
+                createdAt: "desc",
+            },
+        });
+    }
+    async findByCardAndReference(cardId, workspaceId, referenceMonth, referenceYear, tx = prisma_1.prisma) {
+        return tx.cardInvoice.findFirst({
+            where: {
+                cardId,
+                workspaceId,
+                referenceMonth,
+                referenceYear,
+            },
+        });
+    }
+    async create(data, tx = prisma_1.prisma) {
+        return tx.cardInvoice.create({
+            data,
+        });
+    }
+    async increaseTotal(invoiceId, amount, tx = prisma_1.prisma) {
+        return tx.cardInvoice.update({
+            where: {
+                id: invoiceId,
+            },
+            data: {
+                totalAmount: {
+                    increment: amount,
+                },
+            },
+        });
+    }
+    async decreaseTotal(invoiceId, amount, tx = prisma_1.prisma) {
+        return tx.cardInvoice.update({
+            where: {
+                id: invoiceId,
+            },
+            data: {
+                totalAmount: {
+                    decrement: amount,
+                },
+            },
+        });
+    }
+    async findAllByCard(cardId, workspaceId) {
+        return prisma_1.prisma.cardInvoice.findMany({
+            where: {
+                cardId,
+                workspaceId,
+            },
+            orderBy: [
+                {
+                    referenceYear: "desc",
+                },
+                {
+                    referenceMonth: "desc",
+                },
+            ],
+        });
+    }
+}
+exports.CardInvoicesRepository = CardInvoicesRepository;
+exports.cardInvoicesRepository = new CardInvoicesRepository();
+//# sourceMappingURL=card-invoices.repository.js.map

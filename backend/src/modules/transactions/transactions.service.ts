@@ -5,6 +5,7 @@ import { cardInvoicesRepository } from "../card-invoices/card-invoices.repositor
 import { cardInvoicesService } from "../card-invoices/card-invoices.service";
 import { cardsRepository } from "../cards/cards.repository";
 import { categoriesRepository } from "../categories/categories.repository";
+import { installmentsRepository } from "../installments/installments.repository";
 import { transactionsRepository } from "./transactions.repository";
 import { CreateTransactionDTO, UpdateTransactionDTO } from "./transactions.types";
 
@@ -15,27 +16,55 @@ export class TransactionsService {
     await this.validateTransactionData(workspaceId, data);
 
     return prisma.$transaction(async (tx) => {
-      await this.applyTransactionImpact({
-        workspaceId,
-        type: data.type,
-        amount: data.amount,
-        sourceAccountId: data.sourceAccountId,
-        destinationAccountId: data.destinationAccountId,
-        cardId: data.cardId,
-      }, tx);
+      await this.applyTransactionImpact(
+        {
+          workspaceId,
+          type: data.type,
+          amount: data.amount,
+          sourceAccountId: data.sourceAccountId,
+          destinationAccountId: data.destinationAccountId,
+          cardId: data.cardId,
+          installmentsCount: data.installmentsCount,
+        },
+        tx
+      );
 
-      return transactionsRepository.create({
-        workspaceId,
-        type: data.type,
-        amount: data.amount,
-        description: data.description,
-        sourceAccountId: data.sourceAccountId,
-        destinationAccountId: data.destinationAccountId,
-        cardId: data.cardId,
-        notes: data.notes,
-        transactionDate: data.transactionDate,
-        categoryId: data.categoryId,
-      }, tx);
+      const createdTransaction = await transactionsRepository.create(
+        {
+          workspaceId,
+          type: data.type,
+          amount: data.amount,
+          description: data.description,
+          sourceAccountId: data.sourceAccountId,
+          destinationAccountId: data.destinationAccountId,
+          cardId: data.cardId,
+          notes: data.notes,
+          transactionDate: data.transactionDate,
+          categoryId: data.categoryId,
+          installmentsCount: data.installmentsCount,
+        },
+        tx
+      );
+
+      if (
+        data.type === "EXPENSE" &&
+        data.cardId &&
+        data.installmentsCount &&
+        data.installmentsCount > 1
+      ) {
+        await this.createInstallments(
+          {
+            workspaceId,
+            transactionId: createdTransaction.id,
+            cardId: data.cardId,
+            amount: data.amount,
+            installmentsCount: data.installmentsCount,
+          },
+          tx
+        );
+      }
+
+      return createdTransaction;
     });
   }
 
@@ -53,35 +82,67 @@ export class TransactionsService {
     await this.validateTransactionData(workspaceId, data);
 
     return prisma.$transaction(async (tx) => {
-      await this.revertTransactionImpact({
-        workspaceId,
-        type: transaction.type,
-        amount: Number(transaction.amount),
-        sourceAccountId: transaction.sourceAccountId,
-        destinationAccountId: transaction.destinationAccountId,
-        cardId: transaction.cardId,
-      }, tx);
+      await this.revertTransactionImpact(
+        {
+          workspaceId,
+          type: transaction.type,
+          amount: Number(transaction.amount),
+          sourceAccountId: transaction.sourceAccountId,
+          destinationAccountId: transaction.destinationAccountId,
+          cardId: transaction.cardId,
+          installmentsCount: (transaction as any).installmentsCount ?? undefined,
+          transactionId: transaction.id,
+        },
+        tx
+      );
 
-      const updatedTransaction = await transactionsRepository.update(id, {
-        type: data.type,
-        amount: data.amount,
-        description: data.description,
-        sourceAccountId: data.sourceAccountId,
-        destinationAccountId: data.destinationAccountId,
-        cardId: data.cardId,
-        categoryId: data.categoryId,
-        notes: data.notes,
-        transactionDate: data.transactionDate,
-      }, tx);
+      const updatedTransaction = await transactionsRepository.update(
+        id,
+        {
+          type: data.type,
+          amount: data.amount,
+          description: data.description,
+          sourceAccountId: data.sourceAccountId,
+          destinationAccountId: data.destinationAccountId,
+          cardId: data.cardId,
+          categoryId: data.categoryId,
+          notes: data.notes,
+          transactionDate: data.transactionDate,
+          installmentsCount: data.installmentsCount,
+        },
+        tx
+      );
 
-      await this.applyTransactionImpact({
-        workspaceId,
-        type: data.type,
-        amount: data.amount,
-        sourceAccountId: data.sourceAccountId,
-        destinationAccountId: data.destinationAccountId,
-        cardId: data.cardId,
-      }, tx);
+      await this.applyTransactionImpact(
+        {
+          workspaceId,
+          type: data.type,
+          amount: data.amount,
+          sourceAccountId: data.sourceAccountId,
+          destinationAccountId: data.destinationAccountId,
+          cardId: data.cardId,
+          installmentsCount: data.installmentsCount,
+        },
+        tx
+      );
+
+      if (
+        data.type === "EXPENSE" &&
+        data.cardId &&
+        data.installmentsCount &&
+        data.installmentsCount > 1
+      ) {
+        await this.createInstallments(
+          {
+            workspaceId,
+            transactionId: updatedTransaction.id,
+            cardId: data.cardId,
+            amount: data.amount,
+            installmentsCount: data.installmentsCount,
+          },
+          tx
+        );
+      }
 
       return updatedTransaction;
     });
@@ -95,14 +156,19 @@ export class TransactionsService {
     }
 
     return prisma.$transaction(async (tx) => {
-      await this.revertTransactionImpact({
-        workspaceId,
-        type: transaction.type,
-        amount: Number(transaction.amount),
-        sourceAccountId: transaction.sourceAccountId,
-        destinationAccountId: transaction.destinationAccountId,
-        cardId: transaction.cardId,
-      }, tx);
+      await this.revertTransactionImpact(
+        {
+          workspaceId,
+          type: transaction.type,
+          amount: Number(transaction.amount),
+          sourceAccountId: transaction.sourceAccountId,
+          destinationAccountId: transaction.destinationAccountId,
+          cardId: transaction.cardId,
+          installmentsCount: (transaction as any).installmentsCount ?? undefined,
+          transactionId: transaction.id,
+        },
+        tx
+      );
 
       await transactionsRepository.delete(id, tx);
 
@@ -120,28 +186,90 @@ export class TransactionsService {
       sourceAccountId: string | null;
       destinationAccountId: string | null;
       cardId?: string | null;
+      installmentsCount?: number;
+      transactionId?: string;
     },
     tx: PrismaTransaction
   ) {
     if (transaction.type === "INCOME" && transaction.destinationAccountId) {
-      await accountsRepository.decreaseBalance(transaction.destinationAccountId, transaction.amount, tx);
+      await accountsRepository.decreaseBalance(
+        transaction.destinationAccountId,
+        transaction.amount,
+        tx
+      );
     }
 
     if (transaction.type === "EXPENSE" && transaction.sourceAccountId) {
-      await accountsRepository.increaseBalance(transaction.sourceAccountId, transaction.amount, tx);
+      await accountsRepository.increaseBalance(
+        transaction.sourceAccountId,
+        transaction.amount,
+        tx
+      );
     }
 
     if (transaction.type === "EXPENSE" && transaction.cardId) {
-      await cardsRepository.decreaseUsedLimit(transaction.cardId, transaction.amount, tx);
+      await cardsRepository.decreaseUsedLimit(
+        transaction.cardId,
+        transaction.amount,
+        tx
+      );
 
-      const invoice = await cardInvoicesService.getOrCreateOpenInvoice(transaction.cardId, transaction.workspaceId, tx);
+      if (
+        transaction.installmentsCount &&
+        transaction.installmentsCount > 1 &&
+        transaction.transactionId
+      ) {
+        const installments = await installmentsRepository.findByTransaction(
+          transaction.transactionId,
+          transaction.workspaceId
+        );
 
-      await cardInvoicesRepository.decreaseTotal(invoice.id, transaction.amount, tx);
+        for (const installment of installments) {
+          await cardInvoicesRepository.decreaseTotal(
+            installment.invoiceId,
+            Number(installment.amount),
+            tx
+          );
+        }
+
+        await installmentsRepository.deleteByTransaction(
+          transaction.transactionId,
+          transaction.workspaceId,
+          tx
+        );
+
+        return;
+      }
+
+      const invoice = await cardInvoicesService.getOrCreateOpenInvoice(
+        transaction.cardId,
+        transaction.workspaceId,
+        tx
+      );
+
+      await cardInvoicesRepository.decreaseTotal(
+        invoice.id,
+        transaction.amount,
+        tx
+      );
     }
 
-    if (transaction.type === "TRANSFER" && transaction.sourceAccountId && transaction.destinationAccountId) {
-      await accountsRepository.increaseBalance(transaction.sourceAccountId, transaction.amount, tx);
-      await accountsRepository.decreaseBalance(transaction.destinationAccountId, transaction.amount, tx);
+    if (
+      transaction.type === "TRANSFER" &&
+      transaction.sourceAccountId &&
+      transaction.destinationAccountId
+    ) {
+      await accountsRepository.increaseBalance(
+        transaction.sourceAccountId,
+        transaction.amount,
+        tx
+      );
+
+      await accountsRepository.decreaseBalance(
+        transaction.destinationAccountId,
+        transaction.amount,
+        tx
+      );
     }
   }
 
@@ -153,46 +281,156 @@ export class TransactionsService {
       sourceAccountId?: string;
       destinationAccountId?: string;
       cardId?: string;
+      installmentsCount?: number;
     },
     tx: PrismaTransaction
   ) {
     if (transaction.type === "INCOME" && transaction.destinationAccountId) {
-      await accountsRepository.increaseBalance(transaction.destinationAccountId, transaction.amount, tx);
+      await accountsRepository.increaseBalance(
+        transaction.destinationAccountId,
+        transaction.amount,
+        tx
+      );
     }
 
     if (transaction.type === "EXPENSE" && transaction.sourceAccountId) {
-      await accountsRepository.decreaseBalance(transaction.sourceAccountId, transaction.amount, tx);
+      await accountsRepository.decreaseBalance(
+        transaction.sourceAccountId,
+        transaction.amount,
+        tx
+      );
     }
 
     if (transaction.type === "EXPENSE" && transaction.cardId) {
-      await cardsRepository.increaseUsedLimit(transaction.cardId, transaction.amount, tx);
+      await cardsRepository.increaseUsedLimit(
+        transaction.cardId,
+        transaction.amount,
+        tx
+      );
 
-      const invoice = await cardInvoicesService.getOrCreateOpenInvoice(transaction.cardId, transaction.workspaceId, tx);
+      if (!transaction.installmentsCount || transaction.installmentsCount <= 1) {
+        const invoice = await cardInvoicesService.getOrCreateOpenInvoice(
+          transaction.cardId,
+          transaction.workspaceId,
+          tx
+        );
 
-      await cardInvoicesRepository.increaseTotal(invoice.id, transaction.amount, tx);
+        await cardInvoicesRepository.increaseTotal(
+          invoice.id,
+          transaction.amount,
+          tx
+        );
+      }
     }
 
-    if (transaction.type === "TRANSFER" && transaction.sourceAccountId && transaction.destinationAccountId) {
-      await accountsRepository.decreaseBalance(transaction.sourceAccountId, transaction.amount, tx);
-      await accountsRepository.increaseBalance(transaction.destinationAccountId, transaction.amount, tx);
+    if (
+      transaction.type === "TRANSFER" &&
+      transaction.sourceAccountId &&
+      transaction.destinationAccountId
+    ) {
+      await accountsRepository.decreaseBalance(
+        transaction.sourceAccountId,
+        transaction.amount,
+        tx
+      );
+
+      await accountsRepository.increaseBalance(
+        transaction.destinationAccountId,
+        transaction.amount,
+        tx
+      );
     }
   }
 
-  private async validateTransactionData(workspaceId: string, data: CreateTransactionDTO | UpdateTransactionDTO) {
+  private async createInstallments(
+    data: {
+      workspaceId: string;
+      transactionId: string;
+      cardId: string;
+      amount: number;
+      installmentsCount: number;
+    },
+    tx: PrismaTransaction
+  ) {
+    const installmentAmount = Number(
+      (data.amount / data.installmentsCount).toFixed(2)
+    );
+
+    const installments: {
+      workspaceId: string;
+      transactionId: string;
+      invoiceId: string;
+      installmentNumber: number;
+      totalInstallments: number;
+      amount: number;
+    }[] = [];
+
+    const today = new Date();
+
+    for (let index = 0; index < data.installmentsCount; index++) {
+      const referenceDate = new Date(
+        today.getFullYear(),
+        today.getMonth() + index,
+        1
+      );
+
+      const referenceMonth = referenceDate.getMonth() + 1;
+      const referenceYear = referenceDate.getFullYear();
+
+      const invoice = await cardInvoicesService.getOrCreateInvoiceForReference(
+        data.cardId,
+        data.workspaceId,
+        referenceMonth,
+        referenceYear,
+        tx
+      );
+
+      await cardInvoicesRepository.increaseTotal(
+        invoice.id,
+        installmentAmount,
+        tx
+      );
+
+      installments.push({
+        workspaceId: data.workspaceId,
+        transactionId: data.transactionId,
+        invoiceId: invoice.id,
+        installmentNumber: index + 1,
+        totalInstallments: data.installmentsCount,
+        amount: installmentAmount,
+      });
+    }
+
+    await installmentsRepository.createMany(installments, tx);
+  }
+
+  private async validateTransactionData(
+    workspaceId: string,
+    data: CreateTransactionDTO | UpdateTransactionDTO
+  ) {
     if (data.type === "INCOME" && !data.destinationAccountId) {
       throw new AppError("Receitas precisam de uma conta de destino", 400);
     }
 
     if (data.type === "EXPENSE" && !data.sourceAccountId && !data.cardId) {
-      throw new AppError("Despesas precisam de uma conta de origem ou cartão", 400);
+      throw new AppError(
+        "Despesas precisam de uma conta de origem ou cartão",
+        400
+      );
     }
 
     if (data.type === "EXPENSE" && data.sourceAccountId && data.cardId) {
       throw new AppError("Despesa deve usar conta ou cartão, não ambos", 400);
     }
 
-    if (data.type === "TRANSFER" && (!data.sourceAccountId || !data.destinationAccountId)) {
-      throw new AppError("Transferências precisam de conta de origem e destino", 400);
+    if (
+      data.type === "TRANSFER" &&
+      (!data.sourceAccountId || !data.destinationAccountId)
+    ) {
+      throw new AppError(
+        "Transferências precisam de conta de origem e destino",
+        400
+      );
     }
 
     if (data.type === "TRANSFER" && data.cardId) {
@@ -201,6 +439,15 @@ export class TransactionsService {
 
     if (data.type === "INCOME" && data.cardId) {
       throw new AppError("Receitas não podem usar cartão", 400);
+    }
+
+    if (data.installmentsCount && data.installmentsCount > 1) {
+      if (data.type !== "EXPENSE" || !data.cardId) {
+        throw new AppError(
+          "Parcelamento só pode ser usado em despesas no cartão",
+          400
+        );
+      }
     }
 
     if (data.cardId) {
@@ -216,7 +463,10 @@ export class TransactionsService {
     }
 
     if (data.sourceAccountId) {
-      const sourceAccount = await accountsRepository.findById(data.sourceAccountId, workspaceId);
+      const sourceAccount = await accountsRepository.findById(
+        data.sourceAccountId,
+        workspaceId
+      );
 
       if (!sourceAccount) {
         throw new AppError("Conta de origem não encontrada", 404);
@@ -224,7 +474,10 @@ export class TransactionsService {
     }
 
     if (data.destinationAccountId) {
-      const destinationAccount = await accountsRepository.findById(data.destinationAccountId, workspaceId);
+      const destinationAccount = await accountsRepository.findById(
+        data.destinationAccountId,
+        workspaceId
+      );
 
       if (!destinationAccount) {
         throw new AppError("Conta de destino não encontrada", 404);
@@ -232,7 +485,10 @@ export class TransactionsService {
     }
 
     if (data.categoryId) {
-      const category = await categoriesRepository.findById(data.categoryId, workspaceId);
+      const category = await categoriesRepository.findById(
+        data.categoryId,
+        workspaceId
+      );
 
       if (!category) {
         throw new AppError("Categoria não encontrada", 404);

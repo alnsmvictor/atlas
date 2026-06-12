@@ -42,6 +42,7 @@ model Workspace {
   goals        Goal[]
   cards        Card[]
   cardInvoices CardInvoice[]
+  installments Installment[]
 
   @@map("workspaces")
 }
@@ -134,11 +135,12 @@ model Transaction {
 
   workspace Workspace @relation(fields: [workspaceId], references: [id])
 
-  sourceAccount      Account?  @relation("SourceAccount", fields: [sourceAccountId], references: [id])
-  destinationAccount Account?  @relation("DestinationAccount", fields: [destinationAccountId], references: [id])
-  categoryId         String?   @map("category_id")
-  category           Category? @relation(fields: [categoryId], references: [id])
-  card               Card?     @relation(fields: [cardId], references: [id])
+  sourceAccount      Account?      @relation("SourceAccount", fields: [sourceAccountId], references: [id])
+  destinationAccount Account?      @relation("DestinationAccount", fields: [destinationAccountId], references: [id])
+  categoryId         String?       @map("category_id")
+  category           Category?     @relation(fields: [categoryId], references: [id])
+  card               Card?         @relation(fields: [cardId], references: [id])
+  installments       Installment[]
 
   @@map("transactions")
 }
@@ -268,9 +270,33 @@ model CardInvoice {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id])
-  card      Card      @relation(fields: [cardId], references: [id])
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id])
+  card         Card          @relation(fields: [cardId], references: [id])
+  installments Installment[]
 
   @@unique([cardId, referenceMonth, referenceYear])
   @@map("card_invoices")
+}
+
+model Installment {
+  id String @id @default(uuid())
+
+  workspaceId   String @map("workspace_id")
+  transactionId String @map("transaction_id")
+  invoiceId     String @map("invoice_id")
+
+  installmentNumber Int @map("installment_number")
+  totalInstallments Int @map("total_installments")
+
+  amount Decimal
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id])
+  transaction Transaction @relation(fields: [transactionId], references: [id])
+  invoice     CardInvoice @relation(fields: [invoiceId], references: [id])
+
+  @@unique([transactionId, installmentNumber])
+  @@map("installments")
 }

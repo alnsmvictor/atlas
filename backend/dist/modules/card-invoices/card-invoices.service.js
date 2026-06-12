@@ -1,0 +1,52 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.cardInvoicesService = exports.CardInvoicesService = void 0;
+const prisma_1 = require("../../shared/database/prisma");
+const AppError_1 = require("../../shared/errors/AppError");
+const cards_repository_1 = require("../cards/cards.repository");
+const card_invoices_repository_1 = require("./card-invoices.repository");
+class CardInvoicesService {
+    async getOrCreateOpenInvoice(cardId, workspaceId, tx = prisma_1.prisma) {
+        const today = new Date();
+        return this.getOrCreateInvoiceForReference(cardId, workspaceId, today.getMonth() + 1, today.getFullYear(), tx);
+    }
+    async getOrCreateInvoiceForReference(cardId, workspaceId, referenceMonth, referenceYear, tx = prisma_1.prisma) {
+        const card = await cards_repository_1.cardsRepository.findById(cardId, workspaceId);
+        if (!card) {
+            throw new AppError_1.AppError("Cartão não encontrado", 404);
+        }
+        const invoice = await card_invoices_repository_1.cardInvoicesRepository.findByCardAndReference(cardId, workspaceId, referenceMonth, referenceYear, tx);
+        if (invoice) {
+            return invoice;
+        }
+        const closingDate = new Date(referenceYear, referenceMonth - 1, card.closingDay);
+        const dueDate = new Date(referenceYear, referenceMonth - 1, card.dueDay);
+        return card_invoices_repository_1.cardInvoicesRepository.create({
+            workspaceId,
+            cardId,
+            referenceMonth,
+            referenceYear,
+            closingDate,
+            dueDate,
+            totalAmount: 0,
+        }, tx);
+    }
+    async increaseOpenInvoice(cardId, workspaceId, amount) {
+        const invoice = await this.getOrCreateOpenInvoice(cardId, workspaceId);
+        return card_invoices_repository_1.cardInvoicesRepository.increaseTotal(invoice.id, amount);
+    }
+    async decreaseOpenInvoice(cardId, workspaceId, amount) {
+        const invoice = await this.getOrCreateOpenInvoice(cardId, workspaceId);
+        return card_invoices_repository_1.cardInvoicesRepository.decreaseTotal(invoice.id, amount);
+    }
+    async findAllByCard(cardId, workspaceId) {
+        const card = await cards_repository_1.cardsRepository.findById(cardId, workspaceId);
+        if (!card) {
+            throw new AppError_1.AppError("Cartão não encontrado", 404);
+        }
+        return card_invoices_repository_1.cardInvoicesRepository.findAllByCard(cardId, workspaceId);
+    }
+}
+exports.CardInvoicesService = CardInvoicesService;
+exports.cardInvoicesService = new CardInvoicesService();
+//# sourceMappingURL=card-invoices.service.js.map

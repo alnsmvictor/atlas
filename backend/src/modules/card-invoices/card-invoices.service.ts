@@ -11,43 +11,83 @@ export class CardInvoicesService {
     workspaceId: string,
     tx: PrismaTransaction = prisma
   ) {
+    const today = new Date();
+
+    return this.getOrCreateInvoiceForReference(
+      cardId,
+      workspaceId,
+      today.getMonth() + 1,
+      today.getFullYear(),
+      tx
+    );
+  }
+
+  async getOrCreateInvoiceForReference(
+    cardId: string,
+    workspaceId: string,
+    referenceMonth: number,
+    referenceYear: number,
+    tx: PrismaTransaction = prisma
+  ) {
     const card = await cardsRepository.findById(cardId, workspaceId);
 
     if (!card) {
       throw new AppError("Cartão não encontrado", 404);
     }
 
-    const openInvoice = await cardInvoicesRepository.findOpenByCard(cardId, workspaceId);
-
-    if (openInvoice) {
-      return openInvoice;
-    }
-
-    const today = new Date();
-    const referenceMonth = today.getMonth() + 1;
-    const referenceYear = today.getFullYear();
-
-    const closingDate = new Date(referenceYear, referenceMonth - 1, card.closingDay);
-    const dueDate = new Date(referenceYear, referenceMonth - 1, card.dueDay);
-
-    return cardInvoicesRepository.create({
-      workspaceId,
+    const invoice = await cardInvoicesRepository.findByCardAndReference(
       cardId,
+      workspaceId,
       referenceMonth,
       referenceYear,
-      closingDate,
-      dueDate,
-      totalAmount: 0,
-    }, tx);
+      tx
+    );
+
+    if (invoice) {
+      return invoice;
+    }
+
+    const closingDate = new Date(
+      referenceYear,
+      referenceMonth - 1,
+      card.closingDay
+    );
+
+    const dueDate = new Date(
+      referenceYear,
+      referenceMonth - 1,
+      card.dueDay
+    );
+
+    return cardInvoicesRepository.create(
+      {
+        workspaceId,
+        cardId,
+        referenceMonth,
+        referenceYear,
+        closingDate,
+        dueDate,
+        totalAmount: 0,
+      },
+      tx
+    );
   }
 
-  async increaseOpenInvoice(cardId: string, workspaceId: string, amount: number) {
+  async increaseOpenInvoice(
+    cardId: string,
+    workspaceId: string,
+    amount: number
+  ) {
     const invoice = await this.getOrCreateOpenInvoice(cardId, workspaceId);
 
     return cardInvoicesRepository.increaseTotal(invoice.id, amount);
   }
 
-  async decreaseOpenInvoice(cardId: string, workspaceId: string, amount: number) {
+  async decreaseOpenInvoice(
+    cardId: string,
+    workspaceId: string,
+    amount: number
+  ) {
     const invoice = await this.getOrCreateOpenInvoice(cardId, workspaceId);
 
     return cardInvoicesRepository.decreaseTotal(invoice.id, amount);
