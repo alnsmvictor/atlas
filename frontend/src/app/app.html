@@ -1,1 +1,13 @@
 <router-outlet />
+
+<div class="session-expired" *ngIf="sessionExpired$ | async" role="dialog" aria-modal="true" aria-labelledby="session-expired-title">
+  <div class="session-expired__backdrop"></div>
+  <section class="session-expired__card">
+    <div class="session-expired__icon">
+      <span class="material-symbols-outlined" aria-hidden="true">lock_clock</span>
+    </div>
+    <h2 id="session-expired-title">Sessao expirada</h2>
+    <p>Por seguranca, sua sessao foi encerrada. Entre novamente para continuar usando o Atlas.</p>
+    <button type="button" (click)="goToLogin()">Voltar para login</button>
+  </section>
+</div>

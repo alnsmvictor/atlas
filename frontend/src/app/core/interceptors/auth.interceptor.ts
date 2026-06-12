@@ -1,26 +1,60 @@
-import { HttpInterceptorFn } from "@angular/common/http";
+import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from "@angular/common/http";
+import { inject } from "@angular/core";
+import { Router } from "@angular/router";
+import { catchError, switchMap, throwError } from "rxjs";
+import { AuthService } from "../services/auth.service";
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = localStorage.getItem("atlas_token");
-  const workspaceId = localStorage.getItem("atlas_workspace");
+  const authService = inject(AuthService);
+  const router = inject(Router);
+  const isAuthRequest = req.url.includes("/auth/login")
+    || req.url.includes("/auth/register")
+    || req.url.includes("/auth/refresh");
 
-  let clonedRequest = req;
+  const authenticatedRequest = addAuthHeaders(req, authService.getToken());
+
+  return next(authenticatedRequest).pipe(
+    catchError((error: unknown) => {
+      if (
+        isAuthRequest
+        || !(error instanceof HttpErrorResponse)
+        || error.status !== 401
+      ) {
+        return throwError(() => error);
+      }
+
+      if (!authService.getRefreshToken()) {
+        authService.notifySessionExpired();
+        router.navigate(["/login"]);
+        return throwError(() => error);
+      }
+
+      return authService.refreshToken().pipe(
+        switchMap((response) => {
+          authService.saveSession(response.accessToken, response.refreshToken);
+          return next(addAuthHeaders(req, response.accessToken));
+        }),
+        catchError((refreshError: unknown) => {
+          authService.notifySessionExpired();
+          router.navigate(["/login"]);
+          return throwError(() => refreshError);
+        })
+      );
+    })
+  );
+};
+
+function addAuthHeaders(req: HttpRequest<unknown>, token: string | null): HttpRequest<unknown> {
+  const workspaceId = localStorage.getItem("atlas_workspace");
+  const headers: Record<string, string> = {};
 
   if (token) {
-    clonedRequest = clonedRequest.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+    headers["Authorization"] = `Bearer ${token}`;
   }
 
   if (workspaceId) {
-    clonedRequest = clonedRequest.clone({
-      setHeaders: {
-        "x-workspace-id": workspaceId,
-      },
-    });
+    headers["x-workspace-id"] = workspaceId;
   }
 
-  return next(clonedRequest);
-};
+  return Object.keys(headers).length > 0 ? req.clone({ setHeaders: headers }) : req;
+}

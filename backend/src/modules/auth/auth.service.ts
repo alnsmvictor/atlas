@@ -1,8 +1,8 @@
 import bcrypt from "bcrypt";
 import { AppError } from "../../shared/errors/AppError";
 import { authRepository } from "./auth.repository";
-import { RegisterDTO, LoginDTO } from "./auth.types";
-import { generateAccessToken } from "../../shared/utils/jwt";
+import { RegisterDTO, LoginDTO, RefreshTokenDTO } from "./auth.types";
+import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from "../../shared/utils/jwt";
 import { workspacesRepository } from "../workspaces/workspaces.repository";
 import { prisma } from "../../shared/database/prisma";
 
@@ -65,6 +65,7 @@ export class AuthService {
   }
 
   const accessToken = generateAccessToken(user.id);
+  const refreshToken = generateRefreshToken(user.id);
 
   return {
     user: {
@@ -73,8 +74,22 @@ export class AuthService {
       email: user.email,
     },
     accessToken,
+    refreshToken,
   };
 }
+
+  async refresh(data: RefreshTokenDTO) {
+    try {
+      const decoded = verifyRefreshToken(data.refreshToken);
+
+      return {
+        accessToken: generateAccessToken(decoded.sub),
+        refreshToken: generateRefreshToken(decoded.sub),
+      };
+    } catch {
+      throw new AppError("Sessao expirada", 401);
+    }
+  }
 }
 
 export const authService = new AuthService();

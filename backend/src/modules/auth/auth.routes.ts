@@ -7,4 +7,6 @@ authRoutes.post("/register", authController.register);
 
 authRoutes.post("/login", authController.login);
 
+authRoutes.post("/refresh", authController.refresh);
+
 export { authRoutes };

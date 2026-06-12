@@ -47,6 +47,7 @@ class AuthService {
             throw new AppError_1.AppError("Email ou senha inválidos", 401);
         }
         const accessToken = (0, jwt_1.generateAccessToken)(user.id);
+        const refreshToken = (0, jwt_1.generateRefreshToken)(user.id);
         return {
             user: {
                 id: user.id,
@@ -54,7 +55,20 @@ class AuthService {
                 email: user.email,
             },
             accessToken,
+            refreshToken,
         };
+    }
+    async refresh(data) {
+        try {
+            const decoded = (0, jwt_1.verifyRefreshToken)(data.refreshToken);
+            return {
+                accessToken: (0, jwt_1.generateAccessToken)(decoded.sub),
+                refreshToken: (0, jwt_1.generateRefreshToken)(decoded.sub),
+            };
+        }
+        catch {
+            throw new AppError_1.AppError("Sessao expirada", 401);
+        }
     }
 }
 exports.AuthService = AuthService;

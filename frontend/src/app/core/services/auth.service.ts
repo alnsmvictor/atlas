@@ -3,15 +3,23 @@
 import { Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 
-import { Observable } from "rxjs";
+import { BehaviorSubject, Observable } from "rxjs";
 
-import { LoginRequest, LoginResponse, RegisterRequest, RegisterResponse } from "../models/auth.model";
+import {
+  LoginRequest,
+  LoginResponse,
+  RefreshTokenResponse,
+  RegisterRequest,
+  RegisterResponse,
+} from "../models/auth.model";
 
 @Injectable({
   providedIn: "root",
 })
 export class AuthService {
   private readonly apiUrl = "http://localhost:3000/api/v1";
+  private readonly sessionExpiredSubject = new BehaviorSubject(false);
+  readonly sessionExpired$ = this.sessionExpiredSubject.asObservable();
 
   constructor(private http: HttpClient) {}
 
@@ -31,14 +39,45 @@ export class AuthService {
 
   saveToken(token: string): void {
     localStorage.setItem("atlas_token", token);
+    this.sessionExpiredSubject.next(false);
+  }
+
+  saveRefreshToken(token: string): void {
+    localStorage.setItem("atlas_refresh_token", token);
   }
 
   getToken(): string | null {
     return localStorage.getItem("atlas_token");
   }
 
+  getRefreshToken(): string | null {
+    return localStorage.getItem("atlas_refresh_token");
+  }
+
+  refreshToken(): Observable<RefreshTokenResponse> {
+    return this.http.post<RefreshTokenResponse>(
+      `${this.apiUrl}/auth/refresh`,
+      { refreshToken: this.getRefreshToken() ?? "" }
+    );
+  }
+
+  saveSession(accessToken: string, refreshToken: string): void {
+    this.saveToken(accessToken);
+    this.saveRefreshToken(refreshToken);
+  }
+
+  notifySessionExpired(): void {
+    this.logout();
+    this.sessionExpiredSubject.next(true);
+  }
+
+  clearSessionExpiredNotice(): void {
+    this.sessionExpiredSubject.next(false);
+  }
+
   logout(): void {
     localStorage.removeItem("atlas_token");
+    localStorage.removeItem("atlas_refresh_token");
     localStorage.removeItem("atlas_workspace");
   }
 }

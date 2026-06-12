@@ -14,6 +14,11 @@ class AuthController {
         const result = await auth_service_1.authService.login(data);
         return res.status(200).json(result);
     }
+    async refresh(req, res) {
+        const data = auth_schemas_1.refreshTokenSchema.parse(req.body);
+        const result = await auth_service_1.authService.refresh(data);
+        return res.status(200).json(result);
+    }
 }
 exports.AuthController = AuthController;
 exports.authController = new AuthController();

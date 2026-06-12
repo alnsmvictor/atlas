@@ -48,7 +48,7 @@ export class LoginPage {
 
     this.authService.login({ email: email!, password: password! }).subscribe({
       next: (response) => {
-        this.authService.saveToken(response.accessToken);
+        this.authService.saveSession(response.accessToken, response.refreshToken);
 
         this.workspaceService.getAll().subscribe({
           next: (workspaces) => {
