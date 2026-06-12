@@ -19,7 +19,8 @@ const app = express();
 app.use(cors({
   origin: [
     'http://localhost:4200',
-    'https://SEU-PROJETO.vercel.app'
+    'https://SEU-PROJETO.vercel.app',
+    "https://atlas-fpym.vercel.app",
   ],
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
