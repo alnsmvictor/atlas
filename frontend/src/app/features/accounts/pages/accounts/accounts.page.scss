@@ -429,9 +429,11 @@
 .account-modal__sheet {
   position: relative;
   z-index: 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   width: min(100%, 720px);
   max-height: min(860px, calc(100dvh - 48px));
-  overflow-y: auto;
+  overflow: hidden;
   background: var(--atlas-surface);
   border: 1px solid rgba(226, 232, 240, 0.72);
   border-radius: 28px;
@@ -488,7 +490,10 @@
 .account-form {
   display: grid;
   gap: 22px;
+  min-height: 0;
   padding: 24px 28px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .form-row {
@@ -718,10 +723,14 @@
 }
 
 .modal-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  padding-top: 6px;
+  padding: 14px 0 4px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), var(--atlas-surface) 28%);
 }
 
 .secondary-action {
@@ -897,6 +906,7 @@
     width: 100%;
     height: 100dvh;
     max-height: 100dvh;
+    grid-template-rows: auto minmax(0, 1fr);
     border: 0;
     border-radius: 0;
     animation: sheet-up 240ms ease both;
@@ -912,6 +922,7 @@
 
   .account-form {
     gap: 20px;
+    min-height: 0;
     padding: 20px;
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }

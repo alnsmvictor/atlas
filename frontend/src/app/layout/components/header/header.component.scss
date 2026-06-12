@@ -25,7 +25,6 @@
 }
 
 .header__copy h2,
-.header__copy p,
 .header__profile p {
   margin: 0;
 }
@@ -39,12 +38,6 @@
   font-size: 24px;
   font-weight: 800;
   line-height: 32px;
-}
-
-.header__copy p {
-  color: var(--atlas-on-surface-variant);
-  font-size: 14px;
-  line-height: 20px;
 }
 
 .header__actions,
@@ -212,13 +205,6 @@
   line-height: 16px;
 }
 
-.header__profile span {
-  color: var(--atlas-on-surface-variant);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 14px;
-}
-
 .header__avatar {
   display: grid;
   width: 40px;
@@ -272,12 +258,6 @@
     line-height: 28px;
   }
 
-  .header__copy p {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .header__icons button:not(.header__notification) {
     display: none;
   }
@@ -306,10 +286,6 @@
   .header__copy h2 {
     font-size: 16px;
     line-height: 22px;
-  }
-
-  .header__copy p {
-    display: none;
   }
 
   .header__actions {

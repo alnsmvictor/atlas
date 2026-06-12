@@ -112,7 +112,7 @@
 
 .goals-summary {
   display: grid;
-  grid-template-columns: 1.35fr repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(300px, 1.35fr) repeat(3, minmax(170px, 1fr));
   gap: 18px;
 }
 
@@ -129,6 +129,7 @@
 .goals-summary-card {
   display: grid;
   gap: 8px;
+  min-width: 0;
   min-height: 154px;
   align-content: center;
   padding: 22px;
@@ -136,8 +137,8 @@
 
 .goals-summary-card--main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 180px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(128px, 170px);
+  gap: 18px;
   align-items: center;
   color: #ffffff;
   background: linear-gradient(135deg,var(--atlas-primary),var(--atlas-primary-dark));
@@ -163,8 +164,8 @@
 
 .goals-summary-card--main strong {
   display: block;
-  font-size: 30px;
-  line-height: 38px;
+  font-size: clamp(24px, 2.4vw, 30px);
+  line-height: 1.25;
   word-break: break-word;
 }
 
@@ -200,15 +201,16 @@
 .goals-summary-card__progress {
   display: grid;
   gap: 10px;
+  min-width: 0;
   padding: 16px;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 18px;
 }
 
-.goals-summary-card__progress span {
+.goals-summary-card__progress > span {
   justify-self: end;
-  font-size: 28px;
+  font-size: clamp(22px, 2.1vw, 28px);
   font-weight: 850;
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.18);
 }
@@ -583,8 +585,10 @@
 .goals-delete {
   display: grid;
   gap: 18px;
+  min-height: 0;
   padding: 24px 28px 28px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .goal-preview-card {
@@ -729,8 +733,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  padding-top: 14px;
-  padding-bottom: 2px;
+  padding: 14px 0 4px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0), var(--atlas-surface) 30%);
 }
 
@@ -793,7 +796,7 @@
   }
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1380px) {
   .goals-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -801,6 +804,9 @@
   .goals-summary-card--main {
     grid-column: 1 / -1;
   }
+}
+
+@media (max-width: 1180px) {
 
   .goal-card,
   .goals-grid .goal-card:first-child,
@@ -913,6 +919,7 @@
 
   .goals-form,
   .goals-delete {
+    min-height: 0;
     padding: 20px 20px calc(22px + env(safe-area-inset-bottom));
   }
 

@@ -650,8 +650,10 @@
 .card-delete {
   display: grid;
   gap: 18px;
+  min-height: 0;
   padding: 24px 28px 28px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .card-preview {
@@ -777,7 +779,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  padding-top: 14px;
+  padding: 14px 0 4px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0), var(--atlas-surface) 30%);
 }
 
@@ -977,6 +979,7 @@
 
   .card-form,
   .card-delete {
+    min-height: 0;
     padding: 20px 20px calc(22px + env(safe-area-inset-bottom));
   }
 

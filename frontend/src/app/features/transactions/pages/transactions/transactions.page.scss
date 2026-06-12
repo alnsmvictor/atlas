@@ -752,6 +752,7 @@
   position: relative;
   z-index: 1;
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   width: min(100%, 680px);
   max-height: min(92dvh, 840px);
   overflow: hidden;
@@ -840,8 +841,10 @@
 }
 
 .transaction-form {
+  min-height: 0;
   padding: 24px 28px 28px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .transaction-type-toggle,
@@ -1074,8 +1077,8 @@
   z-index: 1;
   justify-content: flex-end;
   gap: 12px;
-  padding-top: 2px;
-  background: var(--atlas-surface);
+  padding: 14px 0 4px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), var(--atlas-surface) 28%);
 }
 
 .cancel-action {
@@ -1118,8 +1121,10 @@
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 22px;
+  min-height: 0;
   padding: 24px 28px 28px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .category-existing,
@@ -1594,6 +1599,7 @@
     width: 100%;
     height: 100dvh;
     max-height: none;
+    grid-template-rows: auto minmax(0, 1fr);
     border-right: 0;
     border-bottom: 0;
     border-left: 0;
@@ -1615,6 +1621,7 @@
   }
 
   .transaction-form {
+    min-height: 0;
     gap: 16px;
     padding: 20px 20px calc(22px + env(safe-area-inset-bottom));
   }
