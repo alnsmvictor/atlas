@@ -20,7 +20,7 @@ const cards_routes_1 = require("./modules/cards/cards.routes");
 const card_invoices_routes_1 = require("./modules/card-invoices/card-invoices.routes");
 const app = (0, express_1.default)();
 app.use((0, cors_1.default)({
-    origin: "http://localhost:4200",
+    origin: ["http://localhost:4200", "https://atlas-tau-peach.vercel.app"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "x-workspace-id"],
 }));
