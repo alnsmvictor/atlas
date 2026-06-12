@@ -1,6 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable } from "@angular/core";
 import { Observable } from "rxjs";
+import { environment } from "../../../environments/environment";
 import {
     CreateTransactionRequest,
     Transaction,
@@ -11,7 +12,7 @@ import {
     providedIn: "root",
 })
 export class TransactionsService {
-    private readonly apiUrl = "http://localhost:3000/api/v1";
+    private readonly apiUrl = environment.apiUrl;
 
     constructor(private http: HttpClient) { }
 

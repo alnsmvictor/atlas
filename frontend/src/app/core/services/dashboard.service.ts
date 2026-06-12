@@ -1,6 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable } from "@angular/core";
 import { Observable } from "rxjs";
+import { environment } from "../../../environments/environment";
 import { DashboardSummary } from "../models/dashboard.model";
 import { DashboardOverview } from "../models/dashboard-overview.model";
 
@@ -8,7 +9,7 @@ import { DashboardOverview } from "../models/dashboard-overview.model";
   providedIn: "root",
 })
 export class DashboardService {
-  private readonly apiUrl = "http://localhost:3000/api/v1";
+  private readonly apiUrl = environment.apiUrl;
 
   constructor(private http: HttpClient) { }
 

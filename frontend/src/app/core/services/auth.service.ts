@@ -4,6 +4,7 @@ import { Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 
 import { BehaviorSubject, Observable } from "rxjs";
+import { environment } from "../../../environments/environment";
 
 import {
   LoginRequest,
@@ -17,7 +18,7 @@ import {
   providedIn: "root",
 })
 export class AuthService {
-  private readonly apiUrl = "http://localhost:3000/api/v1";
+  private readonly apiUrl = environment.apiUrl;
   private readonly sessionExpiredSubject = new BehaviorSubject(false);
   readonly sessionExpired$ = this.sessionExpiredSubject.asObservable();
 
