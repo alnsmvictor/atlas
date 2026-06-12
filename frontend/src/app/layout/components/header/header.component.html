@@ -6,7 +6,7 @@
   <div class="header__brand-mark" aria-hidden="true">A</div>
 
   <div class="header__copy">
-    <h2>Ola, Victor</h2>
+    <h2>Ola, {{ getFirstName() }}</h2>
     <p>Confira o resumo das suas financas hoje.</p>
   </div>
 
@@ -57,13 +57,12 @@
 
     <div class="header__profile">
       <div>
-        <p>Victor Silva</p>
+        <p>{{ getUserName() }}</p>
         <span>Premium Member</span>
       </div>
-      <img
-        src="https://lh3.googleusercontent.com/aida-public/AB6AXuALmw2J-uc_9h4_M2QG_Gqd6UB2_uUJTr10lEi2aBJ1zRhjGUaQjX6y-CLFBYJ58cJ9gUrGnzsc7mGBrItRoX3VxYyRJitw8bjH2umGydchpLc4qvHO6HwPGZKqZSfSGWXOoY80qv9uyftBf4jocXHccG13U4Rzcb27lh7k3iq02EwiyGMwfWboHNeA99fuJyXaWyNagOCoDTRUcV6SSdBzmAOKlie_R30oNM-JDpaXn-FarJNOZW6atcob2homYfXynCA6cMY8KA"
-        alt="Avatar de Victor Silva"
-      />
+      <span class="header__avatar" [attr.aria-label]="'Avatar de ' + getUserName()">
+        {{ getUserInitial() }}
+      </span>
     </div>
   </div>
 </header>
