@@ -36,19 +36,23 @@ export class CardsRepository {
     });
   }
 
-  async findById(id: string, workspaceId: string) {
-    return prisma.card.findFirst({
-      where: { id, workspaceId },
-      include: {
-        account: true,
-        invoices: {
-          where: { status: "OPEN" },
-          take: 1,
-          orderBy: { createdAt: "desc" },
-        },
+async findById(
+  id: string,
+  workspaceId: string,
+  tx: PrismaTransaction = prisma
+) {
+  return tx.card.findFirst({
+    where: { id, workspaceId },
+    include: {
+      account: true,
+      invoices: {
+        where: { status: "OPEN" },
+        take: 1,
+        orderBy: { createdAt: "desc" },
       },
-    });
-  }
+    },
+  });
+}
 
   async update(
     id: string,

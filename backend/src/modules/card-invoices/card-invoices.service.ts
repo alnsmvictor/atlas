@@ -30,8 +30,7 @@ export class CardInvoicesService {
     referenceYear: number,
     tx: PrismaTransaction = prisma
   ) {
-    const card = await cardsRepository.findById(cardId, workspaceId);
-
+    const card = await cardsRepository.findById(cardId, workspaceId, tx);
     if (!card) {
       throw new AppError("Cartão não encontrado", 404);
     }
@@ -94,9 +93,8 @@ export class CardInvoicesService {
     return cardInvoicesRepository.decreaseTotal(invoice.id, amount);
   }
 
-  async findAllByCard(cardId: string, workspaceId: string) {
-    const card = await cardsRepository.findById(cardId, workspaceId);
-
+  async findAllByCard(cardId: string, workspaceId: string, tx: PrismaTransaction = prisma) {
+    const card = await cardsRepository.findById(cardId, workspaceId, tx);
     if (!card) {
       throw new AppError("Cartão não encontrado", 404);
     }
@@ -106,19 +104,18 @@ export class CardInvoicesService {
 
   async pay(invoiceId: string, workspaceId: string, accountId: string) {
     const invoice = await cardInvoicesRepository.findById(invoiceId, workspaceId);
-
     if (!invoice) {
-      throw new AppError("Fatura nÃ£o encontrada", 404);
+      throw new AppError("Fatura não encontrada", 404);
     }
 
     if (invoice.status === "PAID") {
-      throw new AppError("Fatura jÃ¡ foi paga", 400);
+      throw new AppError("Fatura já foi paga", 400);
     }
 
     const account = await accountsRepository.findById(accountId, workspaceId);
 
     if (!account) {
-      throw new AppError("Conta de pagamento nÃ£o encontrada", 404);
+      throw new AppError("Conta de pagamento não encontrada", 404);
     }
 
     const amount = Number(invoice.totalAmount);
