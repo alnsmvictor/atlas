@@ -76,6 +76,13 @@ export class DashboardRepository {
         category: true,
         sourceAccount: true,
         destinationAccount: true,
+        card: true,
+        installments: {
+          take: 1,
+          orderBy: {
+            installmentNumber: "asc",
+          },
+        },
       },
     });
   }

@@ -21,12 +21,29 @@ export interface RecentTransaction {
   amount: string;
   description: string;
   transactionDate: string;
+  installmentsCount?: number | null;
   category: {
     id: string;
     name: string;
     color: string;
     icon: string;
   } | null;
+  sourceAccount?: {
+    id: string;
+    name: string;
+  } | null;
+  destinationAccount?: {
+    id: string;
+    name: string;
+  } | null;
+  card?: {
+    id: string;
+    name: string;
+    brand: string;
+  } | null;
+  installments?: {
+    totalInstallments: number;
+  }[];
 }
 
 export interface AccountBalance {

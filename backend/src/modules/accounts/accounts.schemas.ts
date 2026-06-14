@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const createAccountSchema = z.object({
-  name: z.string().min(2, "Nome da conta deve possuir no mínimo 2 caracteres"),
+  name: z.string().min(2, "Nome da conta deve possuir no minimo 2 caracteres"),
   institution: z.string().optional(),
   type: z.enum(["CHECKING", "SAVINGS", "INVESTMENT", "CASH"]),
   currency: z.string().default("BRL"),
@@ -9,4 +9,8 @@ export const createAccountSchema = z.object({
   initialBalance: z.number().default(0),
   color: z.string().optional(),
   icon: z.string().optional(),
+});
+
+export const updateAccountSchema = createAccountSchema.extend({
+  isActive: z.boolean().optional(),
 });

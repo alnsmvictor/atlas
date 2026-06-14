@@ -29,6 +29,33 @@ class AccountsService {
         }
         return account;
     }
+    async update(id, workspaceId, data) {
+        const account = await accounts_repository_1.accountsRepository.findById(id, workspaceId);
+        if (!account) {
+            throw new AppError_1.AppError("Conta nao encontrada", 404);
+        }
+        return accounts_repository_1.accountsRepository.update(id, {
+            name: data.name,
+            institution: data.institution,
+            type: data.type,
+            currency: data.currency,
+            description: data.description,
+            initialBalance: data.initialBalance,
+            color: data.color,
+            icon: data.icon,
+            isActive: data.isActive,
+        });
+    }
+    async delete(id, workspaceId) {
+        const account = await accounts_repository_1.accountsRepository.findById(id, workspaceId);
+        if (!account) {
+            throw new AppError_1.AppError("Conta nao encontrada", 404);
+        }
+        await accounts_repository_1.accountsRepository.deactivate(id);
+        return {
+            message: "Conta removida com sucesso",
+        };
+    }
 }
 exports.AccountsService = AccountsService;
 exports.accountsService = new AccountsService();

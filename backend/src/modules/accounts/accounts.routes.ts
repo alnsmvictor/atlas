@@ -9,5 +9,7 @@ const accountsRoutes = Router();
 accountsRoutes.post("/", authMiddleware, workspaceMiddleware, accountsController.create);
 accountsRoutes.get("/", authMiddleware, workspaceMiddleware, accountsController.findAll);
 accountsRoutes.get("/:id", authMiddleware, workspaceMiddleware, accountsController.findById);
+accountsRoutes.put("/:id", authMiddleware, workspaceMiddleware, accountsController.update);
+accountsRoutes.delete("/:id", authMiddleware, workspaceMiddleware, accountsController.delete);
 
 export { accountsRoutes };

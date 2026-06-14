@@ -21,6 +21,19 @@ class AccountsController {
         const account = await accounts_service_1.accountsService.findById(id, workspaceId);
         return res.status(200).json(account);
     }
+    async update(req, res) {
+        const { workspaceId } = req;
+        const id = req.params.id;
+        const data = accounts_schemas_1.updateAccountSchema.parse(req.body);
+        const account = await accounts_service_1.accountsService.update(id, workspaceId, data);
+        return res.status(200).json(account);
+    }
+    async delete(req, res) {
+        const { workspaceId } = req;
+        const id = req.params.id;
+        const result = await accounts_service_1.accountsService.delete(id, workspaceId);
+        return res.status(200).json(result);
+    }
 }
 exports.AccountsController = AccountsController;
 exports.accountsController = new AccountsController();

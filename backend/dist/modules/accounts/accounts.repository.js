@@ -28,6 +28,24 @@ class AccountsRepository {
             },
         });
     }
+    async update(id, data) {
+        return prisma_1.prisma.account.update({
+            where: {
+                id,
+            },
+            data,
+        });
+    }
+    async deactivate(id) {
+        return prisma_1.prisma.account.update({
+            where: {
+                id,
+            },
+            data: {
+                isActive: false,
+            },
+        });
+    }
     async increaseBalance(accountId, amount, tx = prisma_1.prisma) {
         return tx.account.update({
             where: {

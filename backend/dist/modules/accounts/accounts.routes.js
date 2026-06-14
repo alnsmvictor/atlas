@@ -10,4 +10,6 @@ exports.accountsRoutes = accountsRoutes;
 accountsRoutes.post("/", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, accounts_controller_1.accountsController.create);
 accountsRoutes.get("/", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, accounts_controller_1.accountsController.findAll);
 accountsRoutes.get("/:id", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, accounts_controller_1.accountsController.findById);
+accountsRoutes.put("/:id", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, accounts_controller_1.accountsController.update);
+accountsRoutes.delete("/:id", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, accounts_controller_1.accountsController.delete);
 //# sourceMappingURL=accounts.routes.js.map

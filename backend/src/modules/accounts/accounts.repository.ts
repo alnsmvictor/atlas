@@ -45,6 +45,39 @@ export class AccountsRepository {
         });
     }
 
+    async update(
+        id: string,
+        data: {
+            name: string;
+            institution?: string;
+            type: "CHECKING" | "SAVINGS" | "INVESTMENT" | "CASH";
+            currency: string;
+            description?: string;
+            initialBalance: number;
+            color?: string;
+            icon?: string;
+            isActive?: boolean;
+        }
+    ) {
+        return prisma.account.update({
+            where: {
+                id,
+            },
+            data,
+        });
+    }
+
+    async deactivate(id: string) {
+        return prisma.account.update({
+            where: {
+                id,
+            },
+            data: {
+                isActive: false,
+            },
+        });
+    }
+
     async increaseBalance( accountId: string, amount: number, tx: PrismaTransaction = prisma) {
         return tx.account.update({
             where: {

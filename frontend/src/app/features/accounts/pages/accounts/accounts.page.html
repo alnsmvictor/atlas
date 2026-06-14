@@ -71,6 +71,15 @@
             <span>{{ getTypeLabel(account.type) }}</span>
             <strong>{{ account.name }}</strong>
           </div>
+
+          <div class="account-card__actions">
+            <button type="button" aria-label="Editar conta" (click)="openEditModal(account)">
+              <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+            </button>
+            <button type="button" aria-label="Excluir conta" (click)="openDeleteConfirmation(account)">
+              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+            </button>
+          </div>
         </div>
 
         <div class="account-card__balance">
@@ -120,8 +129,8 @@
           <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
         </button>
         <div>
-          <h2 id="create-account-title">Nova conta</h2>
-          <p>Cadastre uma conta, carteira ou investimento.</p>
+          <h2 id="create-account-title">{{ modalTitle() }}</h2>
+          <p>{{ modalSubtitle() }}</p>
         </div>
       </header>
 
@@ -251,10 +260,36 @@
           <button class="secondary-action" type="button" (click)="closeCreateModal()" [disabled]="isCreating()">Cancelar</button>
           <button class="primary-action" type="submit" [disabled]="isCreating()">
             <span class="button-spinner" *ngIf="isCreating()" aria-hidden="true"></span>
-            <span>{{ isCreating() ? 'Criando...' : 'Criar conta' }}</span>
+            <span>{{ submitButtonLabel() }}</span>
           </button>
         </footer>
       </form>
+    </section>
+  </div>
+
+  <div class="confirm-modal" *ngIf="accountPendingDelete()" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
+    <button class="confirm-modal__backdrop" type="button" aria-label="Cancelar exclusao" (click)="closeDeleteConfirmation()"></button>
+
+    <section class="confirm-modal__card">
+      <div class="confirm-modal__icon">
+        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+      </div>
+      <h2 id="delete-account-title">Excluir conta?</h2>
+      <p>
+        Tem certeza que deseja excluir
+        <strong>{{ accountPendingDelete()?.name }}</strong>?
+        Ela deixara de aparecer nas listas do Atlas.
+      </p>
+
+      <p class="form-error" *ngIf="deleteErrorMessage()">{{ deleteErrorMessage() }}</p>
+
+      <footer class="confirm-modal__actions">
+        <button class="secondary-action" type="button" (click)="closeDeleteConfirmation()" [disabled]="isDeleting()">Cancelar</button>
+        <button class="danger-action" type="button" (click)="confirmDeleteAccount()" [disabled]="isDeleting()">
+          <span class="button-spinner" *ngIf="isDeleting()" aria-hidden="true"></span>
+          <span>{{ isDeleting() ? 'Excluindo...' : 'Excluir' }}</span>
+        </button>
+      </footer>
     </section>
   </div>
 </div>

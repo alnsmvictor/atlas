@@ -1,9 +1,14 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { finalize } from "rxjs";
+import { catchError, finalize, forkJoin, of } from "rxjs";
+import { Card, CardInvoice } from "../../../../core/models/card.model";
+import { RecentTransaction } from "../../../../core/models/dashboard-overview.model";
 import { DashboardSummary } from "../../../../core/models/dashboard.model";
+import { Goal } from "../../../../core/models/goal.model";
+import { CardsService } from "../../../../core/services/cards.service";
 import { DashboardService } from "../../../../core/services/dashboard.service";
+import { GoalsService } from "../../../../core/services/goals.service";
 import { WorkspaceService } from "../../../../core/services/workspace.service";
 
 interface SummaryCard {
@@ -25,6 +30,10 @@ interface CategoryItem {
   label: string;
   value: string;
   rawValue: number;
+  color: string;
+  icon: string;
+  percentage: number;
+  offset: number;
   tone: "primary" | "tertiary" | "secondary" | "surface";
 }
 
@@ -38,25 +47,6 @@ interface AccountBalance {
   icon: string | null;
 }
 
-interface DashboardCategory {
-  icon?: string | null;
-  name?: string | null;
-  color?: string | null;
-}
-
-interface DashboardAccountRef {
-  name?: string | null;
-}
-
-interface DashboardTransaction {
-  type: string;
-  amount: number | string;
-  description: string;
-  category?: DashboardCategory | null;
-  sourceAccount?: DashboardAccountRef | null;
-  destinationAccount?: DashboardAccountRef | null;
-}
-
 @Component({
   selector: "app-dashboard-page",
   standalone: true,
@@ -68,17 +58,20 @@ export class DashboardPage implements OnInit {
   readonly summaryCards = signal<SummaryCard[]>([]);
   readonly isLoading = signal(false);
   readonly errorMessage = signal("");
-  readonly recentTransactions = signal<DashboardTransaction[]>([]);
+  readonly recentTransactions = signal<RecentTransaction[]>([]);
   readonly balancesByAccount = signal<AccountBalance[]>([]);
   readonly monthsRaw = signal<{ month: string; income: number; expense: number }[]>([]);
+  readonly categories = signal<CategoryItem[]>([]);
+  readonly months = signal<MonthCashFlow[]>([]);
+  readonly cards = signal<Card[]>([]);
+  readonly goals = signal<Goal[]>([]);
+
   constructor(
     private readonly dashboardService: DashboardService,
+    private readonly cardsService: CardsService,
+    private readonly goalsService: GoalsService,
     private readonly workspaceService: WorkspaceService
-  ) { }
-
-  readonly categories = signal<CategoryItem[]>([]);
-
-  readonly months = signal<MonthCashFlow[]>([]);
+  ) {}
 
   ngOnInit(): void {
     const workspaceId = this.workspaceService.getWorkspace();
@@ -106,78 +99,51 @@ export class DashboardPage implements OnInit {
     });
   }
 
-  private loadSummary(): void {
-    this.isLoading.set(true);
-    this.errorMessage.set("");
-
-    this.dashboardService.getOverview().pipe(
-      finalize(() => {
-        this.isLoading.set(false);
-      })
-    ).subscribe({
-      next: (overview) => {
-        this.summaryCards.set(this.buildSummaryCards(overview.summary));
-        this.categories.set(this.buildCategories(overview.expensesByCategory));
-        this.months.set(this.buildMonths(overview.monthlyCashFlow));
-        this.monthsRaw.set(overview.monthlyCashFlow);
-        this.months.set(this.buildMonths(overview.monthlyCashFlow));
-        this.recentTransactions.set(overview.recentTransactions);
-        this.balancesByAccount.set(overview.balancesByAccount);
-      },
-      error: (error) => {
-        console.error("erro dashboard:", error);
-        this.errorMessage.set("Nao foi possivel carregar o resumo financeiro.");
-      },
-    });
-  }
-
-  private buildSummaryCards(summary: DashboardSummary): SummaryCard[] {
-    return [
-      { icon: "account_balance", label: "Patrimonio Liquido", value: this.formatCurrency(summary.balance), trend: "Atual", tone: "primary" },
-      { icon: "wallet", label: "Saldo Disponivel", value: this.formatCurrency(summary.balance), trend: `${summary.accounts ?? 0} contas`, tone: "tertiary" },
-      { icon: "trending_up", label: "Renda Mensal", value: this.formatCurrency(summary.income), trend: "Receitas", tone: "primary" },
-      { icon: "trending_down", label: "Gastos Mensais", value: this.formatCurrency(summary.expense), trend: "Despesas", tone: "error" },
-      { icon: "receipt_long", label: "Transacoes", value: String(summary.transactions ?? 0), trend: "Movimentacoes", tone: "secondary" },
-      { icon: "account_balance_wallet", label: "Contas", value: String(summary.accounts ?? 0), trend: "Ativas", tone: "neutral" },
-    ];
-  }
-
-  formatCurrency(value: number | string | null): string {
-    const amount = Number(value ?? 0);
-
+  formatCurrency(value: number | string | null | undefined): string {
     return new Intl.NumberFormat("pt-BR", {
       style: "currency",
       currency: "BRL",
-    }).format(Number.isFinite(amount) ? amount : 0);
-  }
-
-  private buildCategories(expensesByCategory: { categoryName: string; amount: number | string }[]): CategoryItem[] {
-    return expensesByCategory.map((item, index) => ({
-      label: item.categoryName,
-      value: this.formatCurrency(item.amount),
-      rawValue: Number(item.amount ?? 0),
-      tone: index === 0 ? "primary" : index === 1 ? "tertiary" : index === 2 ? "secondary" : "surface",
-    }));
+    }).format(this.toNumber(value));
   }
 
   totalExpensesByCategory(): string {
     const total = this.categories().reduce((sum, category) => {
-      return sum + Number(category.rawValue ?? 0);
+      return sum + category.rawValue;
     }, 0);
 
     return this.formatCurrency(total);
   }
 
-  visibleCategories(): CategoryItem[] {
-    return this.categories().slice(0, 4);
+  primarySummaryCard(): SummaryCard | null {
+    return this.summaryCards()[0] ?? null;
   }
 
-  visibleRecentTransactions(): DashboardTransaction[] {
-    return this.recentTransactions().slice(0, 4);
+  secondarySummaryCards(): SummaryCard[] {
+    return this.summaryCards().slice(1);
+  }
+
+  visibleCategories(): CategoryItem[] {
+    return this.categories().slice(0, 5);
+  }
+
+  visibleRecentTransactions(): RecentTransaction[] {
+    return this.recentTransactions().slice(0, 5);
   }
 
   visibleBalancesByAccount(): AccountBalance[] {
-    return this.balancesByAccount().slice(0, 5);
+    return this.balancesByAccount().slice(0, 4);
+  }
+
+  visibleCards(): Card[] {
+    return this.cards().slice(0, 3);
+  }
+
+  visibleGoals(): Goal[] {
+    return this.activeGoals().slice(0, 3);
+  }
+
+  hasMoreCategories(): boolean {
+    return this.categories().length > this.visibleCategories().length;
   }
 
   hasMoreTransactions(): boolean {
@@ -188,7 +154,284 @@ export class DashboardPage implements OnInit {
     return this.balancesByAccount().length > this.visibleBalancesByAccount().length;
   }
 
+  hasMoreCards(): boolean {
+    return this.cards().length > this.visibleCards().length;
+  }
+
+  hasMoreGoals(): boolean {
+    return this.activeGoals().length > this.visibleGoals().length;
+  }
+
+  getTransactionIcon(type: string): string {
+    switch (type) {
+      case "INCOME":
+        return "trending_up";
+      case "EXPENSE":
+        return "trending_down";
+      case "TRANSFER":
+        return "swap_horiz";
+      default:
+        return "payments";
+    }
+  }
+
+  getTransactionIconName(transaction: RecentTransaction): string {
+    if (transaction.category?.icon === "utensils") {
+      return "restaurant";
+    }
+
+    return transaction.category?.icon || this.getTransactionIcon(transaction.type);
+  }
+
+  getTransactionIconColor(transaction: RecentTransaction): string {
+    return transaction.category?.color || this.getTransactionToneColor(transaction.type);
+  }
+
+  getTransactionIconBackground(transaction: RecentTransaction): string {
+    const color = this.getTransactionIconColor(transaction);
+    return `${color}20`;
+  }
+
+  getTransactionToneColor(type: string): string {
+    if (type === "INCOME") return "#22C55E";
+    if (type === "EXPENSE") return "#BA1A1A";
+    if (type === "TRANSFER") return "#475569";
+
+    return "#475569";
+  }
+
+  getTransactionSubtitle(transaction: RecentTransaction): string {
+    const movementSource = this.getTransactionSource(transaction);
+
+    if (transaction.category?.name) {
+      return movementSource ? `${transaction.category.name} • ${movementSource}` : transaction.category.name;
+    }
+
+    return movementSource;
+  }
+
+  getTransactionSource(transaction: RecentTransaction): string {
+    if (transaction.card?.name) {
+      return transaction.card.name;
+    }
+
+    if (transaction.type === "TRANSFER") {
+      const source = transaction.sourceAccount?.name ?? "Origem";
+      const destination = transaction.destinationAccount?.name ?? "Destino";
+      return `${source} -> ${destination}`;
+    }
+
+    if (transaction.type === "INCOME") {
+      return transaction.destinationAccount?.name ?? "Receita";
+    }
+
+    if (transaction.type === "EXPENSE") {
+      return transaction.sourceAccount?.name ?? "Despesa";
+    }
+
+    return "";
+  }
+
+  getTransactionTypeLabel(type: string): string {
+    const labels: Record<string, string> = {
+      INCOME: "Receita",
+      EXPENSE: "Despesa",
+      TRANSFER: "Transferencia",
+    };
+
+    return labels[type] ?? type;
+  }
+
+  getTransactionInstallmentsCount(transaction: RecentTransaction): number {
+    return transaction.installmentsCount ?? transaction.installments?.[0]?.totalInstallments ?? 1;
+  }
+
+  getAccountTypeLabel(type: string): string {
+    const labels: Record<string, string> = {
+      CHECKING: "Conta Corrente",
+      SAVINGS: "Poupanca",
+      INVESTMENT: "Investimento",
+      CASH: "Dinheiro",
+    };
+
+    return labels[type] ?? type;
+  }
+
+  netCashFlow(): string {
+    const total = this.monthsRaw().reduce((sum, item) => sum + item.income - item.expense, 0);
+    return this.formatCurrency(total);
+  }
+
+  formatDate(value: string | null | undefined): string {
+    if (!value) {
+      return "";
+    }
+
+    return new Intl.DateTimeFormat("pt-BR").format(new Date(value));
+  }
+
+  cardUsagePercentage(card: Card): number {
+    const limit = this.toNumber(card.limit);
+    const used = this.toNumber(card.usedLimit);
+
+    if (limit <= 0) {
+      return 0;
+    }
+
+    return Math.min((used / limit) * 100, 100);
+  }
+
+  cardUsageLabel(card: Card): string {
+    return `${Math.round(this.cardUsagePercentage(card))}% usado`;
+  }
+
+  cardSpendingTotal(): string {
+    const total = this.cards().reduce((sum, card) => sum + this.toNumber(card.usedLimit), 0);
+    return this.formatCurrency(total);
+  }
+
+  cardSpendingChartPoints(): string {
+    const cards = this.visibleCards();
+
+    if (cards.length === 0) {
+      return "";
+    }
+
+    const maxValue = Math.max(...cards.map((card) => this.toNumber(card.usedLimit)), 1);
+
+    return cards.map((card, index) => {
+      const x = cards.length === 1 ? 50 : (index / (cards.length - 1)) * 100;
+      const y = 88 - (this.toNumber(card.usedLimit) / maxValue) * 72;
+      return `${x},${y}`;
+    }).join(" ");
+  }
+
+  cardSpendingAreaPoints(): string {
+    const linePoints = this.cardSpendingChartPoints();
+
+    if (!linePoints) {
+      return "";
+    }
+
+    return `0,96 ${linePoints} 100,96`;
+  }
+
+  cardSpendingAxisLabels(): string[] {
+    const cards = this.visibleCards();
+
+    if (cards.length === 0) {
+      return [];
+    }
+
+    return cards.map((card) => card.name);
+  }
+
+  getCurrentInvoice(card: Card): CardInvoice | null {
+    return card.currentInvoice ?? card.invoices?.find((invoice) => invoice.status === "OPEN") ?? null;
+  }
+
+  getInvoiceStatusLabel(status: string | undefined): string {
+    const labels: Record<string, string> = {
+      OPEN: "Aberta",
+      CLOSED: "Fechada",
+      PAID: "Paga",
+    };
+
+    return status ? labels[status] ?? status : "Sem fatura";
+  }
+
+  goalProgress(goal: Goal): number {
+    if (typeof goal.progress === "number") {
+      return Math.min(Math.max(goal.progress, 0), 100);
+    }
+
+    const target = this.toNumber(goal.targetAmount);
+    const current = this.toNumber(goal.currentAmount);
+
+    if (target <= 0) {
+      return 0;
+    }
+
+    return Math.min((current / target) * 100, 100);
+  }
+
+  private loadSummary(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set("");
+
+    forkJoin({
+      overview: this.dashboardService.getOverview(),
+      cards: this.cardsService.getAll().pipe(catchError(() => of<Card[]>([]))),
+      goals: this.goalsService.getAll().pipe(catchError(() => of<Goal[]>([]))),
+    }).pipe(
+      finalize(() => {
+        this.isLoading.set(false);
+      })
+    ).subscribe({
+      next: ({ overview, cards, goals }) => {
+        this.summaryCards.set(this.buildSummaryCards(overview.summary, overview.monthlyCashFlow));
+        this.categories.set(this.buildCategories(overview.expensesByCategory));
+        this.monthsRaw.set(overview.monthlyCashFlow);
+        this.months.set(this.buildMonths(overview.monthlyCashFlow));
+        this.recentTransactions.set(overview.recentTransactions);
+        this.balancesByAccount.set(overview.balancesByAccount);
+        this.cards.set(cards);
+        this.goals.set(goals);
+      },
+      error: (error) => {
+        console.error("erro dashboard:", error);
+        this.errorMessage.set("Nao foi possivel carregar o resumo financeiro.");
+      },
+    });
+  }
+
+  private buildSummaryCards(
+    summary: DashboardSummary,
+    monthlyCashFlow: { month: string; income: number; expense: number }[]
+  ): SummaryCard[] {
+    const currentMonth = monthlyCashFlow.find((item) => item.month === this.currentMonthKey());
+    const monthIncome = currentMonth?.income ?? 0;
+    const monthExpense = currentMonth?.expense ?? 0;
+
+    return [
+      { icon: "account_balance_wallet", label: "Saldo disponivel", value: this.formatCurrency(summary.balance), trend: `${summary.accounts ?? 0} contas`, tone: "primary" },
+      { icon: "account_balance", label: "Patrimonio liquido", value: this.formatCurrency(summary.balance), trend: "Atual", tone: "tertiary" },
+      { icon: "trending_up", label: "Receita do mes", value: this.formatCurrency(monthIncome), trend: "Receitas", tone: "primary" },
+      { icon: "trending_down", label: "Gastos do mes", value: this.formatCurrency(monthExpense), trend: "Despesas", tone: "error" },
+      { icon: "receipt_long", label: "Transacoes", value: String(summary.transactions ?? 0), trend: "Movimentacoes", tone: "secondary" },
+    ];
+  }
+
+  private buildCategories(
+    expensesByCategory: { categoryName: string; amount: number | string; color?: string; icon?: string }[]
+  ): CategoryItem[] {
+    const total = expensesByCategory.reduce((sum, item) => sum + this.toNumber(item.amount), 0);
+    let offset = 0;
+
+    return expensesByCategory.map((item, index) => {
+      const rawValue = this.toNumber(item.amount);
+      const percentage = total > 0 ? (rawValue / total) * 100 : 0;
+      const categoryOffset = offset;
+      offset += percentage;
+
+      return {
+        label: item.categoryName,
+        value: this.formatCurrency(item.amount),
+        rawValue,
+        color: item.color ?? "#22C55E",
+        icon: item.icon ?? "category",
+        percentage,
+        offset: categoryOffset,
+        tone: index === 0 ? "primary" : index === 1 ? "tertiary" : index === 2 ? "secondary" : "surface",
+      };
+    });
+  }
+
   private buildMonths(monthlyCashFlow: { month: string; income: number; expense: number }[]): MonthCashFlow[] {
+    if (monthlyCashFlow.length === 0) {
+      return [];
+    }
+
     const maxValue = Math.max(
       ...monthlyCashFlow.map((item) => Math.max(item.income, item.expense)),
       1
@@ -211,81 +454,17 @@ export class DashboardPage implements OnInit {
     }).format(date).replace(".", "");
   }
 
-  getTransactionIcon(type: string): string {
-    switch (type) {
-      case "INCOME":
-        return "trending_up";
-
-      case "EXPENSE":
-        return "trending_down";
-
-      case "TRANSFER":
-        return "swap_horiz";
-
-      default:
-        return "payments";
-    }
+  private activeGoals(): Goal[] {
+    return this.goals().filter((goal) => goal.status === "ACTIVE");
   }
 
-  getTransactionIconName(transaction: DashboardTransaction): string {
-    if (transaction.category?.icon === "utensils") {
-      return "restaurant";
-    }
-
-    return transaction.category?.icon || this.getTransactionIcon(transaction.type);
+  private currentMonthKey(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   }
 
-  getTransactionIconColor(transaction: DashboardTransaction): string {
-    return transaction.category?.color || this.getTransactionToneColor(transaction.type);
-  }
-
-  getTransactionIconBackground(transaction: DashboardTransaction): string {
-    const color = this.getTransactionIconColor(transaction);
-
-    return `${color}20`;
-  }
-
-  getTransactionToneColor(type: string): string {
-    if (type === "INCOME") return "#22C55E";
-    if (type === "EXPENSE") return "#BA1A1A";
-    if (type === "TRANSFER") return "#475569";
-
-    return "#475569";
-  }
-
-  getTransactionSubtitle(transaction: DashboardTransaction): string {
-    if (transaction.category?.name) {
-      return transaction.category.name;
-    }
-
-    if (transaction.type === "TRANSFER") {
-      return `${transaction.sourceAccount?.name} → ${transaction.destinationAccount?.name}`;
-    }
-
-    if (transaction.type === "INCOME") {
-      return transaction.destinationAccount?.name ?? "Receita";
-    }
-
-    if (transaction.type === "EXPENSE") {
-      return transaction.sourceAccount?.name ?? "Despesa";
-    }
-
-    return "";
-  }
-
-  getAccountTypeLabel(type: string): string {
-    const labels: Record<string, string> = {
-      CHECKING: "Conta Corrente",
-      SAVINGS: "Poupança",
-      INVESTMENT: "Investimento",
-      CASH: "Dinheiro",
-    };
-
-    return labels[type] ?? type;
-  }
-
-  netCashFlow(): string {
-    const total = this.monthsRaw().reduce((sum, item) => sum + item.income - item.expense, 0);
-    return this.formatCurrency(total);
+  private toNumber(value: number | string | null | undefined): number {
+    const amount = Number(value ?? 0);
+    return Number.isFinite(amount) ? amount : 0;
   }
 }

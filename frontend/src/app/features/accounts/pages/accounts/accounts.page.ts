@@ -2,7 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, OnInit, computed, inject, signal } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { finalize } from "rxjs";
-import { Account, AccountType, CreateAccountRequest } from "../../../../core/models/account.model";
+import { Account, AccountType, CreateAccountRequest, UpdateAccountRequest } from "../../../../core/models/account.model";
 import { AccountsService } from "../../../../core/services/accounts.service";
 
 interface SummaryCard {
@@ -30,8 +30,13 @@ export class AccountsPage implements OnInit {
   readonly isCreateModalOpen = signal(false);
   readonly isCreateModalClosing = signal(false);
   readonly isCreating = signal(false);
+  readonly isDeleting = signal(false);
   readonly visibleAccountsLimit = signal(9);
   readonly createErrorMessage = signal("");
+  readonly mode = signal<"create" | "edit">("create");
+  readonly selectedAccount = signal<Account | null>(null);
+  readonly accountPendingDelete = signal<Account | null>(null);
+  readonly deleteErrorMessage = signal("");
 
   readonly accountTypes: Array<{ value: AccountType; label: string; helper: string; icon: string }> = [
     { value: "CHECKING", label: "Corrente", helper: "Uso diario", icon: "account_balance" },
@@ -125,8 +130,29 @@ export class AccountsPage implements OnInit {
   }
 
   openCreateModal(): void {
+    this.mode.set("create");
+    this.selectedAccount.set(null);
     this.createErrorMessage.set("");
     this.isCreateModalClosing.set(false);
+    this.resetAccountForm();
+    this.isCreateModalOpen.set(true);
+  }
+
+  openEditModal(account: Account): void {
+    this.mode.set("edit");
+    this.selectedAccount.set(account);
+    this.createErrorMessage.set("");
+    this.isCreateModalClosing.set(false);
+    this.accountForm.reset({
+      name: account.name,
+      institution: account.institution ?? "",
+      type: account.type,
+      currency: account.currency,
+      description: account.description ?? "",
+      initialBalance: this.toNumber(account.initialBalance),
+      color: account.color ?? "#22C55E",
+      icon: this.getAccountIcon(account),
+    });
     this.isCreateModalOpen.set(true);
   }
 
@@ -141,6 +167,8 @@ export class AccountsPage implements OnInit {
     window.setTimeout(() => {
       this.isCreateModalOpen.set(false);
       this.isCreateModalClosing.set(false);
+      this.mode.set("create");
+      this.selectedAccount.set(null);
       this.resetAccountForm();
     }, 240);
   }
@@ -162,14 +190,18 @@ export class AccountsPage implements OnInit {
   submitAccount(): void {
     if (this.accountForm.invalid) {
       this.accountForm.markAllAsTouched();
-      this.createErrorMessage.set("Preencha os campos obrigatorios para criar a conta.");
+      this.createErrorMessage.set("Preencha os campos obrigatorios para salvar a conta.");
       return;
     }
 
     this.isCreating.set(true);
     this.createErrorMessage.set("");
 
-    this.accountsService.create(this.buildCreatePayload()).pipe(
+    const request = this.mode() === "edit" && this.selectedAccount()
+      ? this.accountsService.update(this.selectedAccount()!.id, this.buildUpdatePayload())
+      : this.accountsService.create(this.buildCreatePayload());
+
+    request.pipe(
       finalize(() => {
         this.isCreating.set(false);
       })
@@ -180,7 +212,46 @@ export class AccountsPage implements OnInit {
         this.loadAccounts();
       },
       error: () => {
-        this.createErrorMessage.set("Nao foi possivel criar a conta.");
+        this.createErrorMessage.set("Nao foi possivel concluir a operacao.");
+      },
+    });
+  }
+
+  openDeleteConfirmation(account: Account): void {
+    this.deleteErrorMessage.set("");
+    this.accountPendingDelete.set(account);
+  }
+
+  closeDeleteConfirmation(): void {
+    if (this.isDeleting()) {
+      return;
+    }
+
+    this.deleteErrorMessage.set("");
+    this.accountPendingDelete.set(null);
+  }
+
+  confirmDeleteAccount(): void {
+    const account = this.accountPendingDelete();
+
+    if (!account) {
+      return;
+    }
+
+    this.isDeleting.set(true);
+    this.deleteErrorMessage.set("");
+
+    this.accountsService.delete(account.id).pipe(
+      finalize(() => {
+        this.isDeleting.set(false);
+      })
+    ).subscribe({
+      next: () => {
+        this.accountPendingDelete.set(null);
+        this.loadAccounts();
+      },
+      error: () => {
+        this.deleteErrorMessage.set("Nao foi possivel excluir a conta.");
       },
     });
   }
@@ -203,6 +274,24 @@ export class AccountsPage implements OnInit {
 
   getSelectedType(): AccountType {
     return this.accountForm.controls.type.value;
+  }
+
+  modalTitle(): string {
+    return this.mode() === "edit" ? "Editar conta" : "Nova conta";
+  }
+
+  modalSubtitle(): string {
+    return this.mode() === "edit"
+      ? "Atualize os dados cadastrais da conta."
+      : "Cadastre uma conta, carteira ou investimento.";
+  }
+
+  submitButtonLabel(): string {
+    if (this.isCreating()) {
+      return this.mode() === "edit" ? "Salvando..." : "Criando...";
+    }
+
+    return this.mode() === "edit" ? "Salvar alteracoes" : "Criar conta";
   }
 
   getAccountIcon(account: Account): string {
@@ -264,6 +353,13 @@ export class AccountsPage implements OnInit {
       initialBalance: this.toNumber(formValue.initialBalance),
       color: this.optionalText(formValue.color),
       icon: this.optionalText(formValue.icon),
+    };
+  }
+
+  private buildUpdatePayload(): UpdateAccountRequest {
+    return {
+      ...this.buildCreatePayload(),
+      isActive: true,
     };
   }
 

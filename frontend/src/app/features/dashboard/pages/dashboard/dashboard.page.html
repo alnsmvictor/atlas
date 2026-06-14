@@ -13,12 +13,23 @@
 
     <p class="summary-error" *ngIf="errorMessage()">{{ errorMessage() }}</p>
 
-    <article class="summary-card" *ngFor="let card of summaryCards()">
+    <article class="summary-card summary-card--featured" *ngIf="primarySummaryCard() as card">
       <div class="summary-card__top">
-        <div class="metric-icon" [ngClass]="'metric-icon metric-icon--' + card.tone">
+        <div class="metric-icon" [ngClass]="'metric-icon--' + card.tone">
           <span class="material-symbols-outlined" aria-hidden="true">{{ card.icon }}</span>
         </div>
-        <span class="metric-badge" [ngClass]="'metric-badge metric-badge--' + card.tone">{{ card.trend }}</span>
+        <span class="metric-badge" [ngClass]="'metric-badge--' + card.tone">{{ card.trend }}</span>
+      </div>
+      <p>{{ card.label }}</p>
+      <strong>{{ card.value }}</strong>
+    </article>
+
+    <article class="summary-card summary-card--compact" *ngFor="let card of secondarySummaryCards()">
+      <div class="summary-card__top">
+        <div class="metric-icon" [ngClass]="'metric-icon--' + card.tone">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ card.icon }}</span>
+        </div>
+        <span class="metric-badge" [ngClass]="'metric-badge--' + card.tone">{{ card.trend }}</span>
       </div>
       <p>{{ card.label }}</p>
       <strong>{{ card.value }}</strong>
@@ -29,25 +40,36 @@
     <article class="panel">
       <div class="panel__header">
         <div>
-          <h3>Gastos por Categoria</h3>
+          <h3>Gastos por categoria</h3>
           <p>Principais categorias no periodo.</p>
         </div>
-        <button class="details-button" type="button">
-          <span>Ver Detalhes</span>
+        <a class="details-button" *ngIf="hasMoreCategories()" routerLink="/app/transactions">
+          <span>Ver mais</span>
           <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-        </button>
+        </a>
       </div>
 
-      <div class="category-chart">
+      <div class="empty-state empty-state--panel" *ngIf="!isLoading() && categories().length === 0">
+        <span class="material-symbols-outlined" aria-hidden="true">category</span>
+        <strong>Nenhum gasto categorizado ainda</strong>
+      </div>
+
+      <div class="category-chart" *ngIf="categories().length > 0">
         <div class="donut" aria-label="Grafico de gastos por categoria">
           <svg viewBox="0 0 36 36" aria-hidden="true">
             <circle class="donut__track" cx="18" cy="18" r="16" fill="none" stroke-width="4" />
-            <circle class="donut__primary" cx="18" cy="18" r="16" fill="none" stroke-dasharray="40 60"
-              stroke-dashoffset="0" stroke-width="4" />
-            <circle class="donut__tertiary" cx="18" cy="18" r="16" fill="none" stroke-dasharray="30 70"
-              stroke-dashoffset="-40" stroke-width="4" />
-            <circle class="donut__secondary" cx="18" cy="18" r="16" fill="none" stroke-dasharray="20 80"
-              stroke-dashoffset="-70" stroke-width="4" />
+            <circle
+              *ngFor="let category of visibleCategories()"
+              class="donut__segment"
+              cx="18"
+              cy="18"
+              r="16"
+              fill="none"
+              stroke-width="4"
+              [attr.stroke-dasharray]="category.percentage + ' ' + (100 - category.percentage)"
+              [attr.stroke-dashoffset]="-category.offset"
+              [style.stroke]="category.color"
+            />
           </svg>
           <div>
             <span>Total</span>
@@ -57,7 +79,7 @@
 
         <div class="category-list">
           <div class="category-list__item" *ngFor="let category of visibleCategories()">
-            <span class="category-dot" [ngClass]="'category-dot category-dot--' + category.tone"></span>
+            <span class="category-dot" [style.background]="category.color"></span>
             <span>{{ category.label }}</span>
             <strong>{{ category.value }}</strong>
           </div>
@@ -67,14 +89,19 @@
 
     <article class="panel">
       <div class="panel__header">
-        <h3>Renda vs Despesas</h3>
+        <h3>Renda vs despesas</h3>
         <div class="legend">
           <span><i class="legend__dot legend__dot--income"></i>Renda</span>
           <span><i class="legend__dot legend__dot--expense"></i>Despesa</span>
         </div>
       </div>
 
-      <div class="bar-chart">
+      <div class="empty-state empty-state--compact" *ngIf="!isLoading() && months().length === 0">
+        <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
+        <strong>Nenhum fluxo mensal registrado</strong>
+      </div>
+
+      <div class="bar-chart" *ngIf="months().length > 0">
         <div class="bar-chart__month" *ngFor="let month of months()" [class.bar-chart__month--active]="month.active">
           <div class="bar-chart__bars">
             <span class="bar-chart__bar bar-chart__bar--income" [style.height.%]="month.income"></span>
@@ -85,8 +112,48 @@
       </div>
 
       <div class="profit-callout">
-        <span>Lucro Liquido no Periodo</span>
+        <span>Lucro liquido no periodo</span>
         <strong>{{ netCashFlow() }}</strong>
+      </div>
+    </article>
+
+    <article class="panel card-spending-panel">
+      <div class="panel__header">
+        <div>
+          <h3>Gastos com cartao</h3>
+          <p>Limite utilizado nos cartoes ativos.</p>
+        </div>
+        <a class="details-button" routerLink="/app/cards">
+          <span>Cartoes</span>
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </a>
+      </div>
+
+      <div class="empty-state empty-state--panel" *ngIf="!isLoading() && cards().length === 0">
+        <span class="material-symbols-outlined" aria-hidden="true">credit_card</span>
+        <strong>Nenhum cartao cadastrado</strong>
+      </div>
+
+      <div class="card-spending" *ngIf="cards().length > 0">
+        <div class="card-spending__headline">
+          <span>Uso atual em cartoes</span>
+          <strong>{{ cardSpendingTotal() }}</strong>
+        </div>
+
+        <svg class="card-spending__chart" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="cardSpendingGradient" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stop-color="#BA1A1A" stop-opacity="0.16" />
+              <stop offset="100%" stop-color="#BA1A1A" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <polygon [attr.points]="cardSpendingAreaPoints()" fill="url(#cardSpendingGradient)" />
+          <polyline [attr.points]="cardSpendingChartPoints()" fill="none" stroke="#BA1A1A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+
+        <div class="card-spending__axis">
+          <span *ngFor="let label of cardSpendingAxisLabels()">{{ label }}</span>
+        </div>
       </div>
     </article>
   </section>
@@ -103,50 +170,64 @@
       </a>
     </div>
 
-    <div class="event-grid">
+    <div class="empty-state empty-state--compact" *ngIf="!isLoading() && recentTransactions().length === 0">
+      <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+      <strong>Nenhuma movimentacao registrada</strong>
+    </div>
+
+    <div class="event-grid" *ngIf="recentTransactions().length > 0">
       <article class="event-card" *ngFor="let transaction of visibleRecentTransactions()">
         <div class="event-card__header">
-
           <div class="event-card__icon" [style.background]="getTransactionIconBackground(transaction)">
             <span class="material-symbols-outlined" [style.color]="getTransactionIconColor(transaction)">
               {{ getTransactionIconName(transaction) }}
             </span>
           </div>
 
-          <div>
-            <h4>
-              {{ transaction.description }}
-            </h4>
-
-            <p>
-              {{ getTransactionSubtitle(transaction) }}
-            </p>
+          <div class="event-card__content">
+            <h4>{{ transaction.description }}</h4>
+            <p>{{ getTransactionSubtitle(transaction) }}</p>
+            <div class="event-card__meta">
+              <span>{{ formatDate(transaction.transactionDate) }}</span>
+              <span>{{ getTransactionTypeLabel(transaction.type) }}</span>
+              <span *ngIf="getTransactionInstallmentsCount(transaction) > 1">
+                {{ getTransactionInstallmentsCount(transaction) }}x
+              </span>
+            </div>
           </div>
-
         </div>
 
         <div class="event-card__footer">
-
-          <strong [class.text-income]="transaction.type === 'INCOME'"
-            [class.text-expense]="transaction.type === 'EXPENSE'">
+          <strong
+            [class.text-income]="transaction.type === 'INCOME'"
+            [class.text-expense]="transaction.type === 'EXPENSE'"
+          >
             {{ formatCurrency(transaction.amount) }}
           </strong>
-
         </div>
       </article>
     </div>
   </section>
 
-  <section class="panel panel--chart">
-    <section class="panel">
+  <section class="dashboard-columns">
+    <article class="panel">
       <div class="panel__header">
         <div>
-          <h3>Contas e Saldos</h3>
-          <p>Distribuição atual dos seus saldos por conta.</p>
+          <h3>Contas e saldos</h3>
+          <p>Distribuicao atual dos saldos por conta.</p>
         </div>
+        <a class="details-button" routerLink="/app/accounts">
+          <span>{{ hasMoreAccounts() ? 'Ver todas' : 'Contas' }}</span>
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </a>
       </div>
 
-      <div class="accounts-balance-list">
+      <div class="empty-state empty-state--compact" *ngIf="!isLoading() && balancesByAccount().length === 0">
+        <span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
+        <strong>Nenhuma conta cadastrada</strong>
+      </div>
+
+      <div class="accounts-balance-list" *ngIf="balancesByAccount().length > 0">
         <article class="account-balance-card" *ngFor="let account of visibleBalancesByAccount()">
           <div class="account-balance-card__left">
             <div class="account-balance-card__icon" [style.background]="(account.color || '#22C55E') + '20'">
@@ -164,46 +245,102 @@
           <strong>{{ formatCurrency(account.currentBalance) }}</strong>
         </article>
       </div>
+    </article>
 
-      <a class="panel-link" *ngIf="hasMoreAccounts()" routerLink="/app/accounts">
-        <span>Ver todas as contas</span>
-        <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-      </a>
-    </section>
-
-    <div class="asset-chart">
-      <svg viewBox="0 0 1000 300" preserveAspectRatio="none" role="img" aria-label="Grafico de evolucao patrimonial">
-        <defs>
-          <linearGradient id="chartGradient" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stop-color="#22c55e" stop-opacity="0.2" />
-            <stop offset="100%" stop-color="#22c55e" stop-opacity="0" />
-          </linearGradient>
-        </defs>
-        <path d="M0,280 Q100,260 200,230 T400,180 T600,120 T800,80 T1000,40 L1000,300 L0,300 Z"
-          fill="url(#chartGradient)" />
-        <path d="M0,280 Q100,260 200,230 T400,180 T600,120 T800,80 T1000,40" fill="none" stroke="#22c55e"
-          stroke-linecap="round" stroke-width="4" />
-        <circle cx="200" cy="230" r="6" fill="#ffffff" stroke="#22c55e" stroke-width="3" />
-        <circle cx="600" cy="120" r="6" fill="#ffffff" stroke="#22c55e" stroke-width="3" />
-        <circle cx="1000" cy="40" r="6" fill="#ffffff" stroke="#22c55e" stroke-width="3" />
-      </svg>
-
-      <div class="asset-chart__tooltip">
-        <p>Jun 2024</p>
-        <strong>R$ 1.240.400</strong>
+    <article class="panel">
+      <div class="panel__header">
+        <div>
+          <h3>Cartoes e faturas</h3>
+          <p>Uso de limite e faturas abertas.</p>
+        </div>
+        <a class="details-button" routerLink="/app/cards">
+          <span>{{ hasMoreCards() ? 'Ver todos' : 'Cartoes' }}</span>
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </a>
       </div>
-    </div>
 
-    <div class="chart-axis">
-      <span>Jul 23</span>
-      <span>Out 23</span>
-      <span>Jan 24</span>
-      <span>Abr 24</span>
-      <span>Hoje</span>
-    </div>
+      <div class="empty-state empty-state--compact" *ngIf="!isLoading() && cards().length === 0">
+        <span class="material-symbols-outlined" aria-hidden="true">credit_card</span>
+        <strong>Nenhum cartao cadastrado</strong>
+      </div>
+
+      <div class="dashboard-card-list" *ngIf="cards().length > 0">
+        <article class="dashboard-card-item" *ngFor="let card of visibleCards()">
+          <div class="dashboard-card-item__top">
+            <div>
+              <h4>{{ card.name }}</h4>
+              <p>{{ card.institution || card.brand }}</p>
+            </div>
+            <span>{{ cardUsageLabel(card) }}</span>
+          </div>
+
+          <div class="progress-track">
+            <span [style.width.%]="cardUsagePercentage(card)"></span>
+          </div>
+
+          <div class="dashboard-card-item__metrics">
+            <span>{{ formatCurrency(card.usedLimit) }} usado</span>
+            <strong>{{ formatCurrency(card.limit) }}</strong>
+          </div>
+
+          <ng-container *ngIf="getCurrentInvoice(card) as invoice; else noInvoice">
+            <div class="invoice-mini">
+              <span>Fatura {{ getInvoiceStatusLabel(invoice.status) }}</span>
+              <strong>{{ formatCurrency(invoice.totalAmount) }}</strong>
+              <small *ngIf="invoice.dueDate">Vence {{ formatDate(invoice.dueDate) }}</small>
+            </div>
+          </ng-container>
+
+          <ng-template #noInvoice>
+            <div class="invoice-mini invoice-mini--empty">
+              <span>Nenhuma fatura aberta</span>
+            </div>
+          </ng-template>
+        </article>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel__header">
+        <div>
+          <h3>Metas financeiras</h3>
+          <p>Objetivos ativos em andamento.</p>
+        </div>
+        <a class="details-button" routerLink="/app/goals">
+          <span>{{ hasMoreGoals() ? 'Ver todas' : 'Metas' }}</span>
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </a>
+      </div>
+
+      <div class="empty-state empty-state--compact" *ngIf="!isLoading() && visibleGoals().length === 0">
+        <span class="material-symbols-outlined" aria-hidden="true">track_changes</span>
+        <strong>Nenhuma meta cadastrada</strong>
+      </div>
+
+      <div class="dashboard-goal-list" *ngIf="visibleGoals().length > 0">
+        <article class="dashboard-goal-item" *ngFor="let goal of visibleGoals()">
+          <div class="dashboard-goal-item__top">
+            <div class="goal-icon" [style.background]="(goal.color || '#22C55E') + '20'">
+              <span class="material-symbols-outlined" [style.color]="goal.color || '#22C55E'">
+                {{ goal.icon || "track_changes" }}
+              </span>
+            </div>
+            <div>
+              <h4>{{ goal.name }}</h4>
+              <p>{{ formatCurrency(goal.currentAmount) }} de {{ formatCurrency(goal.targetAmount) }}</p>
+            </div>
+            <strong>{{ goalProgress(goal) | number:'1.0-0' }}%</strong>
+          </div>
+
+          <div class="progress-track">
+            <span [style.width.%]="goalProgress(goal)"></span>
+          </div>
+        </article>
+      </div>
+    </article>
   </section>
 
-  <button class="dashboard-fab" type="button" aria-label="Nova transacao">
+  <a class="dashboard-fab" routerLink="/app/transactions" aria-label="Nova transacao">
     <span class="material-symbols-outlined" aria-hidden="true">add</span>
-  </button>
+  </a>
 </div>

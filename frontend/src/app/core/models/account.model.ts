@@ -27,3 +27,7 @@ export interface CreateAccountRequest {
   color?: string;
   icon?: string;
 }
+
+export interface UpdateAccountRequest extends CreateAccountRequest {
+  isActive?: boolean;
+}
