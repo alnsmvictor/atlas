@@ -23,7 +23,12 @@ export class CardsRepository {
 
   async findAllByWorkspace(workspaceId: string) {
     return prisma.card.findMany({
-      where: { workspaceId },
+      where: {
+        workspaceId,
+        status: {
+          not: "INACTIVE",
+        },
+      },
       orderBy: { createdAt: "desc" },
       include: {
         account: true,
@@ -85,8 +90,11 @@ async findById(
   }
 
   async delete(id: string, tx: PrismaTransaction = prisma) {
-    return tx.card.delete({
+    return tx.card.update({
       where: { id },
+      data: {
+        status: "INACTIVE",
+      },
     });
   }
 

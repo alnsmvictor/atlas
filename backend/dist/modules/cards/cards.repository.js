@@ -8,7 +8,12 @@ class CardsRepository {
     }
     async findAllByWorkspace(workspaceId) {
         return prisma_1.prisma.card.findMany({
-            where: { workspaceId },
+            where: {
+                workspaceId,
+                status: {
+                    not: "INACTIVE",
+                },
+            },
             orderBy: { createdAt: "desc" },
             include: {
                 account: true,
@@ -48,8 +53,11 @@ class CardsRepository {
         });
     }
     async delete(id, tx = prisma_1.prisma) {
-        return tx.card.delete({
+        return tx.card.update({
             where: { id },
+            data: {
+                status: "INACTIVE",
+            },
         });
     }
     async increaseUsedLimit(cardId, amount, tx = prisma_1.prisma) {
