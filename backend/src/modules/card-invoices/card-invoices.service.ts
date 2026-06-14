@@ -1,5 +1,6 @@
 import { prisma } from "../../shared/database/prisma";
 import { AppError } from "../../shared/errors/AppError";
+import { accountsRepository } from "../accounts/accounts.repository";
 import { cardsRepository } from "../cards/cards.repository";
 import { cardInvoicesRepository } from "./card-invoices.repository";
 
@@ -101,6 +102,35 @@ export class CardInvoicesService {
     }
 
     return cardInvoicesRepository.findAllByCard(cardId, workspaceId);
+  }
+
+  async pay(invoiceId: string, workspaceId: string, accountId: string) {
+    const invoice = await cardInvoicesRepository.findById(invoiceId, workspaceId);
+
+    if (!invoice) {
+      throw new AppError("Fatura nÃ£o encontrada", 404);
+    }
+
+    if (invoice.status === "PAID") {
+      throw new AppError("Fatura jÃ¡ foi paga", 400);
+    }
+
+    const account = await accountsRepository.findById(accountId, workspaceId);
+
+    if (!account) {
+      throw new AppError("Conta de pagamento nÃ£o encontrada", 404);
+    }
+
+    const amount = Number(invoice.totalAmount);
+
+    return prisma.$transaction(async (tx) => {
+      if (amount > 0) {
+        await accountsRepository.decreaseBalance(accountId, amount, tx);
+        await cardsRepository.decreaseUsedLimit(invoice.cardId, amount, tx);
+      }
+
+      return cardInvoicesRepository.markAsPaid(invoice.id, tx);
+    });
   }
 }
 

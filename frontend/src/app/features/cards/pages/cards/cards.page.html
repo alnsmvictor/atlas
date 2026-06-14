@@ -149,6 +149,17 @@
             </article>
           </div>
 
+          <button
+            class="invoice-pay-button"
+            type="button"
+            *ngIf="currentInvoice() as invoice"
+            [disabled]="invoice.status === 'PAID'"
+            (click)="openPayInvoiceModal(invoice)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">payments</span>
+            <span>{{ invoice.status === 'PAID' ? 'Fatura paga' : 'Pagar fatura' }}</span>
+          </button>
+
           <div class="invoice-list" *ngIf="selectedCardTransactions().length > 0; else noCardTransactions">
             <article *ngFor="let transaction of visibleCardTransactions()">
               <div>
@@ -186,14 +197,14 @@
         </section>
 
         <section class="invoice-panel" *ngIf="activeTab() === 'installments'">
-          <div class="invoice-list" *ngIf="selectedInstallmentTransactions().length > 0; else noInstallments">
-            <article *ngFor="let transaction of visibleInstallmentTransactions()">
+          <div class="invoice-list" *ngIf="selectedInvoiceInstallments().length > 0; else noInstallments">
+            <article *ngFor="let installment of visibleInvoiceInstallments()">
               <div>
-                <strong>{{ transaction.description }}</strong>
-                <span>{{ formatDate(transaction.transactionDate) }} · {{ getInstallmentsLabel(transaction) }}</span>
+                <strong>{{ getInstallmentTitle(installment) }}</strong>
+                <span>{{ getInstallmentSubtitle(installment) }}</span>
               </div>
-              <p>Parcelado</p>
-              <strong>{{ formatCurrency(transaction.amount) }}</strong>
+              <p>Parcela</p>
+              <strong>{{ formatCurrency(installment.amount) }}</strong>
             </article>
             <button class="invoice-list__more" type="button" *ngIf="canShowMoreInstallments()" (click)="showMoreInstallments()">
               Ver mais parcelamentos
@@ -382,6 +393,53 @@
           </button>
         </footer>
       </div>
+    </section>
+  </div>
+
+  <div class="card-modal" *ngIf="invoiceToPay()" role="dialog" aria-modal="true" aria-labelledby="pay-invoice-title">
+    <button class="card-modal__backdrop" type="button" aria-label="Cancelar pagamento" (click)="closePayInvoiceModal()"></button>
+    <section class="card-modal__sheet card-modal__sheet--small">
+      <header class="card-modal__header">
+        <div>
+          <span>Atlas Cards</span>
+          <h2 id="pay-invoice-title">Pagar fatura</h2>
+          <p>Escolha a conta que sera usada para quitar esta fatura.</p>
+        </div>
+      </header>
+
+      <form class="card-delete" [formGroup]="paymentForm" (ngSubmit)="submitInvoicePayment()">
+        <div class="payment-summary" *ngIf="invoiceToPay() as invoice">
+          <span>Valor da fatura</span>
+          <strong>{{ formatCurrency(invoice.totalAmount) }}</strong>
+          <small>Vencimento {{ formatDate(invoice.dueDate) }}</small>
+        </div>
+
+        <label class="card-field">
+          <span>Conta de pagamento</span>
+          <select formControlName="accountId">
+            <option value="" disabled>Selecione uma conta</option>
+            <option *ngFor="let account of accounts()" [value]="account.id">
+              {{ account.name }} - {{ formatCurrency(account.currentBalance) }}
+            </option>
+          </select>
+          <small *ngIf="paymentForm.controls.accountId.invalid && paymentForm.controls.accountId.touched">
+            Selecione a conta para pagamento.
+          </small>
+        </label>
+
+        <div class="cards-alert cards-alert--error" *ngIf="paymentErrorMessage()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ paymentErrorMessage() }}</p>
+        </div>
+
+        <footer class="card-modal__actions">
+          <button class="cards-secondary-action" type="button" (click)="closePayInvoiceModal()" [disabled]="isPayingInvoice()">Cancelar</button>
+          <button class="cards-primary-action" type="submit" [disabled]="isPayingInvoice()">
+            <span class="cards-spinner" *ngIf="isPayingInvoice()" aria-hidden="true"></span>
+            <span>{{ isPayingInvoice() ? 'Pagando...' : 'Pagar fatura' }}</span>
+          </button>
+        </footer>
+      </form>
     </section>
   </div>
 

@@ -2,7 +2,7 @@ import { HttpClient } from "@angular/common/http";
 import { Injectable } from "@angular/core";
 import { Observable } from "rxjs";
 import { environment } from "../../../environments/environment";
-import { Card, CardInvoice, CreateCardRequest, UpdateCardRequest } from "../models/card.model";
+import { Card, CardInvoice, CreateCardRequest, PayCardInvoiceRequest, UpdateCardRequest } from "../models/card.model";
 
 @Injectable({
   providedIn: "root",
@@ -30,5 +30,9 @@ export class CardsService {
 
   getInvoices(cardId: string): Observable<CardInvoice[]> {
     return this.http.get<CardInvoice[]>(`${this.apiUrl}/cards/${cardId}/invoices`);
+  }
+
+  payInvoice(invoiceId: string, data: PayCardInvoiceRequest): Observable<CardInvoice> {
+    return this.http.post<CardInvoice>(`${this.apiUrl}/card-invoices/${invoiceId}/pay`, data);
   }
 }

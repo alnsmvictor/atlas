@@ -13,4 +13,11 @@ cardInvoicesRoutes.get(
   cardInvoicesController.findAllByCard
 );
 
+cardInvoicesRoutes.post(
+  "/card-invoices/:invoiceId/pay",
+  authMiddleware,
+  workspaceMiddleware,
+  cardInvoicesController.pay
+);
+
 export { cardInvoicesRoutes };

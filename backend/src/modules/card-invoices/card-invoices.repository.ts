@@ -88,11 +88,63 @@ export class CardInvoicesRepository {
     });
   }
 
+  async findById(invoiceId: string, workspaceId: string, tx: PrismaTransaction = prisma) {
+    return tx.cardInvoice.findFirst({
+      where: {
+        id: invoiceId,
+        workspaceId,
+      },
+      include: {
+        card: true,
+        installments: {
+          orderBy: {
+            installmentNumber: "asc",
+          },
+          include: {
+            transaction: true,
+          },
+        },
+      },
+    });
+  }
+
+  async markAsPaid(invoiceId: string, tx: PrismaTransaction = prisma) {
+    return tx.cardInvoice.update({
+      where: {
+        id: invoiceId,
+      },
+      data: {
+        status: "PAID",
+        paidAt: new Date(),
+      },
+      include: {
+        installments: {
+          orderBy: {
+            installmentNumber: "asc",
+          },
+          include: {
+            transaction: true,
+          },
+        },
+      },
+    });
+  }
+
   async findAllByCard(cardId: string, workspaceId: string) {
     return prisma.cardInvoice.findMany({
       where: {
         cardId,
         workspaceId,
+      },
+      include: {
+        installments: {
+          orderBy: {
+            installmentNumber: "asc",
+          },
+          include: {
+            transaction: true,
+          },
+        },
       },
       orderBy: [
         {

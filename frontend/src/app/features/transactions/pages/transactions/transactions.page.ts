@@ -784,8 +784,8 @@ export class TransactionsPage implements OnInit {
       next: () => {
         this.finishTransactionSubmit();
       },
-      error: () => {
-        this.createErrorMessage.set("Nao foi possivel concluir a operacao.");
+      error: (error: HttpErrorResponse) => {
+        this.createErrorMessage.set(this.getApiErrorMessage(error, "Nao foi possivel concluir a operacao."));
       },
     });
   }
@@ -808,8 +808,8 @@ export class TransactionsPage implements OnInit {
       next: () => {
         this.finishTransactionSubmit();
       },
-      error: () => {
-        this.createErrorMessage.set("Nao foi possivel concluir a operacao.");
+      error: (error: HttpErrorResponse) => {
+        this.createErrorMessage.set(this.getApiErrorMessage(error, "Nao foi possivel concluir a operacao."));
       },
     });
   }

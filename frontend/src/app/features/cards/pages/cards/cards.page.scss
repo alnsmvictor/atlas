@@ -375,6 +375,35 @@
   background: var(--atlas-primary-soft) !important;
 }
 
+.invoice-pay-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px 0 4px;
+  padding: 0 16px;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 850;
+  cursor: pointer;
+  background: var(--atlas-primary);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: var(--atlas-shadow-card);
+}
+
+.invoice-pay-button:disabled {
+  color: var(--atlas-text-muted);
+  cursor: not-allowed;
+  background: var(--atlas-surface-soft);
+  box-shadow: none;
+}
+
+.invoice-pay-button .material-symbols-outlined {
+  color: currentColor;
+}
+
 .invoice-coming-soon {
   display: grid;
   gap: 8px;
@@ -781,6 +810,30 @@
   gap: 12px;
   padding: 14px 0 4px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0), var(--atlas-surface) 30%);
+}
+
+.payment-summary {
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+  text-align: center;
+  background: var(--atlas-surface-soft);
+  border: 1px solid var(--atlas-border);
+  border-radius: 18px;
+}
+
+.payment-summary span,
+.payment-summary small {
+  color: var(--atlas-text-muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.payment-summary strong {
+  color: var(--atlas-text);
+  font-size: 28px;
+  line-height: 36px;
+  font-variant-numeric: tabular-nums;
 }
 
 .cards-spinner {

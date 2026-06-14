@@ -2,6 +2,25 @@ export type CardBrand = "VISA" | "MASTERCARD" | "ELO" | "AMEX" | "HIPERCARD" | "
 export type CardStatus = "ACTIVE" | "INACTIVE" | "BLOCKED";
 export type CardInvoiceStatus = "OPEN" | "CLOSED" | "PAID";
 
+export interface CardInvoiceInstallment {
+  id: string;
+  workspaceId: string;
+  transactionId: string;
+  invoiceId: string;
+  installmentNumber: number;
+  totalInstallments: number;
+  amount: string;
+  createdAt: string;
+  updatedAt: string;
+  transaction?: {
+    id: string;
+    description: string;
+    amount: string;
+    transactionDate: string;
+    status: string;
+  };
+}
+
 export interface CardInvoice {
   id: string;
   workspaceId: string;
@@ -13,6 +32,7 @@ export interface CardInvoice {
   totalAmount: string;
   status: CardInvoiceStatus;
   paidAt: string | null;
+  installments?: CardInvoiceInstallment[];
   createdAt: string;
   updatedAt: string;
 }
@@ -52,4 +72,8 @@ export interface CreateCardRequest {
 
 export interface UpdateCardRequest extends CreateCardRequest {
   status: CardStatus;
+}
+
+export interface PayCardInvoiceRequest {
+  accountId: string;
 }

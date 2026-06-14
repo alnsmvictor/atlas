@@ -2,16 +2,19 @@ import { CommonModule } from "@angular/common";
 import { Component, OnInit, computed, inject, signal } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { finalize } from "rxjs";
+import { Account } from "../../../../core/models/account.model";
 import {
   Card,
   CardBrand,
   CardInvoice,
+  CardInvoiceInstallment,
   CardInvoiceStatus,
   CardStatus,
   CreateCardRequest,
   UpdateCardRequest,
 } from "../../../../core/models/card.model";
 import { Transaction } from "../../../../core/models/transaction.model";
+import { AccountsService } from "../../../../core/services/accounts.service";
 import { CardsService } from "../../../../core/services/cards.service";
 import { TransactionsService } from "../../../../core/services/transaction.service";
 
@@ -26,11 +29,13 @@ type CardsTab = "invoice" | "history" | "installments";
   styleUrl: "./cards.page.scss",
 })
 export class CardsPage implements OnInit {
+  private readonly accountsService = inject(AccountsService);
   private readonly cardsService = inject(CardsService);
   private readonly transactionsService = inject(TransactionsService);
   private readonly formBuilder = inject(FormBuilder);
 
   readonly cards = signal<Card[]>([]);
+  readonly accounts = signal<Account[]>([]);
   readonly transactions = signal<Transaction[]>([]);
   readonly selectedCard = signal<Card | null>(null);
   readonly selectedInvoices = signal<CardInvoice[]>([]);
@@ -44,11 +49,14 @@ export class CardsPage implements OnInit {
   readonly isInvoicesLoading = signal(false);
   readonly isSubmitting = signal(false);
   readonly isDeleting = signal(false);
+  readonly isPayingInvoice = signal(false);
   readonly isCardModalOpen = signal(false);
+  readonly invoiceToPay = signal<CardInvoice | null>(null);
   readonly isCardModalClosing = signal(false);
   readonly errorMessage = signal("");
   readonly modalErrorMessage = signal("");
   readonly deleteErrorMessage = signal("");
+  readonly paymentErrorMessage = signal("");
 
   readonly brands: CardBrand[] = ["VISA", "MASTERCARD", "ELO", "AMEX", "HIPERCARD", "OTHER"];
   readonly statuses: CardStatus[] = ["ACTIVE", "INACTIVE", "BLOCKED"];
@@ -65,6 +73,10 @@ export class CardsPage implements OnInit {
     color: ["#1E293B"],
     icon: ["credit_card"],
     status: ["ACTIVE" as CardStatus, [Validators.required]],
+  });
+
+  readonly paymentForm = this.formBuilder.nonNullable.group({
+    accountId: ["", [Validators.required]],
   });
 
   readonly currentInvoice = computed(() => {
@@ -86,9 +98,25 @@ export class CardsPage implements OnInit {
     this.selectedCardTransactions().filter((transaction) => Number(transaction.installmentsCount ?? 1) > 1)
   );
 
+  readonly selectedInvoiceInstallments = computed(() =>
+    this.selectedInvoices().flatMap((invoice) => invoice.installments ?? [])
+  );
+
   ngOnInit(): void {
+    this.loadAccounts();
     this.loadCards();
     this.loadTransactions();
+  }
+
+  loadAccounts(): void {
+    this.accountsService.getAll().subscribe({
+      next: (accounts) => {
+        this.accounts.set(accounts);
+      },
+      error: () => {
+        this.accounts.set([]);
+      },
+    });
   }
 
   loadCards(selectedCardId?: string): void {
@@ -137,6 +165,58 @@ export class CardsPage implements OnInit {
       },
       error: () => {
         this.selectedInvoices.set([]);
+      },
+    });
+  }
+
+  openPayInvoiceModal(invoice: CardInvoice): void {
+    this.paymentErrorMessage.set("");
+    this.invoiceToPay.set(invoice);
+    this.paymentForm.reset({
+      accountId: this.accounts()[0]?.id ?? "",
+    });
+  }
+
+  closePayInvoiceModal(): void {
+    if (this.isPayingInvoice()) {
+      return;
+    }
+
+    this.invoiceToPay.set(null);
+    this.paymentErrorMessage.set("");
+    this.paymentForm.reset({ accountId: "" });
+  }
+
+  submitInvoicePayment(): void {
+    const invoice = this.invoiceToPay();
+    const selectedCardId = this.selectedCard()?.id;
+
+    if (!invoice || !selectedCardId) {
+      return;
+    }
+
+    if (this.paymentForm.invalid) {
+      this.paymentForm.markAllAsTouched();
+      this.paymentErrorMessage.set("Selecione a conta para pagar a fatura.");
+      return;
+    }
+
+    this.isPayingInvoice.set(true);
+    this.paymentErrorMessage.set("");
+
+    this.cardsService.payInvoice(invoice.id, this.paymentForm.getRawValue()).pipe(
+      finalize(() => {
+        this.isPayingInvoice.set(false);
+      })
+    ).subscribe({
+      next: () => {
+        this.invoiceToPay.set(null);
+        this.paymentForm.reset({ accountId: "" });
+        this.loadCards(selectedCardId);
+        this.loadInvoices(selectedCardId);
+      },
+      error: () => {
+        this.paymentErrorMessage.set("Nao foi possivel pagar esta fatura.");
       },
     });
   }
@@ -373,6 +453,10 @@ export class CardsPage implements OnInit {
     return this.selectedInstallmentTransactions().slice(0, this.installmentsLimit());
   }
 
+  visibleInvoiceInstallments(): CardInvoiceInstallment[] {
+    return this.selectedInvoiceInstallments().slice(0, this.installmentsLimit());
+  }
+
   canShowMoreCardTransactions(): boolean {
     return this.selectedCardTransactions().length > this.cardTransactionsLimit();
   }
@@ -382,7 +466,7 @@ export class CardsPage implements OnInit {
   }
 
   canShowMoreInstallments(): boolean {
-    return this.selectedInstallmentTransactions().length > this.installmentsLimit();
+    return this.selectedInvoiceInstallments().length > this.installmentsLimit();
   }
 
   showMoreCardTransactions(): void {
@@ -400,6 +484,19 @@ export class CardsPage implements OnInit {
   getInstallmentsLabel(transaction: Transaction): string {
     const installmentsCount = Number(transaction.installmentsCount ?? 1);
     return installmentsCount > 1 ? `${installmentsCount}x` : "A vista";
+  }
+
+  getInstallmentTitle(installment: CardInvoiceInstallment): string {
+    return installment.transaction?.description || "Compra parcelada";
+  }
+
+  getInstallmentSubtitle(installment: CardInvoiceInstallment): string {
+    return `${installment.installmentNumber}/${installment.totalInstallments} · Fatura ${this.getInvoicePeriodById(installment.invoiceId)}`;
+  }
+
+  getInvoicePeriodById(invoiceId: string): string {
+    const invoice = this.selectedInvoices().find((item) => item.id === invoiceId);
+    return invoice ? this.formatInvoicePeriod(invoice) : "--";
   }
 
   private createCard(): void {
