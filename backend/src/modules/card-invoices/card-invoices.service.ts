@@ -6,6 +6,11 @@ import { cardInvoicesRepository } from "./card-invoices.repository";
 
 type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
+const PRISMA_TRANSACTION_OPTIONS = {
+  maxWait: 10000,
+  timeout: 30000,
+};
+
 export class CardInvoicesService {
   async getOrCreateOpenInvoice(
     cardId: string,
@@ -127,7 +132,7 @@ export class CardInvoicesService {
       }
 
       return cardInvoicesRepository.markAsPaid(invoice.id, tx);
-    });
+    }, PRISMA_TRANSACTION_OPTIONS);
   }
 }
 

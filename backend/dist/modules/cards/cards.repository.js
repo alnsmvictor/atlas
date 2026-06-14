@@ -20,8 +20,8 @@ class CardsRepository {
             },
         });
     }
-    async findById(id, workspaceId) {
-        return prisma_1.prisma.card.findFirst({
+    async findById(id, workspaceId, tx = prisma_1.prisma) {
+        return tx.card.findFirst({
             where: { id, workspaceId },
             include: {
                 account: true,

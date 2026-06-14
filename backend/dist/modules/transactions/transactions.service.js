@@ -10,6 +10,10 @@ const cards_repository_1 = require("../cards/cards.repository");
 const categories_repository_1 = require("../categories/categories.repository");
 const installments_repository_1 = require("../installments/installments.repository");
 const transactions_repository_1 = require("./transactions.repository");
+const PRISMA_TRANSACTION_OPTIONS = {
+    maxWait: 10000,
+    timeout: 30000,
+};
 class TransactionsService {
     async create(workspaceId, data) {
         await this.validateTransactionData(workspaceId, data);
@@ -51,7 +55,7 @@ class TransactionsService {
             }
             const transaction = await transactions_repository_1.transactionsRepository.findById(createdTransaction.id, workspaceId, tx);
             return transaction ? this.withInstallmentsCount(transaction) : createdTransaction;
-        });
+        }, PRISMA_TRANSACTION_OPTIONS);
     }
     async findAll(workspaceId) {
         const transactions = await transactions_repository_1.transactionsRepository.findAllByWorkspace(workspaceId);
@@ -110,7 +114,7 @@ class TransactionsService {
             }
             const refreshedTransaction = await transactions_repository_1.transactionsRepository.findById(updatedTransaction.id, workspaceId, tx);
             return refreshedTransaction ? this.withInstallmentsCount(refreshedTransaction) : updatedTransaction;
-        });
+        }, PRISMA_TRANSACTION_OPTIONS);
     }
     async delete(id, workspaceId) {
         const transaction = await transactions_repository_1.transactionsRepository.findById(id, workspaceId);
@@ -132,7 +136,7 @@ class TransactionsService {
             return {
                 message: "Transação removida com sucesso",
             };
-        });
+        }, PRISMA_TRANSACTION_OPTIONS);
     }
     async revertTransactionImpact(transaction, tx) {
         if (transaction.type === "INCOME" && transaction.destinationAccountId) {
@@ -189,13 +193,27 @@ class TransactionsService {
         }
     }
     async createInstallments(data, tx) {
-        const installmentAmount = Number((data.amount / data.installmentsCount).toFixed(2));
+        const card = await cards_repository_1.cardsRepository.findById(data.cardId, data.workspaceId, tx);
+        if (!card) {
+            throw new AppError_1.AppError("CartÃ£o nÃ£o encontrado", 404);
+        }
+        const totalCents = Math.round(data.amount * 100);
+        const baseInstallmentCents = Math.floor(totalCents / data.installmentsCount);
+        const remainingCents = totalCents % data.installmentsCount;
         const installments = [];
         for (let index = 0; index < data.installmentsCount; index++) {
             const referenceDate = new Date(data.transactionDate.getFullYear(), data.transactionDate.getMonth() + index, 1);
             const referenceMonth = referenceDate.getMonth() + 1;
             const referenceYear = referenceDate.getFullYear();
-            const invoice = await card_invoices_service_1.cardInvoicesService.getOrCreateInvoiceForReference(data.cardId, data.workspaceId, referenceMonth, referenceYear, tx);
+            const installmentAmount = (baseInstallmentCents + (index < remainingCents ? 1 : 0)) / 100;
+            const invoice = await this.getOrCreateInvoiceForReferenceWithCard({
+                workspaceId: data.workspaceId,
+                cardId: data.cardId,
+                referenceMonth,
+                referenceYear,
+                closingDay: card.closingDay,
+                dueDay: card.dueDay,
+            }, tx);
             await card_invoices_repository_1.cardInvoicesRepository.increaseTotal(invoice.id, installmentAmount, tx);
             installments.push({
                 workspaceId: data.workspaceId,
@@ -207,6 +225,21 @@ class TransactionsService {
             });
         }
         await installments_repository_1.installmentsRepository.createMany(installments, tx);
+    }
+    async getOrCreateInvoiceForReferenceWithCard(data, tx) {
+        const invoice = await card_invoices_repository_1.cardInvoicesRepository.findByCardAndReference(data.cardId, data.workspaceId, data.referenceMonth, data.referenceYear, tx);
+        if (invoice) {
+            return invoice;
+        }
+        return card_invoices_repository_1.cardInvoicesRepository.create({
+            workspaceId: data.workspaceId,
+            cardId: data.cardId,
+            referenceMonth: data.referenceMonth,
+            referenceYear: data.referenceYear,
+            closingDate: new Date(data.referenceYear, data.referenceMonth - 1, data.closingDay),
+            dueDate: new Date(data.referenceYear, data.referenceMonth - 1, data.dueDay),
+            totalAmount: 0,
+        }, tx);
     }
     async validateTransactionData(workspaceId, data) {
         if (data.type === "INCOME" && !data.destinationAccountId) {

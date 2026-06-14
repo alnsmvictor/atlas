@@ -13,6 +13,11 @@ import { CreateTransactionDTO, UpdateTransactionDTO } from "./transactions.types
 type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 type TransactionWithInstallments = Transaction & { installments?: Installment[] };
 
+const PRISMA_TRANSACTION_OPTIONS = {
+  maxWait: 10000,
+  timeout: 30000,
+};
+
 export class TransactionsService {
   async create(workspaceId: string, data: CreateTransactionDTO) {
     await this.validateTransactionData(workspaceId, data);
@@ -74,7 +79,7 @@ export class TransactionsService {
       );
 
       return transaction ? this.withInstallmentsCount(transaction) : createdTransaction;
-    });
+    }, PRISMA_TRANSACTION_OPTIONS);
   }
 
   async findAll(workspaceId: string) {
@@ -163,7 +168,7 @@ export class TransactionsService {
       );
 
       return refreshedTransaction ? this.withInstallmentsCount(refreshedTransaction) : updatedTransaction;
-    });
+    }, PRISMA_TRANSACTION_OPTIONS);
   }
 
   async delete(id: string, workspaceId: string) {
@@ -193,7 +198,7 @@ export class TransactionsService {
       return {
         message: "Transação removida com sucesso",
       };
-    });
+    }, PRISMA_TRANSACTION_OPTIONS);
   }
 
   private async revertTransactionImpact(
@@ -386,9 +391,21 @@ export class TransactionsService {
     },
     tx: PrismaTransaction
   ) {
-    const installmentAmount = Number(
-      (data.amount / data.installmentsCount).toFixed(2)
+    const card = await cardsRepository.findById(
+      data.cardId,
+      data.workspaceId,
+      tx
     );
+
+    if (!card) {
+      throw new AppError("CartÃ£o nÃ£o encontrado", 404);
+    }
+
+    const totalCents = Math.round(data.amount * 100);
+    const baseInstallmentCents = Math.floor(
+      totalCents / data.installmentsCount
+    );
+    const remainingCents = totalCents % data.installmentsCount;
 
     const installments: {
       workspaceId: string;
@@ -409,11 +426,18 @@ export class TransactionsService {
       const referenceMonth = referenceDate.getMonth() + 1;
       const referenceYear = referenceDate.getFullYear();
 
-      const invoice = await cardInvoicesService.getOrCreateInvoiceForReference(
-        data.cardId,
-        data.workspaceId,
-        referenceMonth,
-        referenceYear,
+      const installmentAmount =
+        (baseInstallmentCents + (index < remainingCents ? 1 : 0)) / 100;
+
+      const invoice = await this.getOrCreateInvoiceForReferenceWithCard(
+        {
+          workspaceId: data.workspaceId,
+          cardId: data.cardId,
+          referenceMonth,
+          referenceYear,
+          closingDay: card.closingDay,
+          dueDay: card.dueDay,
+        },
         tx
       );
 
@@ -434,6 +458,51 @@ export class TransactionsService {
     }
 
     await installmentsRepository.createMany(installments, tx);
+  }
+
+  private async getOrCreateInvoiceForReferenceWithCard(
+    data: {
+      workspaceId: string;
+      cardId: string;
+      referenceMonth: number;
+      referenceYear: number;
+      closingDay: number;
+      dueDay: number;
+    },
+    tx: PrismaTransaction
+  ) {
+    const invoice = await cardInvoicesRepository.findByCardAndReference(
+      data.cardId,
+      data.workspaceId,
+      data.referenceMonth,
+      data.referenceYear,
+      tx
+    );
+
+    if (invoice) {
+      return invoice;
+    }
+
+    return cardInvoicesRepository.create(
+      {
+        workspaceId: data.workspaceId,
+        cardId: data.cardId,
+        referenceMonth: data.referenceMonth,
+        referenceYear: data.referenceYear,
+        closingDate: new Date(
+          data.referenceYear,
+          data.referenceMonth - 1,
+          data.closingDay
+        ),
+        dueDate: new Date(
+          data.referenceYear,
+          data.referenceMonth - 1,
+          data.dueDay
+        ),
+        totalAmount: 0,
+      },
+      tx
+    );
   }
 
   private async validateTransactionData(
