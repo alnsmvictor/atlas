@@ -21,7 +21,9 @@ export class DashboardRepository {
       by: ["type"],
       where: {
         workspaceId,
-        status: "PAID",
+        status: {
+          not: "CANCELED",
+        },
       },
       _sum: {
         amount: true,
@@ -38,7 +40,9 @@ export class DashboardRepository {
       where: {
         workspaceId,
         type: "EXPENSE",
-        status: "PAID",
+        status: {
+          not: "CANCELED",
+        },
         categoryId: {
           not: null,
         },
@@ -66,7 +70,9 @@ export class DashboardRepository {
     return prisma.transaction.findMany({
       where: {
         workspaceId,
-        status: "PAID",
+        status: {
+          not: "CANCELED",
+        },
       },
       orderBy: {
         transactionDate: "desc",
@@ -112,7 +118,9 @@ export class DashboardRepository {
     return prisma.transaction.findMany({
       where: {
         workspaceId,
-        status: "PAID",
+        status: {
+          not: "CANCELED",
+        },
         type: {
           in: ["INCOME", "EXPENSE"],
         },
@@ -128,20 +136,30 @@ export class DashboardRepository {
     });
   }
 
-  async getProjectedCardExpensesByDueDate(workspaceId: string, startDate: Date, endDate: Date) {
-    return prisma.cardInvoice.aggregate({
+  async getPreviousCardInstallmentsDueInPeriod(workspaceId: string, startDate: Date, endDate: Date) {
+    return prisma.installment.aggregate({
       where: {
         workspaceId,
-        status: {
-          in: ["OPEN", "CLOSED"],
+        invoice: {
+          status: {
+            in: ["OPEN", "CLOSED"],
+          },
+          dueDate: {
+            gte: startDate,
+            lt: endDate,
+          },
         },
-        dueDate: {
-          gte: startDate,
-          lt: endDate,
+        transaction: {
+          transactionDate: {
+            lt: startDate,
+          },
+          status: {
+            not: "CANCELED",
+          },
         },
       },
       _sum: {
-        totalAmount: true,
+        amount: true,
       },
     });
   }

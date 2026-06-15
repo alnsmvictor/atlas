@@ -41,6 +41,7 @@ export class TransactionsService {
         {
           workspaceId,
           type: data.type,
+          status: this.getTransactionStatus(data),
           amount: data.amount,
           description: data.description,
           sourceAccountId: data.sourceAccountId,
@@ -53,19 +54,14 @@ export class TransactionsService {
         tx
       );
 
-      if (
-        data.type === "EXPENSE" &&
-        data.cardId &&
-        data.installmentsCount &&
-        data.installmentsCount > 1
-      ) {
+      if (data.type === "EXPENSE" && data.cardId) {
         await this.createInstallments(
           {
             workspaceId,
             transactionId: createdTransaction.id,
             cardId: data.cardId,
             amount: data.amount,
-            installmentsCount: data.installmentsCount,
+            installmentsCount: data.installmentsCount ?? 1,
             transactionDate: data.transactionDate,
           },
           tx
@@ -116,13 +112,14 @@ export class TransactionsService {
         id,
         {
           type: data.type,
+          status: this.getTransactionStatus(data),
           amount: data.amount,
           description: data.description,
-          sourceAccountId: data.sourceAccountId,
-          destinationAccountId: data.destinationAccountId,
-          cardId: data.cardId,
-          categoryId: data.categoryId,
-          notes: data.notes,
+          sourceAccountId: data.sourceAccountId ?? null,
+          destinationAccountId: data.destinationAccountId ?? null,
+          cardId: data.cardId ?? null,
+          categoryId: data.categoryId ?? null,
+          notes: data.notes ?? null,
           transactionDate: data.transactionDate,
         },
         tx
@@ -142,19 +139,14 @@ export class TransactionsService {
         tx
       );
 
-      if (
-        data.type === "EXPENSE" &&
-        data.cardId &&
-        data.installmentsCount &&
-        data.installmentsCount > 1
-      ) {
+      if (data.type === "EXPENSE" && data.cardId) {
         await this.createInstallments(
           {
             workspaceId,
             transactionId: updatedTransaction.id,
             cardId: data.cardId,
             amount: data.amount,
-            installmentsCount: data.installmentsCount,
+            installmentsCount: data.installmentsCount ?? 1,
             transactionDate: data.transactionDate,
           },
           tx
@@ -338,27 +330,6 @@ export class TransactionsService {
         transaction.amount,
         tx
       );
-
-      if (!transaction.installmentsCount || transaction.installmentsCount <= 1) {
-        const invoice = transaction.transactionDate
-          ? await this.getOrCreateInvoiceForDate(
-              transaction.cardId,
-              transaction.workspaceId,
-              transaction.transactionDate,
-              tx
-            )
-          : await cardInvoicesService.getOrCreateOpenInvoice(
-              transaction.cardId,
-              transaction.workspaceId,
-              tx
-            );
-
-        await cardInvoicesRepository.increaseTotal(
-          invoice.id,
-          transaction.amount,
-          tx
-        );
-      }
     }
 
     if (
@@ -638,6 +609,10 @@ export class TransactionsService {
       ...transactionData,
       installmentsCount,
     };
+  }
+
+  private getTransactionStatus(data: CreateTransactionDTO | UpdateTransactionDTO) {
+    return data.type === "EXPENSE" && data.cardId ? "PENDING" as const : "PAID" as const;
   }
 }
 

@@ -14,6 +14,7 @@ export class TransactionsRepository {
       notes?: string;
       transactionDate: Date;
       categoryId?: string;
+      status?: "PENDING" | "PAID" | "CANCELED";
     },
     tx: PrismaTransaction = prisma
   ) {
@@ -69,12 +70,13 @@ export class TransactionsRepository {
       type: "INCOME" | "EXPENSE" | "TRANSFER";
       amount: number;
       description: string;
-      cardId?: string;
-      sourceAccountId?: string;
-      destinationAccountId?: string;
-      categoryId?: string;
-      notes?: string;
+      cardId?: string | null;
+      sourceAccountId?: string | null;
+      destinationAccountId?: string | null;
+      categoryId?: string | null;
+      notes?: string | null;
       transactionDate: Date;
+      status?: "PENDING" | "PAID" | "CANCELED";
     },
     tx: PrismaTransaction = prisma
   ) {

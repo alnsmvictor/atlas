@@ -428,7 +428,7 @@ export class CardsPage implements OnInit {
       return "--";
     }
 
-    const parsedDate = new Date(date);
+    const parsedDate = this.parseDateForDisplay(date);
 
     if (Number.isNaN(parsedDate.getTime())) {
       return "--";
@@ -446,15 +446,23 @@ export class CardsPage implements OnInit {
   }
 
   formatInvoiceOpeningDate(invoice: CardInvoice): string {
-    const closingDate = new Date(invoice.closingDate);
+    const closingDate = this.parseDateForDisplay(invoice.closingDate);
 
     if (Number.isNaN(closingDate.getTime())) {
       return "--";
     }
 
-    return this.formatDate(
-      new Date(closingDate.getFullYear(), closingDate.getMonth() - 1, closingDate.getDate() + 1).toISOString()
+    const openingDate = new Date(
+      closingDate.getFullYear(),
+      closingDate.getMonth() - 1,
+      closingDate.getDate() + 1
     );
+
+    return new Intl.DateTimeFormat("pt-BR", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).format(openingDate);
   }
 
   visibleCardTransactions(): Transaction[] {
@@ -641,5 +649,16 @@ export class CardsPage implements OnInit {
   private toNumber(value: number | string): number {
     const amount = Number(value);
     return Number.isFinite(amount) ? amount : 0;
+  }
+
+  private parseDateForDisplay(date: string): Date {
+    const dateOnly = date.slice(0, 10);
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
+      const [year, month, day] = dateOnly.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    return new Date(date);
   }
 }

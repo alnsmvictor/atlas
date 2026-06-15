@@ -45,13 +45,6 @@ export class DashboardService {
     const recentTransactions = await dashboardRepository.getRecentTransactions(workspaceId);
     const balancesByAccount = await dashboardRepository.getBalancesByAccount(workspaceId);
     const monthlyCashFlowRaw = await dashboardRepository.getMonthlyCashFlow(workspaceId);
-    const now = new Date();
-    const projectedCardExpenses = await dashboardRepository.getProjectedCardExpensesByDueDate(
-      workspaceId,
-      new Date(now.getFullYear(), now.getMonth(), 1),
-      new Date(now.getFullYear(), now.getMonth() + 1, 1)
-    );
-
     const monthlyMap = new Map<string, { month: string; income: number; expense: number }>();
 
     monthlyCashFlowRaw.forEach((transaction) => {
@@ -75,13 +68,24 @@ export class DashboardService {
       monthlyMap.set(month, current);
     });
 
+    const now = new Date();
+    const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const currentMonthExpense = monthlyMap.get(currentMonthKey)?.expense ?? 0;
+    const previousCardInstallments = await dashboardRepository.getPreviousCardInstallmentsDueInPeriod(
+      workspaceId,
+      currentMonthStart,
+      nextMonthStart
+    );
+
     return {
       summary,
       expensesByCategory,
       monthlyCashFlow: Array.from(monthlyMap.values()),
       recentTransactions,
       balancesByAccount,
-      projectedCardExpense: projectedCardExpenses._sum.totalAmount ?? 0,
+      projectedCardExpense: currentMonthExpense + Number(previousCardInstallments._sum.amount ?? 0),
     };
   }
 }

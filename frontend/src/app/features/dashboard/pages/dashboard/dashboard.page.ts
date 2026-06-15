@@ -270,7 +270,7 @@ export class DashboardPage implements OnInit {
       return "";
     }
 
-    return new Intl.DateTimeFormat("pt-BR").format(new Date(value));
+    return new Intl.DateTimeFormat("pt-BR").format(this.parseDateForDisplay(value));
   }
 
   cardUsagePercentage(card: Card): number {
@@ -499,5 +499,16 @@ export class DashboardPage implements OnInit {
   private toNumber(value: number | string | null | undefined): number {
     const amount = Number(value ?? 0);
     return Number.isFinite(amount) ? amount : 0;
+  }
+
+  private parseDateForDisplay(date: string): Date {
+    const dateOnly = date.slice(0, 10);
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
+      const [year, month, day] = dateOnly.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    return new Date(date);
   }
 }

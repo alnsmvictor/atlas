@@ -119,6 +119,22 @@ export class CardInvoicesRepository {
     });
   }
 
+  async updateDates(
+    invoiceId: string,
+    data: {
+      closingDate: Date;
+      dueDate: Date;
+    },
+    tx: PrismaTransaction = prisma
+  ) {
+    return tx.cardInvoice.update({
+      where: {
+        id: invoiceId,
+      },
+      data,
+    });
+  }
+
   async markAsPaid(invoiceId: string, tx: PrismaTransaction = prisma) {
     return tx.cardInvoice.update({
       where: {

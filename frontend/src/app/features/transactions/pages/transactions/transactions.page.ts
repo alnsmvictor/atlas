@@ -689,7 +689,7 @@ export class TransactionsPage implements OnInit {
   }
 
   formatDate(date: string): string {
-    const parsedDate = new Date(date);
+    const parsedDate = this.parseDateForDisplay(date);
 
     if (Number.isNaN(parsedDate.getTime())) {
       return "--/--/----";
@@ -703,7 +703,7 @@ export class TransactionsPage implements OnInit {
   }
 
   formatTime(date: string): string {
-    const parsedDate = new Date(date);
+    const parsedDate = this.parseDateForDisplay(date);
 
     if (Number.isNaN(parsedDate.getTime())) {
       return "--:--";
@@ -966,7 +966,7 @@ export class TransactionsPage implements OnInit {
   }
 
   private formatShortDate(date: string): string {
-    const parsedDate = new Date(date);
+    const parsedDate = this.parseDateForDisplay(date);
 
     if (Number.isNaN(parsedDate.getTime())) {
       return "--";
@@ -995,6 +995,17 @@ export class TransactionsPage implements OnInit {
 
     const dateOnly = date.slice(0, 10);
     return /^\d{4}-\d{2}-\d{2}$/.test(dateOnly) ? dateOnly : this.getTodayDate();
+  }
+
+  private parseDateForDisplay(date: string): Date {
+    const dateOnly = date.slice(0, 10);
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
+      const [year, month, day] = dateOnly.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    return new Date(date);
   }
 
   private toNumber(value: number | string): number {

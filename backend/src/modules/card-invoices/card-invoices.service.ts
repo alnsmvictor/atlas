@@ -111,7 +111,7 @@ export class CardInvoicesService {
         0
       );
 
-      if (installmentsTotal > 0 && Number(invoice.totalAmount) !== installmentsTotal) {
+      if (Number(invoice.totalAmount) !== installmentsTotal) {
         await cardInvoicesRepository.setTotal(invoice.id, installmentsTotal, tx);
         invoice.totalAmount = installmentsTotal as never;
       }
@@ -142,6 +142,22 @@ export class CardInvoicesService {
       if (amount > 0) {
         await accountsRepository.decreaseBalance(accountId, amount, tx);
         await cardsRepository.decreaseUsedLimit(invoice.cardId, amount, tx);
+      }
+
+      const transactionIds = (invoice.installments ?? []).map((installment) => installment.transactionId);
+
+      if (transactionIds.length > 0) {
+        await tx.transaction.updateMany({
+          where: {
+            id: {
+              in: transactionIds,
+            },
+            workspaceId,
+          },
+          data: {
+            status: "PAID",
+          },
+        });
       }
 
       return cardInvoicesRepository.markAsPaid(invoice.id, tx);

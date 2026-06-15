@@ -1,5 +1,7 @@
 import { AppError } from "../../shared/errors/AppError";
 import { accountsRepository } from "../accounts/accounts.repository";
+import { cardInvoicesRepository } from "../card-invoices/card-invoices.repository";
+import { cardInvoicesService } from "../card-invoices/card-invoices.service";
 import { cardsRepository } from "./cards.repository";
 import { CreateCardDTO, UpdateCardDTO } from "./cards.types";
 
@@ -46,7 +48,7 @@ export class CardsService {
       }
     }
 
-    return cardsRepository.update(id, {
+    const updatedCard = await cardsRepository.update(id, {
       accountId: data.accountId,
       name: data.name,
       institution: data.institution,
@@ -58,6 +60,12 @@ export class CardsService {
       color: data.color,
       icon: data.icon,
     });
+
+    if (card.closingDay !== data.closingDay || card.dueDay !== data.dueDay) {
+      await this.refreshInvoiceDates(id, workspaceId, data.closingDay, data.dueDay);
+    }
+
+    return updatedCard;
   }
 
   async delete(id: string, workspaceId: string) {
@@ -72,6 +80,32 @@ export class CardsService {
     return {
       message: "Cartão removido com sucesso",
     };
+  }
+
+  private async refreshInvoiceDates(
+    cardId: string,
+    workspaceId: string,
+    closingDay: number,
+    dueDay: number
+  ) {
+    const invoices = await cardInvoicesRepository.findAllByCard(cardId, workspaceId);
+
+    for (const invoice of invoices) {
+      if (invoice.status === "PAID") {
+        continue;
+      }
+
+      const closingDate = cardInvoicesService.buildInvoiceClosingDate(
+        invoice.referenceYear,
+        invoice.referenceMonth,
+        closingDay
+      );
+
+      await cardInvoicesRepository.updateDates(invoice.id, {
+        closingDate,
+        dueDate: cardInvoicesService.buildInvoiceDueDate(closingDate, dueDay),
+      });
+    }
   }
 }
 
