@@ -45,6 +45,12 @@ export class DashboardService {
     const recentTransactions = await dashboardRepository.getRecentTransactions(workspaceId);
     const balancesByAccount = await dashboardRepository.getBalancesByAccount(workspaceId);
     const monthlyCashFlowRaw = await dashboardRepository.getMonthlyCashFlow(workspaceId);
+    const now = new Date();
+    const projectedCardExpenses = await dashboardRepository.getProjectedCardExpensesByDueDate(
+      workspaceId,
+      new Date(now.getFullYear(), now.getMonth(), 1),
+      new Date(now.getFullYear(), now.getMonth() + 1, 1)
+    );
 
     const monthlyMap = new Map<string, { month: string; income: number; expense: number }>();
 
@@ -75,6 +81,7 @@ export class DashboardService {
       monthlyCashFlow: Array.from(monthlyMap.values()),
       recentTransactions,
       balancesByAccount,
+      projectedCardExpense: projectedCardExpenses._sum.totalAmount ?? 0,
     };
   }
 }

@@ -209,6 +209,15 @@
               [class.goals-color-option--active]="goalForm.controls.color.value === color"
               (click)="selectGoalColor(color)"
             ></button>
+            <label
+              class="goals-color-custom"
+              [class.goals-color-option--active]="isCustomGoalColor()"
+              [style.--custom-color]="goalForm.controls.color.value"
+              aria-label="Selecionar cor personalizada"
+            >
+              <input type="color" formControlName="color" />
+              <span class="material-symbols-outlined" aria-hidden="true">palette</span>
+            </label>
           </div>
         </section>
 

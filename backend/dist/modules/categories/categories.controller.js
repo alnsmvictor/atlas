@@ -15,6 +15,13 @@ class CategoriesController {
         const categories = await categories_service_1.categoriesService.findAll(workspaceId);
         return res.status(200).json(categories);
     }
+    async update(req, res) {
+        const { workspaceId } = req;
+        const id = req.params.id;
+        const data = categories_schemas_1.updateCategorySchema.parse(req.body);
+        const category = await categories_service_1.categoriesService.update(id, workspaceId, data);
+        return res.status(200).json(category);
+    }
 }
 exports.CategoriesController = CategoriesController;
 exports.categoriesController = new CategoriesController();

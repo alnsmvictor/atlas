@@ -127,6 +127,24 @@ export class DashboardRepository {
       },
     });
   }
+
+  async getProjectedCardExpensesByDueDate(workspaceId: string, startDate: Date, endDate: Date) {
+    return prisma.cardInvoice.aggregate({
+      where: {
+        workspaceId,
+        status: {
+          in: ["OPEN", "CLOSED"],
+        },
+        dueDate: {
+          gte: startDate,
+          lt: endDate,
+        },
+      },
+      _sum: {
+        totalAmount: true,
+      },
+    });
+  }
 }
 
 export const dashboardRepository = new DashboardRepository();

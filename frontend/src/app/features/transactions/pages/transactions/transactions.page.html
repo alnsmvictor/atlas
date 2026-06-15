@@ -521,6 +521,9 @@
                 <strong>{{ category.name }}</strong>
                 <small>{{ getTypeLabel(category.type) }}</small>
               </div>
+              <button class="category-chip__edit" type="button" aria-label="Editar categoria" (click)="editCategory(category)">
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+              </button>
             </article>
           </div>
         </section>
@@ -592,6 +595,14 @@
                 [attr.aria-label]="option.label"
                 (click)="selectCategoryColor(option.value)"
               ></button>
+              <label
+                class="category-color-custom"
+                [class.category-color-option--active]="isCustomCategoryColor()"
+                [style.--custom-color]="categoryForm.controls.color.value"
+              >
+                <input type="color" formControlName="color" />
+                <span class="material-symbols-outlined" aria-hidden="true">palette</span>
+              </label>
             </div>
           </section>
 
@@ -606,7 +617,7 @@
             </button>
             <button class="primary-action" type="submit" [disabled]="isCreatingCategory()">
               <span class="button-spinner" *ngIf="isCreatingCategory()" aria-hidden="true"></span>
-              <span>{{ isCreatingCategory() ? "Criando..." : "Criar categoria" }}</span>
+              <span>{{ categorySubmitLabel() }}</span>
             </button>
           </footer>
         </form>

@@ -258,6 +258,10 @@ export class GoalsPage implements OnInit {
     this.goalForm.controls.color.setValue(color);
   }
 
+  isCustomGoalColor(): boolean {
+    return !this.goalColorOptions.includes(this.goalForm.controls.color.value);
+  }
+
   hasFieldError(field: keyof typeof this.goalForm.controls, error: string): boolean {
     const control = this.goalForm.controls[field];
     return control.hasError(error) && (control.dirty || control.touched);

@@ -62,4 +62,5 @@ export interface DashboardOverview {
   monthlyCashFlow: MonthlyCashFlow[];
   recentTransactions: RecentTransaction[];
   balancesByAccount: AccountBalance[];
+  projectedCardExpense?: string | number;
 }

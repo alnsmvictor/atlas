@@ -108,6 +108,17 @@ export class CardInvoicesRepository {
     });
   }
 
+  async setTotal(invoiceId: string, amount: number, tx: PrismaTransaction = prisma) {
+    return tx.cardInvoice.update({
+      where: {
+        id: invoiceId,
+      },
+      data: {
+        totalAmount: amount,
+      },
+    });
+  }
+
   async markAsPaid(invoiceId: string, tx: PrismaTransaction = prisma) {
     return tx.cardInvoice.update({
       where: {

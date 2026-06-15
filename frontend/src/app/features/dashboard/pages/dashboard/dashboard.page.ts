@@ -61,6 +61,9 @@ export class DashboardPage implements OnInit {
   readonly recentTransactions = signal<RecentTransaction[]>([]);
   readonly balancesByAccount = signal<AccountBalance[]>([]);
   readonly monthsRaw = signal<{ month: string; income: number; expense: number }[]>([]);
+  readonly dashboardSummary = signal<DashboardSummary | null>(null);
+  readonly projectedCardExpense = signal(0);
+  readonly expenseSummaryView = signal<"actual" | "projected">("actual");
   readonly categories = signal<CategoryItem[]>([]);
   readonly months = signal<MonthCashFlow[]>([]);
   readonly cards = signal<Card[]>([]);
@@ -326,6 +329,15 @@ export class DashboardPage implements OnInit {
     return cards.map((card) => card.name);
   }
 
+  setExpenseSummaryView(view: "actual" | "projected"): void {
+    this.expenseSummaryView.set(view);
+    this.refreshSummaryCards();
+  }
+
+  isExpenseSummaryView(view: "actual" | "projected"): boolean {
+    return this.expenseSummaryView() === view;
+  }
+
   getCurrentInvoice(card: Card): CardInvoice | null {
     return card.currentInvoice ?? card.invoices?.find((invoice) => invoice.status === "OPEN") ?? null;
   }
@@ -369,6 +381,8 @@ export class DashboardPage implements OnInit {
       })
     ).subscribe({
       next: ({ overview, cards, goals }) => {
+        this.dashboardSummary.set(overview.summary);
+        this.projectedCardExpense.set(this.toNumber(overview.projectedCardExpense));
         this.summaryCards.set(this.buildSummaryCards(overview.summary, overview.monthlyCashFlow));
         this.categories.set(this.buildCategories(overview.expensesByCategory));
         this.monthsRaw.set(overview.monthlyCashFlow);
@@ -392,12 +406,21 @@ export class DashboardPage implements OnInit {
     const currentMonth = monthlyCashFlow.find((item) => item.month === this.currentMonthKey());
     const monthIncome = currentMonth?.income ?? 0;
     const monthExpense = currentMonth?.expense ?? 0;
+    const selectedExpense = this.expenseSummaryView() === "projected"
+      ? this.projectedCardExpense()
+      : monthExpense;
+    const expenseLabel = this.expenseSummaryView() === "projected"
+      ? "Gastos previstos"
+      : "Gastos do mes";
+    const expenseTrend = this.expenseSummaryView() === "projected"
+      ? "Faturas do mes"
+      : "Despesas";
 
     return [
       { icon: "account_balance_wallet", label: "Saldo disponivel", value: this.formatCurrency(summary.balance), trend: `${summary.accounts ?? 0} contas`, tone: "primary" },
       { icon: "account_balance", label: "Patrimonio liquido", value: this.formatCurrency(summary.balance), trend: "Atual", tone: "tertiary" },
       { icon: "trending_up", label: "Receita do mes", value: this.formatCurrency(monthIncome), trend: "Receitas", tone: "primary" },
-      { icon: "trending_down", label: "Gastos do mes", value: this.formatCurrency(monthExpense), trend: "Despesas", tone: "error" },
+      { icon: "trending_down", label: expenseLabel, value: this.formatCurrency(selectedExpense), trend: expenseTrend, tone: "error" },
       { icon: "receipt_long", label: "Transacoes", value: String(summary.transactions ?? 0), trend: "Movimentacoes", tone: "secondary" },
     ];
   }
@@ -456,6 +479,16 @@ export class DashboardPage implements OnInit {
 
   private activeGoals(): Goal[] {
     return this.goals().filter((goal) => goal.status === "ACTIVE");
+  }
+
+  private refreshSummaryCards(): void {
+    const summary = this.dashboardSummary();
+
+    if (!summary) {
+      return;
+    }
+
+    this.summaryCards.set(this.buildSummaryCards(summary, this.monthsRaw()));
   }
 
   private currentMonthKey(): string {

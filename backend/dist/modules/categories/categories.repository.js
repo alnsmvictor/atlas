@@ -34,6 +34,14 @@ class CategoriesRepository {
             },
         });
     }
+    async update(id, data, tx = prisma_1.prisma) {
+        return tx.category.update({
+            where: {
+                id,
+            },
+            data,
+        });
+    }
 }
 exports.CategoriesRepository = CategoriesRepository;
 exports.categoriesRepository = new CategoriesRepository();

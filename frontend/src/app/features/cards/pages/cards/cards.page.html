@@ -136,6 +136,10 @@
               <strong>{{ formatCurrency(invoice.totalAmount) }}</strong>
             </article>
             <article>
+              <span>Abertura</span>
+              <strong>{{ formatInvoiceOpeningDate(invoice) }}</strong>
+            </article>
+            <article>
               <span>Vencimento</span>
               <strong>{{ formatDate(invoice.dueDate) }}</strong>
             </article>
@@ -351,6 +355,15 @@
               [class.card-color-option--active]="cardForm.controls.color.value === color"
               (click)="selectColor(color)"
             ></button>
+            <label
+              class="card-color-custom"
+              [class.card-color-option--active]="isCustomCardColor()"
+              [style.--custom-color]="cardForm.controls.color.value"
+              aria-label="Selecionar cor personalizada"
+            >
+              <input type="color" formControlName="color" />
+              <span class="material-symbols-outlined" aria-hidden="true">palette</span>
+            </label>
           </div>
         </section>
 

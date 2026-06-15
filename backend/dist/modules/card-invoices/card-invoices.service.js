@@ -24,8 +24,8 @@ class CardInvoicesService {
         if (invoice) {
             return invoice;
         }
-        const closingDate = new Date(referenceYear, referenceMonth - 1, card.closingDay);
-        const dueDate = new Date(referenceYear, referenceMonth - 1, card.dueDay);
+        const closingDate = this.buildInvoiceClosingDate(referenceYear, referenceMonth, card.closingDay);
+        const dueDate = this.buildInvoiceDueDate(closingDate, card.dueDay);
         return card_invoices_repository_1.cardInvoicesRepository.create({
             workspaceId,
             cardId,
@@ -49,7 +49,15 @@ class CardInvoicesService {
         if (!card) {
             throw new AppError_1.AppError("Cartão não encontrado", 404);
         }
-        return card_invoices_repository_1.cardInvoicesRepository.findAllByCard(cardId, workspaceId);
+        const invoices = await card_invoices_repository_1.cardInvoicesRepository.findAllByCard(cardId, workspaceId);
+        for (const invoice of invoices) {
+            const installmentsTotal = (invoice.installments ?? []).reduce((total, installment) => total + Number(installment.amount), 0);
+            if (installmentsTotal > 0 && Number(invoice.totalAmount) !== installmentsTotal) {
+                await card_invoices_repository_1.cardInvoicesRepository.setTotal(invoice.id, installmentsTotal, tx);
+                invoice.totalAmount = installmentsTotal;
+            }
+        }
+        return invoices;
     }
     async pay(invoiceId, workspaceId, accountId) {
         const invoice = await card_invoices_repository_1.cardInvoicesRepository.findById(invoiceId, workspaceId);
@@ -71,6 +79,30 @@ class CardInvoicesService {
             }
             return card_invoices_repository_1.cardInvoicesRepository.markAsPaid(invoice.id, tx);
         }, PRISMA_TRANSACTION_OPTIONS);
+    }
+    getInvoiceReferenceForTransactionDate(date, closingDay) {
+        const referenceDate = new Date(date);
+        if (referenceDate.getDate() > closingDay) {
+            referenceDate.setMonth(referenceDate.getMonth() + 1);
+        }
+        return {
+            referenceMonth: referenceDate.getMonth() + 1,
+            referenceYear: referenceDate.getFullYear(),
+        };
+    }
+    buildInvoiceClosingDate(referenceYear, referenceMonth, closingDay) {
+        return new Date(referenceYear, referenceMonth - 1, this.getValidDay(referenceYear, referenceMonth, closingDay));
+    }
+    buildInvoiceDueDate(closingDate, dueDay) {
+        const dueDate = new Date(closingDate);
+        const dueMonth = dueDay <= closingDate.getDate() ? closingDate.getMonth() + 1 : closingDate.getMonth();
+        const dueYear = dueDate.getFullYear();
+        const normalizedDate = new Date(dueYear, dueMonth, 1);
+        return new Date(normalizedDate.getFullYear(), normalizedDate.getMonth(), this.getValidDay(normalizedDate.getFullYear(), normalizedDate.getMonth() + 1, dueDay));
+    }
+    getValidDay(year, month, day) {
+        const lastDay = new Date(year, month, 0).getDate();
+        return Math.min(day, lastDay);
     }
 }
 exports.CardInvoicesService = CardInvoicesService;

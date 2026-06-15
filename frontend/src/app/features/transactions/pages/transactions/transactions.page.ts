@@ -15,6 +15,7 @@ import {
   Category,
   CategoryType,
   CreateCategoryRequest,
+  UpdateCategoryRequest,
 } from "../../../../core/models/category.model";
 import {
   CreateTransactionRequest,
@@ -94,6 +95,8 @@ export class TransactionsPage implements OnInit {
   readonly createErrorMessage = signal("");
   readonly transactionErrorMessage = signal("");
   readonly categoryCreateErrorMessage = signal("");
+  readonly categoryMode = signal<"create" | "edit">("create");
+  readonly selectedCategory = signal<Category | null>(null);
   readonly visibleTransactionsLimit = signal(12);
 
   readonly transactionTypes: { value: TransactionType; label: string; icon: string }[] = [
@@ -278,6 +281,9 @@ export class TransactionsPage implements OnInit {
   }
 
   openCategoryModal(): void {
+    this.categoryMode.set("create");
+    this.selectedCategory.set(null);
+    this.resetCategoryForm();
     this.categoryCreateErrorMessage.set("");
     this.isCategoryModalClosing.set(false);
     this.isCategoryModalOpen.set(true);
@@ -314,6 +320,8 @@ export class TransactionsPage implements OnInit {
       this.isCategoryModalOpen.set(false);
       this.isCategoryModalClosing.set(false);
       this.categoryCreateErrorMessage.set("");
+      this.categoryMode.set("create");
+      this.selectedCategory.set(null);
       this.resetCategoryForm();
     }, 220);
   }
@@ -387,7 +395,7 @@ export class TransactionsPage implements OnInit {
     }
 
     const formValue = this.categoryForm.getRawValue();
-    const payload: CreateCategoryRequest = {
+    const payload: CreateCategoryRequest | UpdateCategoryRequest = {
       name: formValue.name.trim(),
       type: this.normalizeCategoryType(formValue.type),
     };
@@ -404,7 +412,11 @@ export class TransactionsPage implements OnInit {
 
     this.isCreatingCategory.set(true);
 
-    this.categoriesService.create(payload).pipe(
+    const request = this.categoryMode() === "edit" && this.selectedCategory()
+      ? this.categoriesService.update(this.selectedCategory()!.id, payload)
+      : this.categoriesService.create(payload);
+
+    request.pipe(
       finalize(() => {
         this.isCreatingCategory.set(false);
       })
@@ -412,6 +424,8 @@ export class TransactionsPage implements OnInit {
       next: () => {
         this.isCategoryModalOpen.set(false);
         this.isCategoryModalClosing.set(false);
+        this.categoryMode.set("create");
+        this.selectedCategory.set(null);
         this.resetCategoryForm();
         this.loadCategories();
       },
@@ -487,6 +501,30 @@ export class TransactionsPage implements OnInit {
   selectCategoryColor(color: string): void {
     this.categoryForm.controls.color.setValue(color);
     this.categoryCreateErrorMessage.set("");
+  }
+
+  editCategory(category: Category): void {
+    this.categoryMode.set("edit");
+    this.selectedCategory.set(category);
+    this.categoryCreateErrorMessage.set("");
+    this.categoryForm.reset({
+      name: category.name,
+      type: this.normalizeCategoryType(category.type),
+      color: category.color || "#22C55E",
+      icon: this.getCategoryIcon(category),
+    });
+  }
+
+  categorySubmitLabel(): string {
+    if (this.isCreatingCategory()) {
+      return this.categoryMode() === "edit" ? "Salvando..." : "Criando...";
+    }
+
+    return this.categoryMode() === "edit" ? "Salvar categoria" : "Criar categoria";
+  }
+
+  isCustomCategoryColor(): boolean {
+    return !this.categoryColorOptions.some((option) => option.value === this.categoryForm.controls.color.value);
   }
 
   shouldShowSourceAccount(): boolean {

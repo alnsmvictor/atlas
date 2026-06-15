@@ -81,7 +81,7 @@ export class CardsPage implements OnInit {
 
   readonly currentInvoice = computed(() => {
     const card = this.selectedCard();
-    return card?.currentInvoice ?? this.selectedInvoices().find((invoice) => invoice.status === "OPEN") ?? null;
+    return this.selectedInvoices().find((invoice) => invoice.status === "OPEN") ?? card?.currentInvoice ?? null;
   });
 
   readonly selectedCardTransactions = computed(() => {
@@ -147,7 +147,7 @@ export class CardsPage implements OnInit {
     this.invoicesLimit.set(6);
     this.installmentsLimit.set(5);
 
-    if (card && (!card.currentInvoice || !card.invoices)) {
+    if (card) {
       this.loadInvoices(card.id);
     }
   }
@@ -329,6 +329,10 @@ export class CardsPage implements OnInit {
     this.cardForm.controls.color.setValue(color);
   }
 
+  isCustomCardColor(): boolean {
+    return !this.colors.includes(this.cardForm.controls.color.value);
+  }
+
   selectIcon(icon: string): void {
     this.cardForm.controls.icon.setValue(icon);
   }
@@ -439,6 +443,18 @@ export class CardsPage implements OnInit {
 
   formatInvoicePeriod(invoice: CardInvoice): string {
     return `${String(invoice.referenceMonth).padStart(2, "0")}/${invoice.referenceYear}`;
+  }
+
+  formatInvoiceOpeningDate(invoice: CardInvoice): string {
+    const closingDate = new Date(invoice.closingDate);
+
+    if (Number.isNaN(closingDate.getTime())) {
+      return "--";
+    }
+
+    return this.formatDate(
+      new Date(closingDate.getFullYear(), closingDate.getMonth() - 1, closingDate.getDate() + 1).toISOString()
+    );
   }
 
   visibleCardTransactions(): Transaction[] {

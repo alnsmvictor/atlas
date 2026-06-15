@@ -420,11 +420,14 @@ export class TransactionsService {
       const referenceDate = new Date(
         data.transactionDate.getFullYear(),
         data.transactionDate.getMonth() + index,
-        1
+        data.transactionDate.getDate()
       );
 
-      const referenceMonth = referenceDate.getMonth() + 1;
-      const referenceYear = referenceDate.getFullYear();
+      const { referenceMonth, referenceYear } =
+        cardInvoicesService.getInvoiceReferenceForTransactionDate(
+          referenceDate,
+          card.closingDay
+        );
 
       const installmentAmount =
         (baseInstallmentCents + (index < remainingCents ? 1 : 0)) / 100;
@@ -489,14 +492,17 @@ export class TransactionsService {
         cardId: data.cardId,
         referenceMonth: data.referenceMonth,
         referenceYear: data.referenceYear,
-        closingDate: new Date(
+        closingDate: cardInvoicesService.buildInvoiceClosingDate(
           data.referenceYear,
-          data.referenceMonth - 1,
+          data.referenceMonth,
           data.closingDay
         ),
-        dueDate: new Date(
-          data.referenceYear,
-          data.referenceMonth - 1,
+        dueDate: cardInvoicesService.buildInvoiceDueDate(
+          cardInvoicesService.buildInvoiceClosingDate(
+            data.referenceYear,
+            data.referenceMonth,
+            data.closingDay
+          ),
           data.dueDay
         ),
         totalAmount: 0,
@@ -603,13 +609,25 @@ export class TransactionsService {
     date: Date,
     tx: PrismaTransaction
   ) {
-    return cardInvoicesService.getOrCreateInvoiceForReference(
+    return cardsRepository.findById(cardId, workspaceId, tx).then((card) => {
+      if (!card) {
+        throw new AppError("Cartao nao encontrado", 404);
+      }
+
+      const { referenceMonth, referenceYear } =
+        cardInvoicesService.getInvoiceReferenceForTransactionDate(
+          date,
+          card.closingDay
+        );
+
+      return cardInvoicesService.getOrCreateInvoiceForReference(
       cardId,
       workspaceId,
-      date.getMonth() + 1,
-      date.getFullYear(),
+      referenceMonth,
+      referenceYear,
       tx
-    );
+      );
+    });
   }
 
   private withInstallmentsCount<T extends TransactionWithInstallments>(transaction: T) {

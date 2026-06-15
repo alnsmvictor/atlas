@@ -33,6 +33,14 @@
       </div>
       <p>{{ card.label }}</p>
       <strong>{{ card.value }}</strong>
+      <div class="summary-card__switch" *ngIf="card.tone === 'error'">
+        <button type="button" [class.summary-card__switch-button--active]="isExpenseSummaryView('actual')" (click)="setExpenseSummaryView('actual')">
+          Realizado
+        </button>
+        <button type="button" [class.summary-card__switch-button--active]="isExpenseSummaryView('projected')" (click)="setExpenseSummaryView('projected')">
+          Previsto
+        </button>
+      </div>
     </article>
   </section>
 

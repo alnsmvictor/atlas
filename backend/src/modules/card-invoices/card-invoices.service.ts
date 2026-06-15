@@ -52,15 +52,14 @@ export class CardInvoicesService {
       return invoice;
     }
 
-    const closingDate = new Date(
+    const closingDate = this.buildInvoiceClosingDate(
       referenceYear,
-      referenceMonth - 1,
+      referenceMonth,
       card.closingDay
     );
 
-    const dueDate = new Date(
-      referenceYear,
-      referenceMonth - 1,
+    const dueDate = this.buildInvoiceDueDate(
+      closingDate,
       card.dueDay
     );
 
@@ -104,7 +103,21 @@ export class CardInvoicesService {
       throw new AppError("Cartão não encontrado", 404);
     }
 
-    return cardInvoicesRepository.findAllByCard(cardId, workspaceId);
+    const invoices = await cardInvoicesRepository.findAllByCard(cardId, workspaceId);
+
+    for (const invoice of invoices) {
+      const installmentsTotal = (invoice.installments ?? []).reduce(
+        (total, installment) => total + Number(installment.amount),
+        0
+      );
+
+      if (installmentsTotal > 0 && Number(invoice.totalAmount) !== installmentsTotal) {
+        await cardInvoicesRepository.setTotal(invoice.id, installmentsTotal, tx);
+        invoice.totalAmount = installmentsTotal as never;
+      }
+    }
+
+    return invoices;
   }
 
   async pay(invoiceId: string, workspaceId: string, accountId: string) {
@@ -133,6 +146,41 @@ export class CardInvoicesService {
 
       return cardInvoicesRepository.markAsPaid(invoice.id, tx);
     }, PRISMA_TRANSACTION_OPTIONS);
+  }
+
+  getInvoiceReferenceForTransactionDate(date: Date, closingDay: number) {
+    const referenceDate = new Date(date);
+
+    if (referenceDate.getDate() > closingDay) {
+      referenceDate.setMonth(referenceDate.getMonth() + 1);
+    }
+
+    return {
+      referenceMonth: referenceDate.getMonth() + 1,
+      referenceYear: referenceDate.getFullYear(),
+    };
+  }
+
+  buildInvoiceClosingDate(referenceYear: number, referenceMonth: number, closingDay: number) {
+    return new Date(referenceYear, referenceMonth - 1, this.getValidDay(referenceYear, referenceMonth, closingDay));
+  }
+
+  buildInvoiceDueDate(closingDate: Date, dueDay: number) {
+    const dueDate = new Date(closingDate);
+    const dueMonth = dueDay <= closingDate.getDate() ? closingDate.getMonth() + 1 : closingDate.getMonth();
+    const dueYear = dueDate.getFullYear();
+    const normalizedDate = new Date(dueYear, dueMonth, 1);
+
+    return new Date(
+      normalizedDate.getFullYear(),
+      normalizedDate.getMonth(),
+      this.getValidDay(normalizedDate.getFullYear(), normalizedDate.getMonth() + 1, dueDay)
+    );
+  }
+
+  private getValidDay(year: number, month: number, day: number) {
+    const lastDay = new Date(year, month, 0).getDate();
+    return Math.min(day, lastDay);
   }
 }
 

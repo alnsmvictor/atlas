@@ -38,6 +38,8 @@ class DashboardService {
         const recentTransactions = await dashboard_repository_1.dashboardRepository.getRecentTransactions(workspaceId);
         const balancesByAccount = await dashboard_repository_1.dashboardRepository.getBalancesByAccount(workspaceId);
         const monthlyCashFlowRaw = await dashboard_repository_1.dashboardRepository.getMonthlyCashFlow(workspaceId);
+        const now = new Date();
+        const projectedCardExpenses = await dashboard_repository_1.dashboardRepository.getProjectedCardExpensesByDueDate(workspaceId, new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 1));
         const monthlyMap = new Map();
         monthlyCashFlowRaw.forEach((transaction) => {
             const date = new Date(transaction.transactionDate);
@@ -61,6 +63,7 @@ class DashboardService {
             monthlyCashFlow: Array.from(monthlyMap.values()),
             recentTransactions,
             balancesByAccount,
+            projectedCardExpense: projectedCardExpenses._sum.totalAmount ?? 0,
         };
     }
 }

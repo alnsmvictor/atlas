@@ -46,6 +46,24 @@ export class CategoriesRepository {
             },
         });
     }
+
+    async update(
+        id: string,
+        data: {
+            name: string;
+            type: "INCOME" | "EXPENSE" | "TRANSFER";
+            color?: string;
+            icon?: string;
+        },
+        tx: PrismaTransaction = prisma
+    ) {
+        return tx.category.update({
+            where: {
+                id,
+            },
+            data,
+        });
+    }
 }
 
 export const categoriesRepository = new CategoriesRepository();

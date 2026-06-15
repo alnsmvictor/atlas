@@ -3,6 +3,22 @@ import { prisma } from "../../shared/database/prisma";
 type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 export class CardsRepository {
+  private readonly cardInclude = {
+    account: true,
+    invoices: {
+      where: { status: "OPEN" as const },
+      take: 1,
+      orderBy: { createdAt: "desc" as const },
+    },
+  };
+
+  private withCurrentInvoice<T extends { invoices?: unknown[] }>(card: T) {
+    return {
+      ...card,
+      currentInvoice: card.invoices?.[0] ?? null,
+    };
+  }
+
   async create(
     data: {
       workspaceId: string;
@@ -22,7 +38,7 @@ export class CardsRepository {
   }
 
   async findAllByWorkspace(workspaceId: string) {
-    return prisma.card.findMany({
+    const cards = await prisma.card.findMany({
       where: {
         workspaceId,
         status: {
@@ -30,15 +46,10 @@ export class CardsRepository {
         },
       },
       orderBy: { createdAt: "desc" },
-      include: {
-        account: true,
-        invoices: {
-          where: { status: "OPEN" },
-          take: 1,
-          orderBy: { createdAt: "desc" },
-        },
-      },
+      include: this.cardInclude,
     });
+
+    return cards.map((card) => this.withCurrentInvoice(card));
   }
 
 async findById(
@@ -46,17 +57,12 @@ async findById(
   workspaceId: string,
   tx: PrismaTransaction = prisma
 ) {
-  return tx.card.findFirst({
+  const card = await tx.card.findFirst({
     where: { id, workspaceId },
-    include: {
-      account: true,
-      invoices: {
-        where: { status: "OPEN" },
-        take: 1,
-        orderBy: { createdAt: "desc" },
-      },
-    },
+    include: this.cardInclude,
   });
+
+  return card ? this.withCurrentInvoice(card) : null;
 }
 
   async update(
@@ -75,18 +81,13 @@ async findById(
     },
     tx: PrismaTransaction = prisma
   ) {
-    return tx.card.update({
+    const card = await tx.card.update({
       where: { id },
       data,
-      include: {
-        account: true,
-        invoices: {
-          where: { status: "OPEN" },
-          take: 1,
-          orderBy: { createdAt: "desc" },
-        },
-      },
+      include: this.cardInclude,
     });
+
+    return this.withCurrentInvoice(card);
   }
 
   async delete(id: string, tx: PrismaTransaction = prisma) {

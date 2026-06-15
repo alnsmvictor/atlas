@@ -8,5 +8,6 @@ const categoriesRoutes = Router();
 
 categoriesRoutes.post("/", authMiddleware, workspaceMiddleware, categoriesController.create);
 categoriesRoutes.get("/", authMiddleware, workspaceMiddleware, categoriesController.findAll);
+categoriesRoutes.put("/:id", authMiddleware, workspaceMiddleware, categoriesController.update);
 
 export { categoriesRoutes };

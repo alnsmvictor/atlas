@@ -202,9 +202,8 @@ class TransactionsService {
         const remainingCents = totalCents % data.installmentsCount;
         const installments = [];
         for (let index = 0; index < data.installmentsCount; index++) {
-            const referenceDate = new Date(data.transactionDate.getFullYear(), data.transactionDate.getMonth() + index, 1);
-            const referenceMonth = referenceDate.getMonth() + 1;
-            const referenceYear = referenceDate.getFullYear();
+            const referenceDate = new Date(data.transactionDate.getFullYear(), data.transactionDate.getMonth() + index, data.transactionDate.getDate());
+            const { referenceMonth, referenceYear } = card_invoices_service_1.cardInvoicesService.getInvoiceReferenceForTransactionDate(referenceDate, card.closingDay);
             const installmentAmount = (baseInstallmentCents + (index < remainingCents ? 1 : 0)) / 100;
             const invoice = await this.getOrCreateInvoiceForReferenceWithCard({
                 workspaceId: data.workspaceId,
@@ -236,8 +235,8 @@ class TransactionsService {
             cardId: data.cardId,
             referenceMonth: data.referenceMonth,
             referenceYear: data.referenceYear,
-            closingDate: new Date(data.referenceYear, data.referenceMonth - 1, data.closingDay),
-            dueDate: new Date(data.referenceYear, data.referenceMonth - 1, data.dueDay),
+            closingDate: card_invoices_service_1.cardInvoicesService.buildInvoiceClosingDate(data.referenceYear, data.referenceMonth, data.closingDay),
+            dueDate: card_invoices_service_1.cardInvoicesService.buildInvoiceDueDate(card_invoices_service_1.cardInvoicesService.buildInvoiceClosingDate(data.referenceYear, data.referenceMonth, data.closingDay), data.dueDay),
             totalAmount: 0,
         }, tx);
     }
@@ -295,7 +294,13 @@ class TransactionsService {
         }
     }
     getOrCreateInvoiceForDate(cardId, workspaceId, date, tx) {
-        return card_invoices_service_1.cardInvoicesService.getOrCreateInvoiceForReference(cardId, workspaceId, date.getMonth() + 1, date.getFullYear(), tx);
+        return cards_repository_1.cardsRepository.findById(cardId, workspaceId, tx).then((card) => {
+            if (!card) {
+                throw new AppError_1.AppError("Cartao nao encontrado", 404);
+            }
+            const { referenceMonth, referenceYear } = card_invoices_service_1.cardInvoicesService.getInvoiceReferenceForTransactionDate(date, card.closingDay);
+            return card_invoices_service_1.cardInvoicesService.getOrCreateInvoiceForReference(cardId, workspaceId, referenceMonth, referenceYear, tx);
+        });
     }
     withInstallmentsCount(transaction) {
         const installmentsCount = transaction.installments?.[0]?.totalInstallments ?? 1;
