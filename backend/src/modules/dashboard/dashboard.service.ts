@@ -69,15 +69,11 @@ export class DashboardService {
     });
 
     const now = new Date();
-    const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const currentMonthExpense = monthlyMap.get(currentMonthKey)?.expense ?? 0;
-    const previousCardInstallments = await dashboardRepository.getPreviousCardInstallmentsDueInPeriod(
-      workspaceId,
-      currentMonthStart,
-      nextMonthStart
-    );
+    const currentMonthExpense = Math.max(0, monthlyMap.get(currentMonthKey)?.expense ?? 0);
+    const openInvoiceInstallments = await dashboardRepository.getOpenCardInvoiceInstallmentsTotal(workspaceId);
+    const openInvoiceTotal = Math.max(0, Number(openInvoiceInstallments._sum.amount ?? 0));
+    const projectedCardExpense = currentMonthExpense + openInvoiceTotal;
 
     return {
       summary,
@@ -85,7 +81,7 @@ export class DashboardService {
       monthlyCashFlow: Array.from(monthlyMap.values()),
       recentTransactions,
       balancesByAccount,
-      projectedCardExpense: currentMonthExpense + Number(previousCardInstallments._sum.amount ?? 0),
+      projectedCardExpense,
     };
   }
 }

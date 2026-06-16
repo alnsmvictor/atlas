@@ -106,10 +106,7 @@ export class CardInvoicesService {
     const invoices = await cardInvoicesRepository.findAllByCard(cardId, workspaceId);
 
     for (const invoice of invoices) {
-      const installmentsTotal = (invoice.installments ?? []).reduce(
-        (total, installment) => total + Number(installment.amount),
-        0
-      );
+      const installmentsTotal = this.calculateInvoiceInstallmentsTotal(invoice.installments ?? []);
 
       if (Number(invoice.totalAmount) !== installmentsTotal) {
         await cardInvoicesRepository.setTotal(invoice.id, installmentsTotal, tx);
@@ -136,7 +133,7 @@ export class CardInvoicesService {
       throw new AppError("Conta de pagamento não encontrada", 404);
     }
 
-    const amount = Number(invoice.totalAmount);
+    const amount = this.calculateInvoiceInstallmentsTotal(invoice.installments ?? []);
 
     return prisma.$transaction(async (tx) => {
       if (amount > 0) {
@@ -197,6 +194,13 @@ export class CardInvoicesService {
   private getValidDay(year: number, month: number, day: number) {
     const lastDay = new Date(year, month, 0).getDate();
     return Math.min(day, lastDay);
+  }
+
+  private calculateInvoiceInstallmentsTotal(installments: { amount: unknown }[]) {
+    return Math.max(
+      0,
+      installments.reduce((total, installment) => total + Number(installment.amount ?? 0), 0)
+    );
   }
 }
 

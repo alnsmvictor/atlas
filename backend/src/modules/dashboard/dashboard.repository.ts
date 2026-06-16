@@ -136,23 +136,20 @@ export class DashboardRepository {
     });
   }
 
-  async getPreviousCardInstallmentsDueInPeriod(workspaceId: string, startDate: Date, endDate: Date) {
+  async getOpenCardInvoiceInstallmentsTotal(workspaceId: string) {
     return prisma.installment.aggregate({
       where: {
         workspaceId,
         invoice: {
-          status: {
-            in: ["OPEN", "CLOSED"],
-          },
-          dueDate: {
-            gte: startDate,
-            lt: endDate,
+          status: "OPEN",
+          card: {
+            status: {
+              not: "INACTIVE",
+            },
           },
         },
         transaction: {
-          transactionDate: {
-            lt: startDate,
-          },
+          type: "EXPENSE",
           status: {
             not: "CANCELED",
           },

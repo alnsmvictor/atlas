@@ -382,7 +382,7 @@ export class DashboardPage implements OnInit {
     ).subscribe({
       next: ({ overview, cards, goals }) => {
         this.dashboardSummary.set(overview.summary);
-        this.projectedCardExpense.set(this.toNumber(overview.projectedCardExpense));
+        this.projectedCardExpense.set(Math.max(0, this.toNumber(overview.projectedCardExpense)));
         this.summaryCards.set(this.buildSummaryCards(overview.summary, overview.monthlyCashFlow));
         this.categories.set(this.buildCategories(overview.expensesByCategory));
         this.monthsRaw.set(overview.monthlyCashFlow);
@@ -406,9 +406,12 @@ export class DashboardPage implements OnInit {
     const currentMonth = monthlyCashFlow.find((item) => item.month === this.currentMonthKey());
     const monthIncome = currentMonth?.income ?? 0;
     const monthExpense = currentMonth?.expense ?? 0;
-    const selectedExpense = this.expenseSummaryView() === "projected"
-      ? this.projectedCardExpense()
-      : monthExpense;
+    const selectedExpense = Math.max(
+      0,
+      this.expenseSummaryView() === "projected"
+        ? this.projectedCardExpense()
+        : monthExpense
+    );
     const expenseLabel = this.expenseSummaryView() === "projected"
       ? "Gastos previstos"
       : "Gastos do mes";
