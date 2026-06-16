@@ -415,13 +415,9 @@
 
 .bento-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.12fr) repeat(2, minmax(0, 1fr));
   gap: 24px;
   align-items: stretch;
-}
-
-.bento-grid > .panel:first-child {
-  grid-column: span 2;
 }
 
 .dashboard-columns {
@@ -449,15 +445,15 @@
 
 .category-chart {
   display: grid;
-  grid-template-columns: minmax(168px, 220px) minmax(260px, 1fr);
+  grid-template-columns: minmax(132px, 168px) minmax(0, 1fr);
   align-items: center;
-  gap: clamp(24px, 4vw, 56px);
+  gap: clamp(18px, 2vw, 28px);
   min-height: 224px;
 }
 
 .donut {
   position: relative;
-  width: min(100%, 220px);
+  width: min(100%, 168px);
   aspect-ratio: 1;
   justify-self: center;
 }
@@ -505,9 +501,9 @@
 
 .category-list__item {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   color: var(--atlas-on-surface);
   font-size: 14px;
   line-height: 20px;
@@ -521,15 +517,19 @@
 }
 
 .category-list__percentage {
+  grid-column: 2;
   min-width: 48px;
   color: var(--atlas-on-surface-variant);
   font-size: 12px;
   font-weight: 800;
-  text-align: right;
+  text-align: left;
   font-variant-numeric: tabular-nums;
 }
 
 .category-list__item strong {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
   min-width: 92px;
   text-align: right;
   font-size: 14px;
@@ -1060,10 +1060,6 @@
 
   .bento-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .bento-grid > .panel:first-child {
-    grid-column: 1 / -1;
   }
 
   .dashboard-columns {
