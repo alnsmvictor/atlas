@@ -420,6 +420,10 @@
   align-items: stretch;
 }
 
+.bento-grid > .panel:first-child {
+  grid-column: span 2;
+}
+
 .dashboard-columns {
   display: grid;
   grid-template-columns: 1.1fr 1fr 1fr;
@@ -444,17 +448,18 @@
 }
 
 .category-chart {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(168px, 220px) minmax(260px, 1fr);
   align-items: center;
-  gap: 40px;
+  gap: clamp(24px, 4vw, 56px);
   min-height: 224px;
 }
 
 .donut {
   position: relative;
-  width: 192px;
-  height: 192px;
-  flex: 0 0 192px;
+  width: min(100%, 220px);
+  aspect-ratio: 1;
+  justify-self: center;
 }
 
 .donut svg {
@@ -468,7 +473,7 @@
 }
 
 .donut__segment {
-  stroke-linecap: round;
+  stroke-linecap: butt;
   transition: stroke-dasharray 180ms ease;
 }
 
@@ -494,25 +499,43 @@
 
 .category-list {
   display: grid;
-  flex: 1;
-  gap: 16px;
+  gap: 14px;
   min-width: 0;
 }
 
 .category-list__item {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   color: var(--atlas-on-surface);
   font-size: 14px;
   line-height: 20px;
 }
 
-.category-list__item strong {
-  font-size: 14px;
+.category-list__item > span:nth-child(2) {
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category-list__percentage {
+  min-width: 48px;
+  color: var(--atlas-on-surface-variant);
+  font-size: 12px;
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.category-list__item strong {
+  min-width: 92px;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 800;
   line-height: 16px;
+  font-variant-numeric: tabular-nums;
 }
 
 .category-dot {
@@ -1039,6 +1062,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .bento-grid > .panel:first-child {
+    grid-column: 1 / -1;
+  }
+
   .dashboard-columns {
     grid-template-columns: 1fr 1fr;
   }
@@ -1165,7 +1192,7 @@
 
   .category-chart {
     align-items: stretch;
-    flex-direction: column;
+    grid-template-columns: 1fr;
     gap: 24px;
   }
 
@@ -1179,6 +1206,7 @@
 
   .donut {
     align-self: center;
+    width: min(100%, 188px);
   }
 
   .bar-chart {
@@ -1243,5 +1271,21 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 6px;
+  }
+
+  .category-list__item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .category-list__percentage {
+    grid-column: 2;
+    min-width: 0;
+    text-align: left;
+  }
+
+  .category-list__item strong {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
   }
 }

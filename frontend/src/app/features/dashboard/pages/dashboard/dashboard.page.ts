@@ -33,6 +33,7 @@ interface CategoryItem {
   color: string;
   icon: string;
   percentage: number;
+  percentageLabel: string;
   offset: number;
   tone: "primary" | "tertiary" | "secondary" | "surface";
 }
@@ -434,7 +435,13 @@ export class DashboardPage implements OnInit {
     const total = expensesByCategory.reduce((sum, item) => sum + this.toNumber(item.amount), 0);
     let offset = 0;
 
-    return expensesByCategory.map((item, index) => {
+    return expensesByCategory
+      .map((item) => ({
+        ...item,
+        rawValue: this.toNumber(item.amount),
+      }))
+      .sort((a, b) => b.rawValue - a.rawValue)
+      .map((item, index) => {
       const rawValue = this.toNumber(item.amount);
       const percentage = total > 0 ? (rawValue / total) * 100 : 0;
       const categoryOffset = offset;
@@ -447,6 +454,10 @@ export class DashboardPage implements OnInit {
         color: item.color ?? "#22C55E",
         icon: item.icon ?? "category",
         percentage,
+        percentageLabel: `${percentage.toLocaleString("pt-BR", {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        })}%`,
         offset: categoryOffset,
         tone: index === 0 ? "primary" : index === 1 ? "tertiary" : index === 2 ? "secondary" : "surface",
       };

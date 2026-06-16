@@ -89,6 +89,7 @@
           <div class="category-list__item" *ngFor="let category of visibleCategories()">
             <span class="category-dot" [style.background]="category.color"></span>
             <span>{{ category.label }}</span>
+            <span class="category-list__percentage">{{ category.percentageLabel }}</span>
             <strong>{{ category.value }}</strong>
           </div>
         </div>
