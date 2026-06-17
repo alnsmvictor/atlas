@@ -20,8 +20,18 @@ export class DashboardService {
 
   async overview(workspaceId: string, periodMonth?: string) {
     const summary = await this.summary(workspaceId);
+    const requestedPeriod = this.parsePeriodMonth(periodMonth) ?? this.getCurrentPeriod();
+    const openInvoices = await dashboardRepository.getOpenCardInvoices(
+      workspaceId,
+      requestedPeriod.startDate,
+      requestedPeriod.endDate
+    );
 
-    const expensesByCategoryRaw = await dashboardRepository.getExpensesByCategory(workspaceId);
+    const expensesByCategoryRaw = await dashboardRepository.getExpensesByCategory(
+      workspaceId,
+      requestedPeriod.startDate,
+      requestedPeriod.endDate
+    );
 
     const categoryIds = expensesByCategoryRaw
       .map((item) => item.categoryId)
@@ -42,9 +52,17 @@ export class DashboardService {
       };
     });
 
-    const recentTransactions = await dashboardRepository.getRecentTransactions(workspaceId);
+    const recentTransactions = await dashboardRepository.getRecentTransactions(
+      workspaceId,
+      requestedPeriod.startDate,
+      requestedPeriod.endDate
+    );
     const balancesByAccount = await dashboardRepository.getBalancesByAccount(workspaceId);
-    const monthlyCashFlowRaw = await dashboardRepository.getMonthlyCashFlow(workspaceId);
+    const monthlyCashFlowRaw = await dashboardRepository.getMonthlyCashFlow(
+      workspaceId,
+      requestedPeriod.startDate,
+      requestedPeriod.endDate
+    );
     const monthlyMap = new Map<string, { month: string; income: number; expense: number; accountExpense: number }>();
 
     monthlyCashFlowRaw.forEach((transaction) => {
@@ -73,17 +91,18 @@ export class DashboardService {
       monthlyMap.set(month, current);
     });
 
-    const requestedPeriod = this.parsePeriodMonth(periodMonth);
-    const openInvoices = requestedPeriod
-      ? await dashboardRepository.getOpenCardInvoices(workspaceId, requestedPeriod.startDate, requestedPeriod.endDate)
-      : await dashboardRepository.getOpenCardInvoices(workspaceId);
-    const dashboardMonthKey = requestedPeriod?.monthKey ?? this.getDashboardMonthKey(monthlyMap, openInvoices);
+    const dashboardMonthKey = requestedPeriod.monthKey;
     const currentMonthAccountExpense = Math.max(0, monthlyMap.get(dashboardMonthKey)?.accountExpense ?? 0);
     const openInvoiceTotal = Math.max(
       0,
-      openInvoices.reduce((total, invoice) => total + Number(invoice.totalAmount ?? 0), 0)
+      openInvoices.reduce((total, invoice) => total + this.getInvoiceDisplayTotal(invoice), 0)
     );
     const totalProjectedExpense = currentMonthAccountExpense + openInvoiceTotal;
+    const expenseSummary = {
+      realized: currentMonthAccountExpense,
+      predicted: openInvoiceTotal,
+      total: totalProjectedExpense,
+    };
 
     return {
       summary,
@@ -95,10 +114,21 @@ export class DashboardService {
       })),
       recentTransactions,
       balancesByAccount,
+      expenseSummary,
       currentMonthAccountExpense,
       openInvoiceExpense: openInvoiceTotal,
       projectedCardExpense: totalProjectedExpense,
       selectedMonth: dashboardMonthKey,
+    };
+  }
+
+  private getCurrentPeriod() {
+    const now = new Date();
+
+    return {
+      monthKey: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
+      startDate: new Date(now.getFullYear(), now.getMonth(), 1),
+      endDate: new Date(now.getFullYear(), now.getMonth() + 1, 1),
     };
   }
 
@@ -120,26 +150,15 @@ export class DashboardService {
     };
   }
 
-  private getDashboardMonthKey(
-    monthlyMap: Map<string, { month: string; income: number; expense: number; accountExpense: number }>,
-    openInvoices: { dueDate: Date; referenceMonth: number; referenceYear: number }[]
-  ) {
-    const firstOpenInvoice = openInvoices[0];
+  private getInvoiceDisplayTotal(invoice: { totalAmount: unknown; installments?: { amount: unknown }[] }) {
+    const totalAmount = Number(invoice.totalAmount ?? 0);
+    const installmentsTotal = (invoice.installments ?? []).reduce(
+      (total, installment) => total + Number(installment.amount ?? 0),
+      0
+    );
 
-    if (firstOpenInvoice) {
-      const dueDate = new Date(firstOpenInvoice.dueDate);
-      return `${dueDate.getFullYear()}-${String(dueDate.getMonth() + 1).padStart(2, "0")}`;
-    }
-
-    const now = new Date();
-    const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-
-    if (monthlyMap.has(currentMonthKey)) {
-      return currentMonthKey;
-    }
-
-    const sortedMonths = Array.from(monthlyMap.keys()).sort();
-    return sortedMonths[sortedMonths.length - 1] ?? currentMonthKey;
+    // Faturas antigas podem estar com totalAmount desatualizado; a tela de Cards reconcilia por parcelas.
+    return Math.max(0, totalAmount, installmentsTotal);
   }
 }
 

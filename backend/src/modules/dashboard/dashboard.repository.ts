@@ -34,12 +34,16 @@ export class DashboardRepository {
     });
   }
 
-  async getExpensesByCategory(workspaceId: string) {
+  async getExpensesByCategory(workspaceId: string, startDate?: Date, endDate?: Date) {
     return prisma.transaction.groupBy({
       by: ["categoryId"],
       where: {
         workspaceId,
         type: "EXPENSE",
+        transactionDate: startDate && endDate ? {
+          gte: startDate,
+          lt: endDate,
+        } : undefined,
         status: {
           not: "CANCELED",
         },
@@ -66,10 +70,14 @@ export class DashboardRepository {
     });
   }
 
-  async getRecentTransactions(workspaceId: string) {
+  async getRecentTransactions(workspaceId: string, startDate?: Date, endDate?: Date) {
     return prisma.transaction.findMany({
       where: {
         workspaceId,
+        transactionDate: startDate && endDate ? {
+          gte: startDate,
+          lt: endDate,
+        } : undefined,
         status: {
           not: "CANCELED",
         },
@@ -114,10 +122,14 @@ export class DashboardRepository {
     });
   }
 
-  async getMonthlyCashFlow(workspaceId: string) {
+  async getMonthlyCashFlow(workspaceId: string, startDate?: Date, endDate?: Date) {
     return prisma.transaction.findMany({
       where: {
         workspaceId,
+        transactionDate: startDate && endDate ? {
+          gte: startDate,
+          lt: endDate,
+        } : undefined,
         status: {
           not: "CANCELED",
         },
@@ -157,6 +169,11 @@ export class DashboardRepository {
         dueDate: true,
         referenceMonth: true,
         referenceYear: true,
+        installments: {
+          select: {
+            amount: true,
+          },
+        },
       },
       orderBy: {
         dueDate: "asc",
@@ -164,24 +181,6 @@ export class DashboardRepository {
     });
   }
 
-  async getOpenCardInvoiceInstallmentsTotal(workspaceId: string) {
-    return prisma.installment.aggregate({
-      where: {
-        workspaceId,
-        invoice: {
-          status: "OPEN",
-          card: {
-            status: {
-              not: "INACTIVE",
-            },
-          },
-        },
-      },
-      _sum: {
-        amount: true,
-      },
-    });
-  }
 }
 
 export const dashboardRepository = new DashboardRepository();

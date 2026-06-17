@@ -56,12 +56,19 @@ export interface AccountBalance {
   icon: string | null;
 }
 
+export interface ExpenseSummaryViewModel {
+  realized: number;
+  predicted: number;
+  total: number;
+}
+
 export interface DashboardOverview {
   summary: DashboardSummary;
   expensesByCategory: ExpenseByCategory[];
   monthlyCashFlow: MonthlyCashFlow[];
   recentTransactions: RecentTransaction[];
   balancesByAccount: AccountBalance[];
+  expenseSummary?: ExpenseSummaryViewModel;
   currentMonthAccountExpense?: string | number;
   openInvoiceExpense?: string | number;
   projectedCardExpense?: string | number;

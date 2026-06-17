@@ -401,11 +401,13 @@ export class DashboardPage implements OnInit, OnDestroy {
       })
     ).subscribe({
       next: ({ overview, cards, goals }) => {
+        const expenseSummary = this.getExpenseSummary(overview);
+
         this.dashboardSummary.set(overview.summary);
         this.selectedMonth.set(overview.selectedMonth || month);
-        this.currentMonthAccountExpense.set(Math.max(0, this.toNumber(overview.currentMonthAccountExpense)));
-        this.openInvoiceExpense.set(Math.max(0, this.toNumber(overview.openInvoiceExpense)));
-        this.projectedCardExpense.set(Math.max(0, this.toNumber(overview.projectedCardExpense)));
+        this.currentMonthAccountExpense.set(expenseSummary.realized);
+        this.openInvoiceExpense.set(expenseSummary.predicted);
+        this.projectedCardExpense.set(expenseSummary.total);
         this.summaryCards.set(this.buildSummaryCards(overview.summary, overview.monthlyCashFlow));
         this.categories.set(this.buildCategories(overview.expensesByCategory));
         this.monthsRaw.set(overview.monthlyCashFlow);
@@ -515,6 +517,32 @@ export class DashboardPage implements OnInit, OnDestroy {
     };
 
     return Math.max(0, values[this.expenseSummaryView()]);
+  }
+
+  private getExpenseSummary(overview: {
+    expenseSummary?: {
+      realized: number;
+      predicted: number;
+      total: number;
+    };
+    currentMonthAccountExpense?: string | number;
+    openInvoiceExpense?: string | number;
+    projectedCardExpense?: string | number;
+  }) {
+    const realized = Math.max(
+      0,
+      this.toNumber(overview.expenseSummary?.realized ?? overview.currentMonthAccountExpense)
+    );
+    const predicted = Math.max(
+      0,
+      this.toNumber(overview.expenseSummary?.predicted ?? overview.openInvoiceExpense)
+    );
+
+    return {
+      realized,
+      predicted,
+      total: realized + predicted,
+    };
   }
 
   private getSelectedExpenseLabel(): string {
