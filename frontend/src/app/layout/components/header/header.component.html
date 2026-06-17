@@ -49,9 +49,26 @@
         <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
         <span aria-hidden="true"></span>
       </button>
-      <button type="button" aria-label="Calendario">
-        <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
-      </button>
+      <div class="period-filter" (click)="$event.stopPropagation()">
+        <button
+          class="period-filter__button"
+          type="button"
+          [attr.aria-expanded]="isPeriodMenuOpen"
+          aria-label="Filtrar dashboard por mes"
+          (click)="togglePeriodMenu($event)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
+          <span class="period-filter__label">{{ getSelectedMonthLabel() }}</span>
+        </button>
+
+        <div class="period-filter__menu" *ngIf="isPeriodMenuOpen">
+          <label>
+            <span>Periodo do dashboard</span>
+            <input type="month" [value]="selectedMonth" (change)="changeSelectedMonth($event)" />
+          </label>
+          <button type="button" (click)="selectCurrentMonth($event)">Mes atual</button>
+        </div>
+      </div>
     </div>
 
     <div class="header__profile">

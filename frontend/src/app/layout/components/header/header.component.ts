@@ -2,6 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, EventEmitter, HostListener, OnInit, Output } from "@angular/core";
 import { User } from "../../../core/models/user.model";
 import { Workspace } from "../../../core/models/workspace.model";
+import { DashboardPeriodService } from "../../../core/services/dashboard-period.service";
 import { UsersService } from "../../../core/services/users.service";
 import { WorkspaceService } from "../../../core/services/workspace.service";
 
@@ -19,20 +20,25 @@ export class HeaderComponent implements OnInit {
   selectedWorkspace: Workspace | null = null;
   currentUser: User | null = null;
   isWorkspaceMenuOpen = false;
+  isPeriodMenuOpen = false;
+  selectedMonth = "";
 
   constructor(
     private readonly workspaceService: WorkspaceService,
-    private readonly usersService: UsersService
+    private readonly usersService: UsersService,
+    private readonly dashboardPeriodService: DashboardPeriodService
   ) {}
 
   ngOnInit(): void {
     this.loadWorkspaces();
     this.loadCurrentUser();
+    this.selectedMonth = this.dashboardPeriodService.getSelectedMonth();
   }
 
   @HostListener("document:click")
-  closeWorkspaceMenu(): void {
+  closeMenus(): void {
     this.isWorkspaceMenuOpen = false;
+    this.isPeriodMenuOpen = false;
   }
 
   loadWorkspaces(): void {
@@ -51,6 +57,28 @@ export class HeaderComponent implements OnInit {
   toggleWorkspaceMenu(event: MouseEvent): void {
     event.stopPropagation();
     this.isWorkspaceMenuOpen = !this.isWorkspaceMenuOpen;
+    this.isPeriodMenuOpen = false;
+  }
+
+  togglePeriodMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    this.isPeriodMenuOpen = !this.isPeriodMenuOpen;
+    this.isWorkspaceMenuOpen = false;
+  }
+
+  changeSelectedMonth(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.selectedMonth = input.value;
+    this.dashboardPeriodService.setSelectedMonth(input.value);
+    this.isPeriodMenuOpen = false;
+  }
+
+  selectCurrentMonth(event: MouseEvent): void {
+    event.stopPropagation();
+    const today = new Date();
+    this.selectedMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+    this.dashboardPeriodService.setSelectedMonth(this.selectedMonth);
+    this.isPeriodMenuOpen = false;
   }
 
   selectWorkspace(workspace: Workspace, event: MouseEvent): void {
@@ -82,6 +110,10 @@ export class HeaderComponent implements OnInit {
 
   getUserInitial(): string {
     return this.getFirstName().charAt(0).toUpperCase();
+  }
+
+  getSelectedMonthLabel(): string {
+    return this.dashboardPeriodService.getSelectedMonthLabel();
   }
 
   private loadCurrentUser(): void {

@@ -18,7 +18,7 @@ export class DashboardService {
     };
   }
 
-  async overview(workspaceId: string) {
+  async overview(workspaceId: string, periodMonth?: string) {
     const summary = await this.summary(workspaceId);
 
     const expensesByCategoryRaw = await dashboardRepository.getExpensesByCategory(workspaceId);
@@ -73,8 +73,11 @@ export class DashboardService {
       monthlyMap.set(month, current);
     });
 
-    const openInvoices = await dashboardRepository.getOpenCardInvoices(workspaceId);
-    const dashboardMonthKey = this.getDashboardMonthKey(monthlyMap, openInvoices);
+    const requestedPeriod = this.parsePeriodMonth(periodMonth);
+    const openInvoices = requestedPeriod
+      ? await dashboardRepository.getOpenCardInvoices(workspaceId, requestedPeriod.startDate, requestedPeriod.endDate)
+      : await dashboardRepository.getOpenCardInvoices(workspaceId);
+    const dashboardMonthKey = requestedPeriod?.monthKey ?? this.getDashboardMonthKey(monthlyMap, openInvoices);
     const currentMonthAccountExpense = Math.max(0, monthlyMap.get(dashboardMonthKey)?.accountExpense ?? 0);
     const openInvoiceTotal = Math.max(
       0,
@@ -95,6 +98,25 @@ export class DashboardService {
       currentMonthAccountExpense,
       openInvoiceExpense: openInvoiceTotal,
       projectedCardExpense: totalProjectedExpense,
+      selectedMonth: dashboardMonthKey,
+    };
+  }
+
+  private parsePeriodMonth(periodMonth?: string) {
+    if (!periodMonth || !/^\d{4}-\d{2}$/.test(periodMonth)) {
+      return null;
+    }
+
+    const [year, month] = periodMonth.split("-").map(Number);
+
+    if (month < 1 || month > 12) {
+      return null;
+    }
+
+    return {
+      monthKey: periodMonth,
+      startDate: new Date(year, month - 1, 1),
+      endDate: new Date(year, month, 1),
     };
   }
 

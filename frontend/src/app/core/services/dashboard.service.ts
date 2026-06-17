@@ -1,4 +1,4 @@
-import { HttpClient } from "@angular/common/http";
+import { HttpClient, HttpParams } from "@angular/common/http";
 import { Injectable } from "@angular/core";
 import { Observable } from "rxjs";
 import { environment } from "../../../environments/environment";
@@ -19,9 +19,12 @@ export class DashboardService {
     );
   }
 
-  getOverview(): Observable<DashboardOverview> {
+  getOverview(month?: string): Observable<DashboardOverview> {
+    const params = month ? new HttpParams().set("month", month) : undefined;
+
     return this.http.get<DashboardOverview>(
-      `${this.apiUrl}/dashboard/overview`
+      `${this.apiUrl}/dashboard/overview`,
+      { params }
     );
   }
 }

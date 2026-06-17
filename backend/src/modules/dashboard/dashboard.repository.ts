@@ -137,11 +137,15 @@ export class DashboardRepository {
     });
   }
 
-  async getOpenCardInvoices(workspaceId: string) {
+  async getOpenCardInvoices(workspaceId: string, startDate?: Date, endDate?: Date) {
     return prisma.cardInvoice.findMany({
       where: {
         workspaceId,
         status: "OPEN",
+        dueDate: startDate && endDate ? {
+          gte: startDate,
+          lt: endDate,
+        } : undefined,
         card: {
           status: {
             not: "INACTIVE",

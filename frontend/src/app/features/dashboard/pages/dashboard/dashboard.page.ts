@@ -1,12 +1,13 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnInit, signal } from "@angular/core";
+import { Component, OnDestroy, OnInit, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { catchError, finalize, forkJoin, of } from "rxjs";
+import { Subscription, catchError, finalize, forkJoin, of } from "rxjs";
 import { Card, CardInvoice } from "../../../../core/models/card.model";
 import { RecentTransaction } from "../../../../core/models/dashboard-overview.model";
 import { DashboardSummary } from "../../../../core/models/dashboard.model";
 import { Goal } from "../../../../core/models/goal.model";
 import { CardsService } from "../../../../core/services/cards.service";
+import { DashboardPeriodService } from "../../../../core/services/dashboard-period.service";
 import { DashboardService } from "../../../../core/services/dashboard.service";
 import { GoalsService } from "../../../../core/services/goals.service";
 import { WorkspaceService } from "../../../../core/services/workspace.service";
@@ -57,7 +58,7 @@ type ExpenseSummaryView = "actual" | "invoice" | "total";
   templateUrl: "./dashboard.page.html",
   styleUrl: "./dashboard.page.scss",
 })
-export class DashboardPage implements OnInit {
+export class DashboardPage implements OnInit, OnDestroy {
   readonly summaryCards = signal<SummaryCard[]>([]);
   readonly isLoading = signal(false);
   readonly errorMessage = signal("");
@@ -68,14 +69,17 @@ export class DashboardPage implements OnInit {
   readonly currentMonthAccountExpense = signal(0);
   readonly openInvoiceExpense = signal(0);
   readonly projectedCardExpense = signal(0);
+  readonly selectedMonth = signal("");
   readonly expenseSummaryView = signal<ExpenseSummaryView>("actual");
   readonly categories = signal<CategoryItem[]>([]);
   readonly months = signal<MonthCashFlow[]>([]);
   readonly cards = signal<Card[]>([]);
   readonly goals = signal<Goal[]>([]);
+  private periodSubscription?: Subscription;
 
   constructor(
     private readonly dashboardService: DashboardService,
+    private readonly dashboardPeriodService: DashboardPeriodService,
     private readonly cardsService: CardsService,
     private readonly goalsService: GoalsService,
     private readonly workspaceService: WorkspaceService
@@ -85,7 +89,7 @@ export class DashboardPage implements OnInit {
     const workspaceId = this.workspaceService.getWorkspace();
 
     if (workspaceId) {
-      this.loadSummary();
+      this.watchDashboardPeriod();
       return;
     }
 
@@ -99,12 +103,16 @@ export class DashboardPage implements OnInit {
         }
 
         this.workspaceService.saveWorkspace(firstWorkspace.id);
-        this.loadSummary();
+        this.watchDashboardPeriod();
       },
       error: () => {
         this.errorMessage.set("Nao foi possivel carregar seu workspace.");
       },
     });
+  }
+
+  ngOnDestroy(): void {
+    this.periodSubscription?.unsubscribe();
   }
 
   formatCurrency(value: number | string | null | undefined): string {
@@ -372,12 +380,19 @@ export class DashboardPage implements OnInit {
     return Math.min((current / target) * 100, 100);
   }
 
-  private loadSummary(): void {
+  private watchDashboardPeriod(): void {
+    this.periodSubscription?.unsubscribe();
+    this.periodSubscription = this.dashboardPeriodService.selectedMonth$.subscribe((month) => {
+      this.loadSummary(month);
+    });
+  }
+
+  private loadSummary(month: string): void {
     this.isLoading.set(true);
     this.errorMessage.set("");
 
     forkJoin({
-      overview: this.dashboardService.getOverview(),
+      overview: this.dashboardService.getOverview(month),
       cards: this.cardsService.getAll().pipe(catchError(() => of<Card[]>([]))),
       goals: this.goalsService.getAll().pipe(catchError(() => of<Goal[]>([]))),
     }).pipe(
@@ -387,6 +402,7 @@ export class DashboardPage implements OnInit {
     ).subscribe({
       next: ({ overview, cards, goals }) => {
         this.dashboardSummary.set(overview.summary);
+        this.selectedMonth.set(overview.selectedMonth || month);
         this.currentMonthAccountExpense.set(Math.max(0, this.toNumber(overview.currentMonthAccountExpense)));
         this.openInvoiceExpense.set(Math.max(0, this.toNumber(overview.openInvoiceExpense)));
         this.projectedCardExpense.set(Math.max(0, this.toNumber(overview.projectedCardExpense)));
@@ -410,7 +426,7 @@ export class DashboardPage implements OnInit {
     summary: DashboardSummary,
     monthlyCashFlow: { month: string; income: number; expense: number }[]
   ): SummaryCard[] {
-    const currentMonth = monthlyCashFlow.find((item) => item.month === this.currentMonthKey());
+    const currentMonth = monthlyCashFlow.find((item) => item.month === this.selectedMonth());
     const monthIncome = currentMonth?.income ?? 0;
     const selectedExpense = this.getSelectedExpenseAmount();
     const expenseLabel = this.getSelectedExpenseLabel();
@@ -530,12 +546,6 @@ export class DashboardPage implements OnInit {
 
     this.summaryCards.set(this.buildSummaryCards(summary, this.monthsRaw()));
   }
-
-  private currentMonthKey(): string {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  }
-
   private toNumber(value: number | string | null | undefined): number {
     const amount = Number(value ?? 0);
     return Number.isFinite(amount) ? amount : 0;

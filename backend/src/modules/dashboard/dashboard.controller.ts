@@ -14,8 +14,9 @@ export class DashboardController {
 
   async overview(req: Request, res: Response) {
     const { workspaceId } = req as AuthenticatedRequest;
+    const month = typeof req.query.month === "string" ? req.query.month : undefined;
 
-    const overview = await dashboardService.overview(workspaceId);
+    const overview = await dashboardService.overview(workspaceId, month);
 
     return res.status(200).json(overview);
   }
