@@ -19,12 +19,22 @@ export class DashboardService {
     );
   }
 
-  getOverview(month?: string): Observable<DashboardOverview> {
-    const params = month ? new HttpParams().set("month", month) : undefined;
+  getOverview(params?: { startDate: string; endDate: string } | string): Observable<DashboardOverview> {
+    let httpParams: HttpParams | undefined;
+
+    if (typeof params === "string") {
+      httpParams = new HttpParams().set("month", params);
+    }
+
+    if (params && typeof params !== "string") {
+      httpParams = new HttpParams()
+        .set("startDate", params.startDate)
+        .set("endDate", params.endDate);
+    }
 
     return this.http.get<DashboardOverview>(
       `${this.apiUrl}/dashboard/overview`,
-      { params }
+      { params: httpParams }
     );
   }
 }

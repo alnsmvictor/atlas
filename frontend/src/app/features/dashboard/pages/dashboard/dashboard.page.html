@@ -1,4 +1,9 @@
 <div class="dashboard">
+  <div class="dashboard-loading-overlay" *ngIf="isLoading() && hasLoadedOnce()">
+    <span class="material-symbols-outlined" aria-hidden="true">sync</span>
+    <strong>Atualizando dados do periodo...</strong>
+  </div>
+
   <section class="summary-grid" aria-label="Resumo financeiro">
     <article class="summary-card summary-card--loading" *ngIf="isLoading() && summaryCards().length === 0">
       <div class="summary-card__top">
@@ -145,7 +150,7 @@
 
       <div class="card-spending" *ngIf="cards().length > 0">
         <div class="card-spending__headline">
-          <span>Uso atual em cartoes</span>
+          <span>Faturas do periodo</span>
           <strong>{{ cardSpendingTotal() }}</strong>
         </div>
 

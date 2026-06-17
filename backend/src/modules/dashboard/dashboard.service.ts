@@ -1,9 +1,19 @@
 import { dashboardRepository } from "./dashboard.repository";
 
+interface DashboardPeriodInput {
+  month?: string;
+  startDate?: string;
+  endDate?: string;
+}
+
 export class DashboardService {
-  async summary(workspaceId: string) {
+  async summary(workspaceId: string, period?: { startDate: Date; endDate: Date }) {
     const accountsBalance = await dashboardRepository.getAccountsBalance(workspaceId);
-    const transactionsSummary = await dashboardRepository.getTransactionsSummary(workspaceId);
+    const transactionsSummary = await dashboardRepository.getTransactionsSummary(
+      workspaceId,
+      period?.startDate,
+      period?.endDate
+    );
 
     const income = transactionsSummary.find((item) => item.type === "INCOME")?._sum.amount ?? 0;
     const expense = transactionsSummary.find((item) => item.type === "EXPENSE")?._sum.amount ?? 0;
@@ -18,9 +28,9 @@ export class DashboardService {
     };
   }
 
-  async overview(workspaceId: string, periodMonth?: string) {
-    const summary = await this.summary(workspaceId);
-    const requestedPeriod = this.parsePeriodMonth(periodMonth) ?? this.getCurrentPeriod();
+  async overview(workspaceId: string, periodInput?: DashboardPeriodInput) {
+    const requestedPeriod = this.resolvePeriod(periodInput);
+    const summary = await this.summary(workspaceId, requestedPeriod);
     const openInvoices = await dashboardRepository.getOpenCardInvoices(
       workspaceId,
       requestedPeriod.startDate,
@@ -137,6 +147,31 @@ export class DashboardService {
     };
   }
 
+  private resolvePeriod(periodInput?: DashboardPeriodInput) {
+    return this.parseDateRange(periodInput?.startDate, periodInput?.endDate)
+      ?? this.parsePeriodMonth(periodInput?.month)
+      ?? this.getCurrentPeriod();
+  }
+
+  private parseDateRange(startDate?: string, endDate?: string) {
+    if (!startDate || !endDate) {
+      return null;
+    }
+
+    const start = this.parseDateOnly(startDate);
+    const end = this.parseDateOnly(endDate);
+
+    if (!start || !end || end <= start) {
+      return null;
+    }
+
+    return {
+      monthKey: `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}`,
+      startDate: start,
+      endDate: end,
+    };
+  }
+
   private parsePeriodMonth(periodMonth?: string) {
     if (!periodMonth || !/^\d{4}-\d{2}$/.test(periodMonth)) {
       return null;
@@ -153,6 +188,15 @@ export class DashboardService {
       startDate: new Date(year, month - 1, 1),
       endDate: new Date(year, month, 1),
     };
+  }
+
+  private parseDateOnly(value: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return null;
+    }
+
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day);
   }
 
   private getInvoiceDisplayTotal(invoice: { totalAmount: unknown; installments?: { amount: unknown }[] }) {

@@ -3,7 +3,7 @@ import { Component, OnDestroy, OnInit, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { Subscription, catchError, finalize, forkJoin, of } from "rxjs";
 import { Card, CardInvoice } from "../../../../core/models/card.model";
-import { RecentTransaction } from "../../../../core/models/dashboard-overview.model";
+import { DashboardOverview, RecentTransaction } from "../../../../core/models/dashboard-overview.model";
 import { DashboardSummary } from "../../../../core/models/dashboard.model";
 import { Goal } from "../../../../core/models/goal.model";
 import { CardsService } from "../../../../core/services/cards.service";
@@ -61,6 +61,7 @@ type ExpenseSummaryView = "actual" | "invoice";
 export class DashboardPage implements OnInit, OnDestroy {
   readonly summaryCards = signal<SummaryCard[]>([]);
   readonly isLoading = signal(false);
+  readonly hasLoadedOnce = signal(false);
   readonly errorMessage = signal("");
   readonly recentTransactions = signal<RecentTransaction[]>([]);
   readonly balancesByAccount = signal<AccountBalance[]>([]);
@@ -75,6 +76,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   readonly cards = signal<Card[]>([]);
   readonly goals = signal<Goal[]>([]);
   private periodSubscription?: Subscription;
+  private currentRequestId = 0;
 
   constructor(
     private readonly dashboardService: DashboardService,
@@ -301,7 +303,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   }
 
   cardSpendingTotal(): string {
-    const total = this.cards().reduce((sum, card) => sum + this.toNumber(card.usedLimit), 0);
+    const total = this.cards().reduce((sum, card) => sum + this.getCardPeriodAmount(card), 0);
     return this.formatCurrency(total);
   }
 
@@ -312,11 +314,11 @@ export class DashboardPage implements OnInit, OnDestroy {
       return "";
     }
 
-    const maxValue = Math.max(...cards.map((card) => this.toNumber(card.usedLimit)), 1);
+    const maxValue = Math.max(...cards.map((card) => this.getCardPeriodAmount(card)), 1);
 
     return cards.map((card, index) => {
       const x = cards.length === 1 ? 50 : (index / (cards.length - 1)) * 100;
-      const y = 88 - (this.toNumber(card.usedLimit) / maxValue) * 72;
+      const y = 88 - (this.getCardPeriodAmount(card) / maxValue) * 72;
       return `${x},${y}`;
     }).join(" ");
   }
@@ -387,19 +389,29 @@ export class DashboardPage implements OnInit, OnDestroy {
   }
 
   private loadSummary(month: string): void {
+    const requestId = ++this.currentRequestId;
+    const periodRange = this.dashboardPeriodService.getSelectedPeriodRange();
+
     this.isLoading.set(true);
     this.errorMessage.set("");
+    this.resetDashboardData();
 
     forkJoin({
-      overview: this.dashboardService.getOverview(month),
+      overview: this.dashboardService.getOverview(periodRange),
       cards: this.cardsService.getAll().pipe(catchError(() => of<Card[]>([]))),
       goals: this.goalsService.getAll().pipe(catchError(() => of<Goal[]>([]))),
     }).pipe(
       finalize(() => {
-        this.isLoading.set(false);
+        if (requestId === this.currentRequestId) {
+          this.isLoading.set(false);
+        }
       })
     ).subscribe({
       next: ({ overview, cards, goals }) => {
+        if (requestId !== this.currentRequestId) {
+          return;
+        }
+
         const expenseSummary = this.getExpenseSummary(overview);
 
         this.dashboardSummary.set(overview.summary);
@@ -412,12 +424,18 @@ export class DashboardPage implements OnInit, OnDestroy {
         this.months.set(this.buildMonths(overview.monthlyCashFlow));
         this.recentTransactions.set(overview.recentTransactions);
         this.balancesByAccount.set(overview.balancesByAccount);
-        this.cards.set(cards);
-        this.goals.set(goals);
+        this.cards.set(this.filterCardsForPeriod(cards, periodRange.startDate, periodRange.endDate));
+        this.goals.set(this.filterGoalsForPeriod(goals, periodRange.startDate, periodRange.endDate));
+        this.hasLoadedOnce.set(true);
       },
       error: (error) => {
+        if (requestId !== this.currentRequestId) {
+          return;
+        }
+
+        this.resetDashboardData();
         console.error("erro dashboard:", error);
-        this.errorMessage.set("Nao foi possivel carregar o resumo financeiro.");
+        this.errorMessage.set("Nao foi possivel carregar os dados do periodo.");
       },
     });
   }
@@ -439,6 +457,44 @@ export class DashboardPage implements OnInit, OnDestroy {
       { icon: "trending_down", label: expenseLabel, value: this.formatCurrency(selectedExpense), trend: expenseTrend, tone: "error" },
       { icon: "receipt_long", label: "Transacoes", value: String(summary.transactions ?? 0), trend: "Movimentacoes", tone: "secondary" },
     ];
+  }
+
+  private resetDashboardData(): void {
+    this.summaryCards.set([]);
+    this.categories.set([]);
+    this.monthsRaw.set([]);
+    this.months.set([]);
+    this.recentTransactions.set([]);
+    this.balancesByAccount.set([]);
+    this.cards.set([]);
+    this.goals.set([]);
+    this.currentMonthAccountExpense.set(0);
+    this.openInvoiceExpense.set(0);
+  }
+
+  private filterCardsForPeriod(cards: Card[], startDate: string, endDate: string): Card[] {
+    return cards.filter((card) => {
+      const invoice = this.getCurrentInvoice(card);
+      return invoice?.dueDate ? this.isDateInPeriod(invoice.dueDate, startDate, endDate) : false;
+    });
+  }
+
+  private filterGoalsForPeriod(goals: Goal[], startDate: string, endDate: string): Goal[] {
+    return goals.filter((goal) => {
+      if (goal.status !== "ACTIVE") {
+        return false;
+      }
+
+      return goal.dueDate ? this.isDateInPeriod(goal.dueDate, startDate, endDate) : true;
+    });
+  }
+
+  private isDateInPeriod(date: string, startDate: string, endDate: string): boolean {
+    const value = this.parseDateForDisplay(date).getTime();
+    const start = this.parseDateForDisplay(startDate).getTime();
+    const end = this.parseDateForDisplay(endDate).getTime();
+
+    return value >= start && value < end;
   }
 
   private buildCategories(
@@ -507,6 +563,20 @@ export class DashboardPage implements OnInit, OnDestroy {
     return this.goals().filter((goal) => goal.status === "ACTIVE");
   }
 
+  private getCardPeriodAmount(card: Card): number {
+    const invoice = this.getCurrentInvoice(card);
+
+    if (!invoice) {
+      return 0;
+    }
+
+    const installmentsTotal = (invoice.installments ?? []).reduce((sum, installment) => {
+      return sum + this.toNumber(installment.amount);
+    }, 0);
+
+    return Math.max(0, this.toNumber(invoice.totalAmount), installmentsTotal);
+  }
+
   private getSelectedExpenseAmount(): number {
     const values: Record<ExpenseSummaryView, number> = {
       actual: this.currentMonthAccountExpense(),
@@ -516,18 +586,10 @@ export class DashboardPage implements OnInit, OnDestroy {
     return Math.max(0, values[this.expenseSummaryView()]);
   }
 
-  private getExpenseSummary(overview: {
-      expenseSummary?: {
-        realized: number;
-        predicted: number;
-      };
-    currentMonthExpense?: string | number;
-    currentMonthAccountExpense?: string | number;
-    openInvoiceExpense?: string | number;
-  }) {
+  private getExpenseSummary(overview: DashboardOverview): { realized: number; predicted: number } {
     const realized = Math.max(
       0,
-      this.toNumber(overview.expenseSummary?.realized ?? overview.currentMonthExpense)
+      this.toNumber(overview.expenseSummary?.realized ?? overview.currentMonthExpense ?? overview.summary.expense)
     );
     const fallbackPredicted =
       this.toNumber(overview.openInvoiceExpense) + this.toNumber(overview.currentMonthAccountExpense);

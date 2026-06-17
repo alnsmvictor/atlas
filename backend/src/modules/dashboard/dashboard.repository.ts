@@ -16,11 +16,15 @@ export class DashboardRepository {
     });
   }
 
-  async getTransactionsSummary(workspaceId: string) {
+  async getTransactionsSummary(workspaceId: string, startDate?: Date, endDate?: Date) {
     return prisma.transaction.groupBy({
       by: ["type"],
       where: {
         workspaceId,
+        transactionDate: startDate && endDate ? {
+          gte: startDate,
+          lt: endDate,
+        } : undefined,
         status: {
           not: "CANCELED",
         },

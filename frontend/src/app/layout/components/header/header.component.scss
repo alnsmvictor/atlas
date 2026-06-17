@@ -196,6 +196,36 @@
   gap: 8px;
 }
 
+.period-filter__quick-actions,
+.period-filter__footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.period-filter__quick-actions {
+  justify-content: space-between;
+}
+
+.period-filter__quick-actions strong {
+  overflow: hidden;
+  color: var(--atlas-on-surface);
+  font-size: 14px;
+  font-weight: 850;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.header .period-filter__quick-actions button {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  background: var(--atlas-surface-container-low);
+  border-radius: 12px;
+}
+
 .period-filter__menu label span {
   color: var(--atlas-on-surface-variant);
   font-size: 12px;
@@ -212,7 +242,7 @@
   border-radius: 12px;
 }
 
-.header .period-filter__menu button {
+.header .period-filter__footer button {
   display: inline-flex;
   width: 100%;
   height: 40px;
@@ -222,6 +252,11 @@
   font-weight: 800;
   background: var(--atlas-primary-soft);
   border-radius: 12px;
+}
+
+.header .period-filter__footer button:last-child {
+  color: var(--atlas-on-surface-variant);
+  background: var(--atlas-surface-container-low);
 }
 
 .header button {

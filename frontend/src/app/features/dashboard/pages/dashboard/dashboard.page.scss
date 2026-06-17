@@ -3,9 +3,47 @@
 }
 
 .dashboard {
+  position: relative;
   display: grid;
   width: min(100%);
   gap: 28px;
+}
+
+.dashboard-loading-overlay {
+  position: sticky;
+  top: 16px;
+  z-index: 20;
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 10px;
+  justify-self: center;
+  padding: 10px 14px;
+  color: var(--atlas-on-surface);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(188, 203, 185, 0.42);
+  border-radius: 999px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(14px);
+}
+
+.dashboard-loading-overlay .material-symbols-outlined {
+  color: var(--atlas-primary-dark);
+  font-size: 20px;
+  animation: dashboard-spin 900ms linear infinite;
+}
+
+.dashboard-loading-overlay strong {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 16px;
+}
+
+@keyframes dashboard-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .material-symbols-outlined {

@@ -62,11 +62,24 @@
         </button>
 
         <div class="period-filter__menu" *ngIf="isPeriodMenuOpen">
+          <div class="period-filter__quick-actions">
+            <button type="button" aria-label="Mes anterior" (click)="selectPreviousMonth($event)">
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+            </button>
+            <strong>{{ getSelectedMonthLabel() }}</strong>
+            <button type="button" aria-label="Proximo mes" (click)="selectNextMonth($event)">
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+
           <label>
             <span>Periodo do dashboard</span>
             <input type="month" [value]="selectedMonth" (change)="changeSelectedMonth($event)" />
           </label>
-          <button type="button" (click)="selectCurrentMonth($event)">Mes atual</button>
+          <div class="period-filter__footer">
+            <button type="button" (click)="selectCurrentMonth($event)">Mes atual</button>
+            <button type="button" (click)="closePeriodMenu($event)">Concluir</button>
+          </div>
         </div>
       </div>
     </div>

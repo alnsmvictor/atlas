@@ -75,9 +75,25 @@ export class HeaderComponent implements OnInit {
 
   selectCurrentMonth(event: MouseEvent): void {
     event.stopPropagation();
-    const today = new Date();
-    this.selectedMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
-    this.dashboardPeriodService.setSelectedMonth(this.selectedMonth);
+    this.dashboardPeriodService.setCurrentMonth();
+    this.selectedMonth = this.dashboardPeriodService.getSelectedMonth();
+    this.isPeriodMenuOpen = false;
+  }
+
+  selectPreviousMonth(event: MouseEvent): void {
+    event.stopPropagation();
+    this.dashboardPeriodService.moveMonth(-1);
+    this.selectedMonth = this.dashboardPeriodService.getSelectedMonth();
+  }
+
+  selectNextMonth(event: MouseEvent): void {
+    event.stopPropagation();
+    this.dashboardPeriodService.moveMonth(1);
+    this.selectedMonth = this.dashboardPeriodService.getSelectedMonth();
+  }
+
+  closePeriodMenu(event: MouseEvent): void {
+    event.stopPropagation();
     this.isPeriodMenuOpen = false;
   }
 
