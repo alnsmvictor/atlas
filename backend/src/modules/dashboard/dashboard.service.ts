@@ -73,11 +73,13 @@ export class DashboardService {
       monthlyMap.set(month, current);
     });
 
-    const now = new Date();
-    const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const currentMonthAccountExpense = Math.max(0, monthlyMap.get(currentMonthKey)?.accountExpense ?? 0);
-    const openInvoiceInstallments = await dashboardRepository.getOpenCardInvoiceInstallmentsTotal(workspaceId);
-    const openInvoiceTotal = Math.max(0, Number(openInvoiceInstallments._sum.amount ?? 0));
+    const openInvoices = await dashboardRepository.getOpenCardInvoices(workspaceId);
+    const dashboardMonthKey = this.getDashboardMonthKey(monthlyMap, openInvoices);
+    const currentMonthAccountExpense = Math.max(0, monthlyMap.get(dashboardMonthKey)?.accountExpense ?? 0);
+    const openInvoiceTotal = Math.max(
+      0,
+      openInvoices.reduce((total, invoice) => total + Number(invoice.totalAmount ?? 0), 0)
+    );
     const totalProjectedExpense = currentMonthAccountExpense + openInvoiceTotal;
 
     return {
@@ -94,6 +96,28 @@ export class DashboardService {
       openInvoiceExpense: openInvoiceTotal,
       projectedCardExpense: totalProjectedExpense,
     };
+  }
+
+  private getDashboardMonthKey(
+    monthlyMap: Map<string, { month: string; income: number; expense: number; accountExpense: number }>,
+    openInvoices: { dueDate: Date; referenceMonth: number; referenceYear: number }[]
+  ) {
+    const firstOpenInvoice = openInvoices[0];
+
+    if (firstOpenInvoice) {
+      const dueDate = new Date(firstOpenInvoice.dueDate);
+      return `${dueDate.getFullYear()}-${String(dueDate.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    const now = new Date();
+    const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+
+    if (monthlyMap.has(currentMonthKey)) {
+      return currentMonthKey;
+    }
+
+    const sortedMonths = Array.from(monthlyMap.keys()).sort();
+    return sortedMonths[sortedMonths.length - 1] ?? currentMonthKey;
   }
 }
 

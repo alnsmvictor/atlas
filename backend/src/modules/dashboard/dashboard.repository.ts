@@ -137,6 +137,29 @@ export class DashboardRepository {
     });
   }
 
+  async getOpenCardInvoices(workspaceId: string) {
+    return prisma.cardInvoice.findMany({
+      where: {
+        workspaceId,
+        status: "OPEN",
+        card: {
+          status: {
+            not: "INACTIVE",
+          },
+        },
+      },
+      select: {
+        totalAmount: true,
+        dueDate: true,
+        referenceMonth: true,
+        referenceYear: true,
+      },
+      orderBy: {
+        dueDate: "asc",
+      },
+    });
+  }
+
   async getOpenCardInvoiceInstallmentsTotal(workspaceId: string) {
     return prisma.installment.aggregate({
       where: {
@@ -147,12 +170,6 @@ export class DashboardRepository {
             status: {
               not: "INACTIVE",
             },
-          },
-        },
-        transaction: {
-          type: "EXPENSE",
-          status: {
-            not: "CANCELED",
           },
         },
       },
