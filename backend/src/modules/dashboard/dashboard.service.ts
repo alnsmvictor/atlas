@@ -26,6 +26,11 @@ export class DashboardService {
       requestedPeriod.startDate,
       requestedPeriod.endDate
     );
+    const expenseSummaryTransactions = await dashboardRepository.getExpenseSummaryTransactions(
+      workspaceId,
+      requestedPeriod.startDate,
+      requestedPeriod.endDate
+    );
 
     const expensesByCategoryRaw = await dashboardRepository.getExpensesByCategory(
       workspaceId,
@@ -92,8 +97,8 @@ export class DashboardService {
     });
 
     const dashboardMonthKey = requestedPeriod.monthKey;
-    const currentMonthExpense = Math.max(0, monthlyMap.get(dashboardMonthKey)?.expense ?? 0);
-    const currentMonthAccountExpense = Math.max(0, monthlyMap.get(dashboardMonthKey)?.accountExpense ?? 0);
+    const currentMonthExpense = Math.max(0, Number(expenseSummaryTransactions.realized));
+    const currentMonthAccountExpense = Math.max(0, Number(expenseSummaryTransactions.accountExpenses));
     const openInvoiceTotal = Math.max(
       0,
       openInvoices.reduce((total, invoice) => total + this.getInvoiceDisplayTotal(invoice), 0)

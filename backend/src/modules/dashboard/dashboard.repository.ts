@@ -149,6 +149,52 @@ export class DashboardRepository {
     });
   }
 
+  async getExpenseSummaryTransactions(workspaceId: string, startDate: Date, endDate: Date) {
+    const [allExpenses, accountExpenses] = await Promise.all([
+      prisma.transaction.aggregate({
+        where: {
+          workspaceId,
+          type: "EXPENSE",
+          status: {
+            not: "CANCELED",
+          },
+          transactionDate: {
+            gte: startDate,
+            lt: endDate,
+          },
+        },
+        _sum: {
+          amount: true,
+        },
+      }),
+      prisma.transaction.aggregate({
+        where: {
+          workspaceId,
+          type: "EXPENSE",
+          cardId: null,
+          sourceAccountId: {
+            not: null,
+          },
+          status: {
+            not: "CANCELED",
+          },
+          transactionDate: {
+            gte: startDate,
+            lt: endDate,
+          },
+        },
+        _sum: {
+          amount: true,
+        },
+      }),
+    ]);
+
+    return {
+      realized: allExpenses._sum.amount ?? 0,
+      accountExpenses: accountExpenses._sum.amount ?? 0,
+    };
+  }
+
   async getOpenCardInvoices(workspaceId: string, startDate?: Date, endDate?: Date) {
     return prisma.cardInvoice.findMany({
       where: {
