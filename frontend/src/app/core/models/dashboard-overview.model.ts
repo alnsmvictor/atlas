@@ -59,7 +59,6 @@ export interface AccountBalance {
 export interface ExpenseSummaryViewModel {
   realized: number;
   predicted: number;
-  total: number;
 }
 
 export interface DashboardOverview {
@@ -69,8 +68,8 @@ export interface DashboardOverview {
   recentTransactions: RecentTransaction[];
   balancesByAccount: AccountBalance[];
   expenseSummary?: ExpenseSummaryViewModel;
+  currentMonthExpense?: string | number;
   currentMonthAccountExpense?: string | number;
   openInvoiceExpense?: string | number;
-  projectedCardExpense?: string | number;
   selectedMonth?: string;
 }

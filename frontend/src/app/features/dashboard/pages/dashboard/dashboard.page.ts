@@ -49,7 +49,7 @@ interface AccountBalance {
   icon: string | null;
 }
 
-type ExpenseSummaryView = "actual" | "invoice" | "total";
+type ExpenseSummaryView = "actual" | "invoice";
 
 @Component({
   selector: "app-dashboard-page",
@@ -68,7 +68,6 @@ export class DashboardPage implements OnInit, OnDestroy {
   readonly dashboardSummary = signal<DashboardSummary | null>(null);
   readonly currentMonthAccountExpense = signal(0);
   readonly openInvoiceExpense = signal(0);
-  readonly projectedCardExpense = signal(0);
   readonly selectedMonth = signal("");
   readonly expenseSummaryView = signal<ExpenseSummaryView>("actual");
   readonly categories = signal<CategoryItem[]>([]);
@@ -407,7 +406,6 @@ export class DashboardPage implements OnInit, OnDestroy {
         this.selectedMonth.set(overview.selectedMonth || month);
         this.currentMonthAccountExpense.set(expenseSummary.realized);
         this.openInvoiceExpense.set(expenseSummary.predicted);
-        this.projectedCardExpense.set(expenseSummary.total);
         this.summaryCards.set(this.buildSummaryCards(overview.summary, overview.monthlyCashFlow));
         this.categories.set(this.buildCategories(overview.expensesByCategory));
         this.monthsRaw.set(overview.monthlyCashFlow);
@@ -513,35 +511,34 @@ export class DashboardPage implements OnInit, OnDestroy {
     const values: Record<ExpenseSummaryView, number> = {
       actual: this.currentMonthAccountExpense(),
       invoice: this.openInvoiceExpense(),
-      total: this.projectedCardExpense(),
     };
 
     return Math.max(0, values[this.expenseSummaryView()]);
   }
 
   private getExpenseSummary(overview: {
-    expenseSummary?: {
-      realized: number;
-      predicted: number;
-      total: number;
-    };
+      expenseSummary?: {
+        realized: number;
+        predicted: number;
+      };
+    currentMonthExpense?: string | number;
     currentMonthAccountExpense?: string | number;
     openInvoiceExpense?: string | number;
-    projectedCardExpense?: string | number;
   }) {
     const realized = Math.max(
       0,
-      this.toNumber(overview.expenseSummary?.realized ?? overview.currentMonthAccountExpense)
+      this.toNumber(overview.expenseSummary?.realized ?? overview.currentMonthExpense)
     );
+    const fallbackPredicted =
+      this.toNumber(overview.openInvoiceExpense) + this.toNumber(overview.currentMonthAccountExpense);
     const predicted = Math.max(
       0,
-      this.toNumber(overview.expenseSummary?.predicted ?? overview.openInvoiceExpense)
+      this.toNumber(overview.expenseSummary?.predicted ?? fallbackPredicted)
     );
 
     return {
       realized,
       predicted,
-      total: realized + predicted,
     };
   }
 
@@ -549,7 +546,6 @@ export class DashboardPage implements OnInit, OnDestroy {
     const labels: Record<ExpenseSummaryView, string> = {
       actual: "Gastos realizados",
       invoice: "Gastos previstos",
-      total: "Gastos totais",
     };
 
     return labels[this.expenseSummaryView()];
@@ -557,9 +553,8 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   private getSelectedExpenseTrend(): string {
     const labels: Record<ExpenseSummaryView, string> = {
-      actual: "Sem cartao",
-      invoice: "Fatura aberta",
-      total: "Realizado + fatura",
+      actual: "Todas as despesas",
+      invoice: "Fatura + sem cartao",
     };
 
     return labels[this.expenseSummaryView()];

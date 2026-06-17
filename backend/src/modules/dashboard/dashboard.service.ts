@@ -92,16 +92,16 @@ export class DashboardService {
     });
 
     const dashboardMonthKey = requestedPeriod.monthKey;
+    const currentMonthExpense = Math.max(0, monthlyMap.get(dashboardMonthKey)?.expense ?? 0);
     const currentMonthAccountExpense = Math.max(0, monthlyMap.get(dashboardMonthKey)?.accountExpense ?? 0);
     const openInvoiceTotal = Math.max(
       0,
       openInvoices.reduce((total, invoice) => total + this.getInvoiceDisplayTotal(invoice), 0)
     );
-    const totalProjectedExpense = currentMonthAccountExpense + openInvoiceTotal;
+    const predictedExpense = currentMonthAccountExpense + openInvoiceTotal;
     const expenseSummary = {
-      realized: currentMonthAccountExpense,
-      predicted: openInvoiceTotal,
-      total: totalProjectedExpense,
+      realized: currentMonthExpense,
+      predicted: predictedExpense,
     };
 
     return {
@@ -115,9 +115,9 @@ export class DashboardService {
       recentTransactions,
       balancesByAccount,
       expenseSummary,
+      currentMonthExpense,
       currentMonthAccountExpense,
-      openInvoiceExpense: openInvoiceTotal,
-      projectedCardExpense: totalProjectedExpense,
+      openInvoiceExpense: predictedExpense,
       selectedMonth: dashboardMonthKey,
     };
   }
