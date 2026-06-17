@@ -48,6 +48,8 @@ interface AccountBalance {
   icon: string | null;
 }
 
+type ExpenseSummaryView = "actual" | "invoice" | "total";
+
 @Component({
   selector: "app-dashboard-page",
   standalone: true,
@@ -63,8 +65,10 @@ export class DashboardPage implements OnInit {
   readonly balancesByAccount = signal<AccountBalance[]>([]);
   readonly monthsRaw = signal<{ month: string; income: number; expense: number }[]>([]);
   readonly dashboardSummary = signal<DashboardSummary | null>(null);
+  readonly currentMonthAccountExpense = signal(0);
+  readonly openInvoiceExpense = signal(0);
   readonly projectedCardExpense = signal(0);
-  readonly expenseSummaryView = signal<"actual" | "projected">("actual");
+  readonly expenseSummaryView = signal<ExpenseSummaryView>("actual");
   readonly categories = signal<CategoryItem[]>([]);
   readonly months = signal<MonthCashFlow[]>([]);
   readonly cards = signal<Card[]>([]);
@@ -330,12 +334,12 @@ export class DashboardPage implements OnInit {
     return cards.map((card) => card.name);
   }
 
-  setExpenseSummaryView(view: "actual" | "projected"): void {
+  setExpenseSummaryView(view: ExpenseSummaryView): void {
     this.expenseSummaryView.set(view);
     this.refreshSummaryCards();
   }
 
-  isExpenseSummaryView(view: "actual" | "projected"): boolean {
+  isExpenseSummaryView(view: ExpenseSummaryView): boolean {
     return this.expenseSummaryView() === view;
   }
 
@@ -383,6 +387,8 @@ export class DashboardPage implements OnInit {
     ).subscribe({
       next: ({ overview, cards, goals }) => {
         this.dashboardSummary.set(overview.summary);
+        this.currentMonthAccountExpense.set(Math.max(0, this.toNumber(overview.currentMonthAccountExpense)));
+        this.openInvoiceExpense.set(Math.max(0, this.toNumber(overview.openInvoiceExpense)));
         this.projectedCardExpense.set(Math.max(0, this.toNumber(overview.projectedCardExpense)));
         this.summaryCards.set(this.buildSummaryCards(overview.summary, overview.monthlyCashFlow));
         this.categories.set(this.buildCategories(overview.expensesByCategory));
@@ -406,19 +412,9 @@ export class DashboardPage implements OnInit {
   ): SummaryCard[] {
     const currentMonth = monthlyCashFlow.find((item) => item.month === this.currentMonthKey());
     const monthIncome = currentMonth?.income ?? 0;
-    const monthExpense = currentMonth?.expense ?? 0;
-    const selectedExpense = Math.max(
-      0,
-      this.expenseSummaryView() === "projected"
-        ? this.projectedCardExpense()
-        : monthExpense
-    );
-    const expenseLabel = this.expenseSummaryView() === "projected"
-      ? "Gastos previstos"
-      : "Gastos do mes";
-    const expenseTrend = this.expenseSummaryView() === "projected"
-      ? "Faturas do mes"
-      : "Despesas";
+    const selectedExpense = this.getSelectedExpenseAmount();
+    const expenseLabel = this.getSelectedExpenseLabel();
+    const expenseTrend = this.getSelectedExpenseTrend();
 
     return [
       { icon: "account_balance_wallet", label: "Saldo disponivel", value: this.formatCurrency(summary.balance), trend: `${summary.accounts ?? 0} contas`, tone: "primary" },
@@ -493,6 +489,36 @@ export class DashboardPage implements OnInit {
 
   private activeGoals(): Goal[] {
     return this.goals().filter((goal) => goal.status === "ACTIVE");
+  }
+
+  private getSelectedExpenseAmount(): number {
+    const values: Record<ExpenseSummaryView, number> = {
+      actual: this.currentMonthAccountExpense(),
+      invoice: this.openInvoiceExpense(),
+      total: this.projectedCardExpense(),
+    };
+
+    return Math.max(0, values[this.expenseSummaryView()]);
+  }
+
+  private getSelectedExpenseLabel(): string {
+    const labels: Record<ExpenseSummaryView, string> = {
+      actual: "Gastos realizados",
+      invoice: "Gastos previstos",
+      total: "Gastos totais",
+    };
+
+    return labels[this.expenseSummaryView()];
+  }
+
+  private getSelectedExpenseTrend(): string {
+    const labels: Record<ExpenseSummaryView, string> = {
+      actual: "Sem cartao",
+      invoice: "Fatura aberta",
+      total: "Realizado + fatura",
+    };
+
+    return labels[this.expenseSummaryView()];
   }
 
   private refreshSummaryCards(): void {

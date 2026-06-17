@@ -45,7 +45,7 @@ export class DashboardService {
     const recentTransactions = await dashboardRepository.getRecentTransactions(workspaceId);
     const balancesByAccount = await dashboardRepository.getBalancesByAccount(workspaceId);
     const monthlyCashFlowRaw = await dashboardRepository.getMonthlyCashFlow(workspaceId);
-    const monthlyMap = new Map<string, { month: string; income: number; expense: number }>();
+    const monthlyMap = new Map<string, { month: string; income: number; expense: number; accountExpense: number }>();
 
     monthlyCashFlowRaw.forEach((transaction) => {
       const date = new Date(transaction.transactionDate);
@@ -55,6 +55,7 @@ export class DashboardService {
         month,
         income: 0,
         expense: 0,
+        accountExpense: 0,
       };
 
       if (transaction.type === "INCOME") {
@@ -63,6 +64,10 @@ export class DashboardService {
 
       if (transaction.type === "EXPENSE") {
         current.expense += Number(transaction.amount);
+
+        if (!transaction.cardId) {
+          current.accountExpense += Number(transaction.amount);
+        }
       }
 
       monthlyMap.set(month, current);
@@ -70,18 +75,24 @@ export class DashboardService {
 
     const now = new Date();
     const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const currentMonthExpense = Math.max(0, monthlyMap.get(currentMonthKey)?.expense ?? 0);
+    const currentMonthAccountExpense = Math.max(0, monthlyMap.get(currentMonthKey)?.accountExpense ?? 0);
     const openInvoiceInstallments = await dashboardRepository.getOpenCardInvoiceInstallmentsTotal(workspaceId);
     const openInvoiceTotal = Math.max(0, Number(openInvoiceInstallments._sum.amount ?? 0));
-    const projectedCardExpense = currentMonthExpense + openInvoiceTotal;
+    const totalProjectedExpense = currentMonthAccountExpense + openInvoiceTotal;
 
     return {
       summary,
       expensesByCategory,
-      monthlyCashFlow: Array.from(monthlyMap.values()),
+      monthlyCashFlow: Array.from(monthlyMap.values()).map(({ month, income, expense }) => ({
+        month,
+        income,
+        expense,
+      })),
       recentTransactions,
       balancesByAccount,
-      projectedCardExpense,
+      currentMonthAccountExpense,
+      openInvoiceExpense: openInvoiceTotal,
+      projectedCardExpense: totalProjectedExpense,
     };
   }
 }

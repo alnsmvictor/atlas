@@ -129,6 +129,7 @@ export class DashboardRepository {
         type: true,
         amount: true,
         transactionDate: true,
+        cardId: true,
       },
       orderBy: {
         transactionDate: "asc",

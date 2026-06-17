@@ -37,8 +37,11 @@
         <button type="button" [class.summary-card__switch-button--active]="isExpenseSummaryView('actual')" (click)="setExpenseSummaryView('actual')">
           Realizado
         </button>
-        <button type="button" [class.summary-card__switch-button--active]="isExpenseSummaryView('projected')" (click)="setExpenseSummaryView('projected')">
+        <button type="button" [class.summary-card__switch-button--active]="isExpenseSummaryView('invoice')" (click)="setExpenseSummaryView('invoice')">
           Previsto
+        </button>
+        <button type="button" [class.summary-card__switch-button--active]="isExpenseSummaryView('total')" (click)="setExpenseSummaryView('total')">
+          Total
         </button>
       </div>
     </article>
