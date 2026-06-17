@@ -51,9 +51,6 @@ export class DashboardRepository {
         status: {
           not: "CANCELED",
         },
-        categoryId: {
-          not: null,
-        },
       },
       _sum: {
         amount: true,

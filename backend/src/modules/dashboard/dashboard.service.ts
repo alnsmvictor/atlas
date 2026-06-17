@@ -113,7 +113,7 @@ export class DashboardService {
       0,
       openInvoices.reduce((total, invoice) => total + this.getInvoiceDisplayTotal(invoice), 0)
     );
-    const predictedExpense = currentMonthAccountExpense + openInvoiceTotal;
+    const predictedExpense = currentMonthExpense + openInvoiceTotal;
     const expenseSummary = {
       realized: currentMonthExpense,
       predicted: predictedExpense,
