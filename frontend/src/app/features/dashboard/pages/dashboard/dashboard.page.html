@@ -74,14 +74,21 @@
             <circle
               *ngFor="let category of visibleCategories()"
               class="donut__segment"
+              [class.donut__segment--active]="isCategorySelected(category)"
+              [class.donut__segment--dimmed]="isCategoryDimmed(category)"
               cx="18"
               cy="18"
               r="16"
               fill="none"
-              stroke-width="4"
+              [attr.stroke-width]="isCategorySelected(category) ? 5.4 : 4"
               [attr.stroke-dasharray]="category.percentage + ' ' + (100 - category.percentage)"
               [attr.stroke-dashoffset]="-category.offset"
               [style.stroke]="category.color"
+              role="button"
+              tabindex="0"
+              (click)="selectCategory(category)"
+              (keydown.enter)="selectCategory(category)"
+              (keydown.space)="$event.preventDefault(); selectCategory(category)"
             />
           </svg>
           <div>
@@ -91,12 +98,19 @@
         </div>
 
         <div class="category-list">
-          <div class="category-list__item" *ngFor="let category of visibleCategories()">
+          <button
+            class="category-list__item"
+            type="button"
+            *ngFor="let category of visibleCategories()"
+            [class.category-list__item--active]="isCategorySelected(category)"
+            [class.category-list__item--dimmed]="isCategoryDimmed(category)"
+            (click)="selectCategory(category)"
+          >
             <span class="category-dot" [style.background]="category.color"></span>
             <span>{{ category.label }}</span>
             <span class="category-list__percentage">{{ category.percentageLabel }}</span>
             <strong>{{ category.value }}</strong>
-          </div>
+          </button>
         </div>
       </div>
     </article>

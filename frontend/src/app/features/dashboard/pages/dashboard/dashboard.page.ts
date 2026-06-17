@@ -28,6 +28,7 @@ interface MonthCashFlow {
 }
 
 interface CategoryItem {
+  id: string | null;
   label: string;
   value: string;
   rawValue: number;
@@ -71,6 +72,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   readonly openInvoiceExpense = signal(0);
   readonly selectedMonth = signal("");
   readonly expenseSummaryView = signal<ExpenseSummaryView>("actual");
+  readonly selectedCategoryId = signal<string | null>(null);
   readonly categories = signal<CategoryItem[]>([]);
   readonly months = signal<MonthCashFlow[]>([]);
   readonly cards = signal<Card[]>([]);
@@ -141,6 +143,19 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   visibleCategories(): CategoryItem[] {
     return this.categories().slice(0, 5);
+  }
+
+  selectCategory(category: CategoryItem): void {
+    this.selectedCategoryId.set(this.selectedCategoryId() === category.id ? null : category.id);
+  }
+
+  isCategorySelected(category: CategoryItem): boolean {
+    return this.selectedCategoryId() === category.id;
+  }
+
+  isCategoryDimmed(category: CategoryItem): boolean {
+    const selectedCategoryId = this.selectedCategoryId();
+    return Boolean(selectedCategoryId && selectedCategoryId !== category.id);
   }
 
   visibleRecentTransactions(): RecentTransaction[] {
@@ -412,10 +427,11 @@ export class DashboardPage implements OnInit, OnDestroy {
           return;
         }
 
-        const expenseSummary = this.getExpenseSummary(overview);
-
+        const periodCards = this.filterCardsForPeriod(cards, periodRange.startDate, periodRange.endDate);
+        const selectedMonth = overview.selectedMonth || month;
+        const expenseSummary = this.getExpenseSummary(overview, selectedMonth, periodCards);
         this.dashboardSummary.set(overview.summary);
-        this.selectedMonth.set(overview.selectedMonth || month);
+        this.selectedMonth.set(selectedMonth);
         this.currentMonthAccountExpense.set(expenseSummary.realized);
         this.openInvoiceExpense.set(expenseSummary.predicted);
         this.summaryCards.set(this.buildSummaryCards(overview.summary, overview.monthlyCashFlow));
@@ -424,7 +440,7 @@ export class DashboardPage implements OnInit, OnDestroy {
         this.months.set(this.buildMonths(overview.monthlyCashFlow));
         this.recentTransactions.set(overview.recentTransactions);
         this.balancesByAccount.set(overview.balancesByAccount);
-        this.cards.set(this.filterCardsForPeriod(cards, periodRange.startDate, periodRange.endDate));
+        this.cards.set(periodCards);
         this.goals.set(this.filterGoalsForPeriod(goals, periodRange.startDate, periodRange.endDate));
         this.hasLoadedOnce.set(true);
       },
@@ -470,6 +486,7 @@ export class DashboardPage implements OnInit, OnDestroy {
     this.goals.set([]);
     this.currentMonthAccountExpense.set(0);
     this.openInvoiceExpense.set(0);
+    this.selectedCategoryId.set(null);
   }
 
   private filterCardsForPeriod(cards: Card[], startDate: string, endDate: string): Card[] {
@@ -498,7 +515,13 @@ export class DashboardPage implements OnInit, OnDestroy {
   }
 
   private buildCategories(
-    expensesByCategory: { categoryName: string; amount: number | string; color?: string; icon?: string }[]
+    expensesByCategory: {
+      categoryId: string | null;
+      categoryName: string;
+      amount: number | string;
+      color?: string;
+      icon?: string;
+    }[]
   ): CategoryItem[] {
     const total = expensesByCategory.reduce((sum, item) => sum + this.toNumber(item.amount), 0);
     let offset = 0;
@@ -510,26 +533,27 @@ export class DashboardPage implements OnInit, OnDestroy {
       }))
       .sort((a, b) => b.rawValue - a.rawValue)
       .map((item, index) => {
-      const rawValue = this.toNumber(item.amount);
-      const percentage = total > 0 ? (rawValue / total) * 100 : 0;
-      const categoryOffset = offset;
-      offset += percentage;
+        const rawValue = this.toNumber(item.amount);
+        const percentage = total > 0 ? (rawValue / total) * 100 : 0;
+        const categoryOffset = offset;
+        offset += percentage;
 
-      return {
-        label: item.categoryName,
-        value: this.formatCurrency(item.amount),
-        rawValue,
-        color: item.color ?? "#22C55E",
-        icon: item.icon ?? "category",
-        percentage,
-        percentageLabel: `${percentage.toLocaleString("pt-BR", {
-          minimumFractionDigits: 1,
-          maximumFractionDigits: 1,
-        })}%`,
-        offset: categoryOffset,
-        tone: index === 0 ? "primary" : index === 1 ? "tertiary" : index === 2 ? "secondary" : "surface",
-      };
-    });
+        return {
+          id: item.categoryId,
+          label: item.categoryName,
+          value: this.formatCurrency(item.amount),
+          rawValue,
+          color: item.color ?? "#22C55E",
+          icon: item.icon ?? "category",
+          percentage,
+          percentageLabel: `${percentage.toLocaleString("pt-BR", {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          })}%`,
+          offset: categoryOffset,
+          tone: index === 0 ? "primary" : index === 1 ? "tertiary" : index === 2 ? "secondary" : "surface",
+        };
+      });
   }
 
   private buildMonths(monthlyCashFlow: { month: string; income: number; expense: number }[]): MonthCashFlow[] {
@@ -542,11 +566,11 @@ export class DashboardPage implements OnInit, OnDestroy {
       1
     );
 
-    return monthlyCashFlow.map((item, index) => ({
+    return monthlyCashFlow.map((item) => ({
       label: this.formatMonth(item.month),
       income: (item.income / maxValue) * 100,
       expense: (item.expense / maxValue) * 100,
-      active: index === monthlyCashFlow.length - 1,
+      active: item.month === this.selectedMonth(),
     }));
   }
 
@@ -586,22 +610,27 @@ export class DashboardPage implements OnInit, OnDestroy {
     return Math.max(0, values[this.expenseSummaryView()]);
   }
 
-  private getExpenseSummary(overview: DashboardOverview): { realized: number; predicted: number } {
-    const realized = Math.max(
-      0,
-      this.toNumber(overview.expenseSummary?.realized ?? overview.currentMonthExpense ?? overview.summary.expense)
-    );
-    const fallbackPredicted =
-      this.toNumber(overview.openInvoiceExpense) + this.toNumber(overview.currentMonthAccountExpense);
-    const predicted = Math.max(
-      0,
-      this.toNumber(overview.expenseSummary?.predicted ?? fallbackPredicted)
-    );
+  private getExpenseSummary(
+    overview: DashboardOverview,
+    selectedMonth: string,
+    periodCards: Card[]
+  ): { realized: number; predicted: number } {
+    const realized = this.getSelectedMonthExpense(overview.monthlyCashFlow, selectedMonth);
+    const cardInvoiceTotal = periodCards.reduce((sum, card) => sum + this.getCardPeriodAmount(card), 0);
+    const predicted = realized + cardInvoiceTotal;
 
     return {
       realized,
       predicted,
     };
+  }
+
+  private getSelectedMonthExpense(
+    monthlyCashFlow: { month: string; income: number; expense: number }[],
+    selectedMonth: string
+  ): number {
+    const selectedCashFlow = monthlyCashFlow.find((item) => item.month === selectedMonth);
+    return Math.max(0, this.toNumber(selectedCashFlow?.expense));
   }
 
   private getSelectedExpenseLabel(): string {
@@ -616,7 +645,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   private getSelectedExpenseTrend(): string {
     const labels: Record<ExpenseSummaryView, string> = {
       actual: "Todas as despesas",
-      invoice: "Fatura + sem cartao",
+      invoice: "Realizado + fatura",
     };
 
     return labels[this.expenseSummaryView()];
