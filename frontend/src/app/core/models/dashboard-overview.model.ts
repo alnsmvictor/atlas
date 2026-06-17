@@ -64,6 +64,7 @@ export interface ExpenseSummaryViewModel {
 export interface DashboardOverview {
   summary: DashboardSummary;
   expensesByCategory: ExpenseByCategory[];
+  predictedExpensesByCategory?: ExpenseByCategory[];
   monthlyCashFlow: MonthlyCashFlow[];
   recentTransactions: RecentTransaction[];
   balancesByAccount: AccountBalance[];

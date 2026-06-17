@@ -6,6 +6,12 @@ interface DashboardPeriodInput {
   endDate?: string;
 }
 
+interface CategoryExpenseItem {
+  categoryId: string | null;
+  amount: number;
+  transactions: number;
+}
+
 export class DashboardService {
   async summary(workspaceId: string, period?: { startDate: Date; endDate: Date }) {
     const accountsBalance = await dashboardRepository.getAccountsBalance(workspaceId);
@@ -48,24 +54,25 @@ export class DashboardService {
       requestedPeriod.endDate
     );
 
-    const categoryIds = expensesByCategoryRaw
+    const realizedCategoryExpenses = expensesByCategoryRaw.map((item) => ({
+      categoryId: item.categoryId,
+      amount: Number(item._sum.amount ?? 0),
+      transactions: item._count.id,
+    }));
+    const invoiceCategoryExpenses = await this.getInvoiceCategoryExpenses(workspaceId, openInvoices);
+    const predictedCategoryExpenses = this.mergeCategoryExpenses([
+      ...realizedCategoryExpenses,
+      ...invoiceCategoryExpenses,
+    ]);
+
+    const categoryIds = [...realizedCategoryExpenses, ...predictedCategoryExpenses]
       .map((item) => item.categoryId)
       .filter((id): id is string => Boolean(id));
 
     const categories = await dashboardRepository.getCategoriesByIds(categoryIds);
 
-    const expensesByCategory = expensesByCategoryRaw.map((item) => {
-      const category = categories.find((category) => category.id === item.categoryId);
-
-      return {
-        categoryId: item.categoryId,
-        categoryName: category?.name ?? "Sem categoria",
-        color: category?.color ?? "#22C55E",
-        icon: category?.icon ?? "category",
-        amount: item._sum.amount ?? 0,
-        transactions: item._count.id,
-      };
-    });
+    const expensesByCategory = this.hydrateCategoryExpenses(realizedCategoryExpenses, categories);
+    const predictedExpensesByCategory = this.hydrateCategoryExpenses(predictedCategoryExpenses, categories);
 
     const recentTransactions = await dashboardRepository.getRecentTransactions(
       workspaceId,
@@ -122,6 +129,7 @@ export class DashboardService {
     return {
       summary,
       expensesByCategory,
+      predictedExpensesByCategory,
       monthlyCashFlow: Array.from(monthlyMap.values()).map(({ month, income, expense }) => ({
         month,
         income,
@@ -208,6 +216,103 @@ export class DashboardService {
 
     // Faturas antigas podem estar com totalAmount desatualizado; a tela de Cards reconcilia por parcelas.
     return Math.max(0, totalAmount, installmentsTotal);
+  }
+
+  private hydrateCategoryExpenses(
+    expenses: CategoryExpenseItem[],
+    categories: { id: string; name: string; color: string | null; icon: string | null }[]
+  ) {
+    return expenses.map((item) => {
+      const category = categories.find((category) => category.id === item.categoryId);
+
+      return {
+        categoryId: item.categoryId,
+        categoryName: category?.name ?? "Sem categoria",
+        color: category?.color ?? "#22C55E",
+        icon: category?.icon ?? "category",
+        amount: item.amount,
+        transactions: item.transactions,
+      };
+    });
+  }
+
+  private mergeCategoryExpenses(expenses: CategoryExpenseItem[]): CategoryExpenseItem[] {
+    const categoryMap = new Map<string, CategoryExpenseItem>();
+
+    expenses.forEach((item) => {
+      const key = item.categoryId ?? "__uncategorized__";
+      const current = categoryMap.get(key) ?? {
+        categoryId: item.categoryId,
+        amount: 0,
+        transactions: 0,
+      };
+
+      current.amount += item.amount;
+      current.transactions += item.transactions;
+      categoryMap.set(key, current);
+    });
+
+    return Array.from(categoryMap.values());
+  }
+
+  private async getInvoiceCategoryExpenses(
+    workspaceId: string,
+    invoices: {
+      cardId: string;
+      closingDate: Date;
+      totalAmount: unknown;
+      installments?: { amount: unknown; transaction?: { categoryId: string | null } | null }[];
+    }[]
+  ): Promise<CategoryExpenseItem[]> {
+    const expenses: CategoryExpenseItem[] = [];
+
+    for (const invoice of invoices) {
+      if (this.getInvoiceDisplayTotal(invoice) <= 0) {
+        continue;
+      }
+
+      if (invoice.installments?.length) {
+        invoice.installments.forEach((installment) => {
+          expenses.push({
+            categoryId: installment.transaction?.categoryId ?? null,
+            amount: Number(installment.amount ?? 0),
+            transactions: 1,
+          });
+        });
+        continue;
+      }
+
+      const cycleStart = this.getInvoiceCycleStart(invoice.closingDate);
+      const cycleEnd = this.addDays(invoice.closingDate, 1);
+      const cycleExpenses = await dashboardRepository.getCardExpensesByCategory(
+        workspaceId,
+        invoice.cardId,
+        cycleStart,
+        cycleEnd
+      );
+
+      cycleExpenses.forEach((item) => {
+        expenses.push({
+          categoryId: item.categoryId,
+          amount: Number(item._sum.amount ?? 0),
+          transactions: item._count.id,
+        });
+      });
+    }
+
+    return this.mergeCategoryExpenses(expenses);
+  }
+
+  private getInvoiceCycleStart(closingDate: Date) {
+    return new Date(
+      closingDate.getFullYear(),
+      closingDate.getMonth() - 1,
+      closingDate.getDate() + 1
+    );
+  }
+
+  private addDays(date: Date, days: number) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
   }
 }
 

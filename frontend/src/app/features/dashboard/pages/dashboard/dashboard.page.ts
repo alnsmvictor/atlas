@@ -74,6 +74,8 @@ export class DashboardPage implements OnInit, OnDestroy {
   readonly expenseSummaryView = signal<ExpenseSummaryView>("actual");
   readonly selectedCategoryId = signal<string | null>(null);
   readonly categories = signal<CategoryItem[]>([]);
+  readonly realizedCategories = signal<CategoryItem[]>([]);
+  readonly predictedCategories = signal<CategoryItem[]>([]);
   readonly months = signal<MonthCashFlow[]>([]);
   readonly cards = signal<Card[]>([]);
   readonly goals = signal<Goal[]>([]);
@@ -360,6 +362,8 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   setExpenseSummaryView(view: ExpenseSummaryView): void {
     this.expenseSummaryView.set(view);
+    this.selectedCategoryId.set(null);
+    this.categories.set(this.getCategoriesForCurrentView());
     this.refreshSummaryCards();
   }
 
@@ -435,7 +439,9 @@ export class DashboardPage implements OnInit, OnDestroy {
         this.currentMonthAccountExpense.set(expenseSummary.realized);
         this.openInvoiceExpense.set(expenseSummary.predicted);
         this.summaryCards.set(this.buildSummaryCards(overview.summary, overview.monthlyCashFlow));
-        this.categories.set(this.buildCategories(overview.expensesByCategory));
+        this.realizedCategories.set(this.buildCategories(overview.expensesByCategory));
+        this.predictedCategories.set(this.buildCategories(overview.predictedExpensesByCategory ?? overview.expensesByCategory));
+        this.categories.set(this.getCategoriesForCurrentView());
         this.monthsRaw.set(overview.monthlyCashFlow);
         this.months.set(this.buildMonths(overview.monthlyCashFlow));
         this.recentTransactions.set(overview.recentTransactions);
@@ -478,6 +484,8 @@ export class DashboardPage implements OnInit, OnDestroy {
   private resetDashboardData(): void {
     this.summaryCards.set([]);
     this.categories.set([]);
+    this.realizedCategories.set([]);
+    this.predictedCategories.set([]);
     this.monthsRaw.set([]);
     this.months.set([]);
     this.recentTransactions.set([]);
@@ -585,6 +593,10 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   private activeGoals(): Goal[] {
     return this.goals().filter((goal) => goal.status === "ACTIVE");
+  }
+
+  private getCategoriesForCurrentView(): CategoryItem[] {
+    return this.expenseSummaryView() === "invoice" ? this.predictedCategories() : this.realizedCategories();
   }
 
   private getCardPeriodAmount(card: Card): number {

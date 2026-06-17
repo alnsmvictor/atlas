@@ -212,18 +212,50 @@ export class DashboardRepository {
         },
       },
       select: {
+        id: true,
+        cardId: true,
         totalAmount: true,
+        closingDate: true,
         dueDate: true,
         referenceMonth: true,
         referenceYear: true,
         installments: {
           select: {
             amount: true,
+            transaction: {
+              select: {
+                categoryId: true,
+              },
+            },
           },
         },
       },
       orderBy: {
         dueDate: "asc",
+      },
+    });
+  }
+
+  async getCardExpensesByCategory(workspaceId: string, cardId: string, startDate: Date, endDate: Date) {
+    return prisma.transaction.groupBy({
+      by: ["categoryId"],
+      where: {
+        workspaceId,
+        cardId,
+        type: "EXPENSE",
+        status: {
+          not: "CANCELED",
+        },
+        transactionDate: {
+          gte: startDate,
+          lt: endDate,
+        },
+      },
+      _sum: {
+        amount: true,
+      },
+      _count: {
+        id: true,
       },
     });
   }
