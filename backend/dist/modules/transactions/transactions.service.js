@@ -31,6 +31,7 @@ class TransactionsService {
             const createdTransaction = await transactions_repository_1.transactionsRepository.create({
                 workspaceId,
                 type: data.type,
+                status: this.getTransactionStatus(data),
                 amount: data.amount,
                 description: data.description,
                 sourceAccountId: data.sourceAccountId,
@@ -40,16 +41,13 @@ class TransactionsService {
                 transactionDate: data.transactionDate,
                 categoryId: data.categoryId,
             }, tx);
-            if (data.type === "EXPENSE" &&
-                data.cardId &&
-                data.installmentsCount &&
-                data.installmentsCount > 1) {
+            if (data.type === "EXPENSE" && data.cardId) {
                 await this.createInstallments({
                     workspaceId,
                     transactionId: createdTransaction.id,
                     cardId: data.cardId,
                     amount: data.amount,
-                    installmentsCount: data.installmentsCount,
+                    installmentsCount: data.installmentsCount ?? 1,
                     transactionDate: data.transactionDate,
                 }, tx);
             }
@@ -80,13 +78,14 @@ class TransactionsService {
             }, tx);
             const updatedTransaction = await transactions_repository_1.transactionsRepository.update(id, {
                 type: data.type,
+                status: this.getTransactionStatus(data),
                 amount: data.amount,
                 description: data.description,
-                sourceAccountId: data.sourceAccountId,
-                destinationAccountId: data.destinationAccountId,
-                cardId: data.cardId,
-                categoryId: data.categoryId,
-                notes: data.notes,
+                sourceAccountId: data.sourceAccountId ?? null,
+                destinationAccountId: data.destinationAccountId ?? null,
+                cardId: data.cardId ?? null,
+                categoryId: data.categoryId ?? null,
+                notes: data.notes ?? null,
                 transactionDate: data.transactionDate,
             }, tx);
             await this.applyTransactionImpact({
@@ -99,16 +98,13 @@ class TransactionsService {
                 installmentsCount: data.installmentsCount,
                 transactionDate: data.transactionDate,
             }, tx);
-            if (data.type === "EXPENSE" &&
-                data.cardId &&
-                data.installmentsCount &&
-                data.installmentsCount > 1) {
+            if (data.type === "EXPENSE" && data.cardId) {
                 await this.createInstallments({
                     workspaceId,
                     transactionId: updatedTransaction.id,
                     cardId: data.cardId,
                     amount: data.amount,
-                    installmentsCount: data.installmentsCount,
+                    installmentsCount: data.installmentsCount ?? 1,
                     transactionDate: data.transactionDate,
                 }, tx);
             }
@@ -178,12 +174,6 @@ class TransactionsService {
         }
         if (transaction.type === "EXPENSE" && transaction.cardId) {
             await cards_repository_1.cardsRepository.increaseUsedLimit(transaction.cardId, transaction.amount, tx);
-            if (!transaction.installmentsCount || transaction.installmentsCount <= 1) {
-                const invoice = transaction.transactionDate
-                    ? await this.getOrCreateInvoiceForDate(transaction.cardId, transaction.workspaceId, transaction.transactionDate, tx)
-                    : await card_invoices_service_1.cardInvoicesService.getOrCreateOpenInvoice(transaction.cardId, transaction.workspaceId, tx);
-                await card_invoices_repository_1.cardInvoicesRepository.increaseTotal(invoice.id, transaction.amount, tx);
-            }
         }
         if (transaction.type === "TRANSFER" &&
             transaction.sourceAccountId &&
@@ -309,6 +299,9 @@ class TransactionsService {
             ...transactionData,
             installmentsCount,
         };
+    }
+    getTransactionStatus(data) {
+        return data.type === "EXPENSE" && data.cardId ? "PENDING" : "PAID";
     }
 }
 exports.TransactionsService = TransactionsService;

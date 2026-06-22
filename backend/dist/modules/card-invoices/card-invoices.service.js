@@ -51,8 +51,8 @@ class CardInvoicesService {
         }
         const invoices = await card_invoices_repository_1.cardInvoicesRepository.findAllByCard(cardId, workspaceId);
         for (const invoice of invoices) {
-            const installmentsTotal = (invoice.installments ?? []).reduce((total, installment) => total + Number(installment.amount), 0);
-            if (installmentsTotal > 0 && Number(invoice.totalAmount) !== installmentsTotal) {
+            const installmentsTotal = this.calculateInvoiceInstallmentsTotal(invoice.installments ?? []);
+            if (Number(invoice.totalAmount) !== installmentsTotal) {
                 await card_invoices_repository_1.cardInvoicesRepository.setTotal(invoice.id, installmentsTotal, tx);
                 invoice.totalAmount = installmentsTotal;
             }
@@ -71,11 +71,25 @@ class CardInvoicesService {
         if (!account) {
             throw new AppError_1.AppError("Conta de pagamento não encontrada", 404);
         }
-        const amount = Number(invoice.totalAmount);
+        const amount = this.calculateInvoiceInstallmentsTotal(invoice.installments ?? []);
         return prisma_1.prisma.$transaction(async (tx) => {
             if (amount > 0) {
                 await accounts_repository_1.accountsRepository.decreaseBalance(accountId, amount, tx);
                 await cards_repository_1.cardsRepository.decreaseUsedLimit(invoice.cardId, amount, tx);
+            }
+            const transactionIds = (invoice.installments ?? []).map((installment) => installment.transactionId);
+            if (transactionIds.length > 0) {
+                await tx.transaction.updateMany({
+                    where: {
+                        id: {
+                            in: transactionIds,
+                        },
+                        workspaceId,
+                    },
+                    data: {
+                        status: "PAID",
+                    },
+                });
             }
             return card_invoices_repository_1.cardInvoicesRepository.markAsPaid(invoice.id, tx);
         }, PRISMA_TRANSACTION_OPTIONS);
@@ -103,6 +117,9 @@ class CardInvoicesService {
     getValidDay(year, month, day) {
         const lastDay = new Date(year, month, 0).getDate();
         return Math.min(day, lastDay);
+    }
+    calculateInvoiceInstallmentsTotal(installments) {
+        return Math.max(0, installments.reduce((total, installment) => total + Number(installment.amount ?? 0), 0));
     }
 }
 exports.CardInvoicesService = CardInvoicesService;

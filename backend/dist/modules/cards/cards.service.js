@@ -3,6 +3,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.cardsService = exports.CardsService = void 0;
 const AppError_1 = require("../../shared/errors/AppError");
 const accounts_repository_1 = require("../accounts/accounts.repository");
+const card_invoices_repository_1 = require("../card-invoices/card-invoices.repository");
+const card_invoices_service_1 = require("../card-invoices/card-invoices.service");
 const cards_repository_1 = require("./cards.repository");
 class CardsService {
     async create(workspaceId, data) {
@@ -39,7 +41,7 @@ class CardsService {
                 throw new AppError_1.AppError("Conta vinculada não encontrada", 404);
             }
         }
-        return cards_repository_1.cardsRepository.update(id, {
+        const updatedCard = await cards_repository_1.cardsRepository.update(id, {
             accountId: data.accountId,
             name: data.name,
             institution: data.institution,
@@ -51,6 +53,10 @@ class CardsService {
             color: data.color,
             icon: data.icon,
         });
+        if (card.closingDay !== data.closingDay || card.dueDay !== data.dueDay) {
+            await this.refreshInvoiceDates(id, workspaceId, data.closingDay, data.dueDay);
+        }
+        return updatedCard;
     }
     async delete(id, workspaceId) {
         const card = await cards_repository_1.cardsRepository.findById(id, workspaceId);
@@ -61,6 +67,19 @@ class CardsService {
         return {
             message: "Cartão removido com sucesso",
         };
+    }
+    async refreshInvoiceDates(cardId, workspaceId, closingDay, dueDay) {
+        const invoices = await card_invoices_repository_1.cardInvoicesRepository.findAllByCard(cardId, workspaceId);
+        for (const invoice of invoices) {
+            if (invoice.status === "PAID") {
+                continue;
+            }
+            const closingDate = card_invoices_service_1.cardInvoicesService.buildInvoiceClosingDate(invoice.referenceYear, invoice.referenceMonth, closingDay);
+            await card_invoices_repository_1.cardInvoicesRepository.updateDates(invoice.id, {
+                closingDate,
+                dueDate: card_invoices_service_1.cardInvoicesService.buildInvoiceDueDate(closingDate, dueDay),
+            });
+        }
     }
 }
 exports.CardsService = CardsService;

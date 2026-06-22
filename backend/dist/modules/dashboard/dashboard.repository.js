@@ -17,12 +17,18 @@ class DashboardRepository {
             },
         });
     }
-    async getTransactionsSummary(workspaceId) {
+    async getTransactionsSummary(workspaceId, startDate, endDate) {
         return prisma_1.prisma.transaction.groupBy({
             by: ["type"],
             where: {
                 workspaceId,
-                status: "PAID",
+                transactionDate: startDate && endDate ? {
+                    gte: startDate,
+                    lt: endDate,
+                } : undefined,
+                status: {
+                    not: "CANCELED",
+                },
             },
             _sum: {
                 amount: true,
@@ -32,15 +38,18 @@ class DashboardRepository {
             },
         });
     }
-    async getExpensesByCategory(workspaceId) {
+    async getExpensesByCategory(workspaceId, startDate, endDate) {
         return prisma_1.prisma.transaction.groupBy({
             by: ["categoryId"],
             where: {
                 workspaceId,
                 type: "EXPENSE",
-                status: "PAID",
-                categoryId: {
-                    not: null,
+                transactionDate: startDate && endDate ? {
+                    gte: startDate,
+                    lt: endDate,
+                } : undefined,
+                status: {
+                    not: "CANCELED",
                 },
             },
             _sum: {
@@ -60,11 +69,17 @@ class DashboardRepository {
             },
         });
     }
-    async getRecentTransactions(workspaceId) {
+    async getRecentTransactions(workspaceId, startDate, endDate) {
         return prisma_1.prisma.transaction.findMany({
             where: {
                 workspaceId,
-                status: "PAID",
+                transactionDate: startDate && endDate ? {
+                    gte: startDate,
+                    lt: endDate,
+                } : undefined,
+                status: {
+                    not: "CANCELED",
+                },
             },
             orderBy: {
                 transactionDate: "desc",
@@ -104,11 +119,17 @@ class DashboardRepository {
             },
         });
     }
-    async getMonthlyCashFlow(workspaceId) {
+    async getMonthlyCashFlow(workspaceId, startDate, endDate) {
         return prisma_1.prisma.transaction.findMany({
             where: {
                 workspaceId,
-                status: "PAID",
+                transactionDate: startDate && endDate ? {
+                    gte: startDate,
+                    lt: endDate,
+                } : undefined,
+                status: {
+                    not: "CANCELED",
+                },
                 type: {
                     in: ["INCOME", "EXPENSE"],
                 },
@@ -117,26 +138,116 @@ class DashboardRepository {
                 type: true,
                 amount: true,
                 transactionDate: true,
+                cardId: true,
             },
             orderBy: {
                 transactionDate: "asc",
             },
         });
     }
-    async getProjectedCardExpensesByDueDate(workspaceId, startDate, endDate) {
-        return prisma_1.prisma.cardInvoice.aggregate({
+    async getExpenseSummaryTransactions(workspaceId, startDate, endDate) {
+        const [allExpenses, accountExpenses] = await Promise.all([
+            prisma_1.prisma.transaction.aggregate({
+                where: {
+                    workspaceId,
+                    type: "EXPENSE",
+                    status: {
+                        not: "CANCELED",
+                    },
+                    transactionDate: {
+                        gte: startDate,
+                        lt: endDate,
+                    },
+                },
+                _sum: {
+                    amount: true,
+                },
+            }),
+            prisma_1.prisma.transaction.aggregate({
+                where: {
+                    workspaceId,
+                    type: "EXPENSE",
+                    cardId: null,
+                    sourceAccountId: {
+                        not: null,
+                    },
+                    status: {
+                        not: "CANCELED",
+                    },
+                    transactionDate: {
+                        gte: startDate,
+                        lt: endDate,
+                    },
+                },
+                _sum: {
+                    amount: true,
+                },
+            }),
+        ]);
+        return {
+            realized: allExpenses._sum.amount ?? 0,
+            accountExpenses: accountExpenses._sum.amount ?? 0,
+        };
+    }
+    async getOpenCardInvoices(workspaceId, startDate, endDate) {
+        return prisma_1.prisma.cardInvoice.findMany({
             where: {
                 workspaceId,
-                status: {
-                    in: ["OPEN", "CLOSED"],
+                status: "OPEN",
+                dueDate: startDate && endDate ? {
+                    gte: startDate,
+                    lt: endDate,
+                } : undefined,
+                card: {
+                    status: {
+                        not: "INACTIVE",
+                    },
                 },
-                dueDate: {
+            },
+            select: {
+                id: true,
+                cardId: true,
+                totalAmount: true,
+                closingDate: true,
+                dueDate: true,
+                referenceMonth: true,
+                referenceYear: true,
+                installments: {
+                    select: {
+                        amount: true,
+                        transaction: {
+                            select: {
+                                categoryId: true,
+                            },
+                        },
+                    },
+                },
+            },
+            orderBy: {
+                dueDate: "asc",
+            },
+        });
+    }
+    async getCardExpensesByCategory(workspaceId, cardId, startDate, endDate) {
+        return prisma_1.prisma.transaction.groupBy({
+            by: ["categoryId"],
+            where: {
+                workspaceId,
+                cardId,
+                type: "EXPENSE",
+                status: {
+                    not: "CANCELED",
+                },
+                transactionDate: {
                     gte: startDate,
                     lt: endDate,
                 },
             },
             _sum: {
-                totalAmount: true,
+                amount: true,
+            },
+            _count: {
+                id: true,
             },
         });
     }
