@@ -36,14 +36,15 @@ model Workspace {
 
   owner User @relation("WorkspaceOwner", fields: [ownerId], references: [id])
 
-  members      WorkspaceMember[]
-  accounts     Account[]
-  transactions Transaction[]
-  categories   Category[]
-  goals        Goal[]
-  cards        Card[]
-  cardInvoices CardInvoice[]
-  installments Installment[]
+  members       WorkspaceMember[]
+  accounts      Account[]
+  transactions  Transaction[]
+  categories    Category[]
+  goals         Goal[]
+  cards         Card[]
+  cardInvoices  CardInvoice[]
+  installments  Installment[]
+  subscriptions Subscription[]
 
   @@map("workspaces")
 }
@@ -94,10 +95,11 @@ model Account {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  workspace               Workspace     @relation(fields: [workspaceId], references: [id])
-  sourceTransactions      Transaction[] @relation("SourceAccount")
-  destinationTransactions Transaction[] @relation("DestinationAccount")
+  workspace               Workspace      @relation(fields: [workspaceId], references: [id])
+  sourceTransactions      Transaction[]  @relation("SourceAccount")
+  destinationTransactions Transaction[]  @relation("DestinationAccount")
   cards                   Card[]
+  subscriptions           Subscription[]
 
   @@map("accounts")
 }
@@ -161,7 +163,8 @@ model Category {
 
   workspace Workspace @relation(fields: [workspaceId], references: [id])
 
-  transactions Transaction[]
+  transactions  Transaction[]
+  subscriptions Subscription[]
 
   @@map("categories")
 }
@@ -239,8 +242,9 @@ model Card {
   workspace Workspace @relation(fields: [workspaceId], references: [id])
   account   Account?  @relation(fields: [accountId], references: [id])
 
-  transactions Transaction[]
-  invoices     CardInvoice[]
+  transactions  Transaction[]
+  subscriptions Subscription[]
+  invoices      CardInvoice[]
 
   @@map("cards")
 }
@@ -249,6 +253,20 @@ enum CardInvoiceStatus {
   OPEN
   CLOSED
   PAID
+}
+
+enum SubscriptionBillingCycle {
+  MONTHLY
+  BIMONTHLY
+  QUARTERLY
+  SEMIANNUAL
+  ANNUAL
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  CANCELED
 }
 
 model CardInvoice {
@@ -300,4 +318,36 @@ model Installment {
 
   @@unique([transactionId, installmentNumber])
   @@map("installments")
+}
+
+model Subscription {
+  id String @id @default(uuid())
+
+  workspaceId String  @map("workspace_id")
+  accountId   String? @map("account_id")
+  cardId      String? @map("card_id")
+  categoryId  String? @map("category_id")
+
+  name        String
+  description String?
+
+  amount Decimal
+
+  billingCycle    SubscriptionBillingCycle @map("billing_cycle")
+  nextBillingDate DateTime                 @map("next_billing_date")
+
+  status SubscriptionStatus @default(ACTIVE)
+
+  color String?
+  icon  String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  account   Account?  @relation(fields: [accountId], references: [id])
+  card      Card?     @relation(fields: [cardId], references: [id])
+  category  Category? @relation(fields: [categoryId], references: [id])
+
+  @@map("subscriptions")
 }
