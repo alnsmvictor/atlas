@@ -1,0 +1,386 @@
+<div class="subscriptions-page">
+  <header class="subscriptions-header">
+    <div>
+      <span>Atlas Subscriptions</span>
+      <h1>Assinaturas</h1>
+      <p>Controle seus gastos recorrentes.</p>
+    </div>
+
+    <button class="subscriptions-primary-action" type="button" (click)="openCreateModal()">
+      <span class="material-symbols-outlined" aria-hidden="true">add</span>
+      <span>Nova assinatura</span>
+    </button>
+  </header>
+
+  <section class="subscriptions-summary" aria-label="Resumo de assinaturas">
+    <article
+      *ngFor="let card of summaryCards()"
+      [class]="'subscription-summary-card subscription-summary-card--' + card.tone"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">{{ card.icon }}</span>
+      <p>{{ card.label }}</p>
+      <strong>{{ card.value }}</strong>
+      <small>{{ card.helper }}</small>
+    </article>
+  </section>
+
+  <div class="subscriptions-alert subscriptions-alert--error" *ngIf="!isLoading() && errorMessage()" role="alert">
+    <span class="material-symbols-outlined" aria-hidden="true">error</span>
+    <p>{{ errorMessage() }}</p>
+  </div>
+
+  <section class="subscriptions-state" *ngIf="isLoading()">
+    <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
+    <p>Carregando assinaturas...</p>
+  </section>
+
+  <section class="subscriptions-empty-state" *ngIf="!isLoading() && !errorMessage() && subscriptions().length === 0">
+    <div>
+      <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+    </div>
+    <h2>Nenhuma assinatura cadastrada</h2>
+    <p>Cadastre suas despesas recorrentes para acompanhar proximas cobrancas.</p>
+    <button class="subscriptions-primary-action" type="button" (click)="openCreateModal()">
+      <span class="material-symbols-outlined" aria-hidden="true">add</span>
+      <span>Nova assinatura</span>
+    </button>
+  </section>
+
+  <ng-container *ngIf="!isLoading() && !errorMessage() && subscriptions().length > 0">
+    <section class="subscriptions-main-grid">
+      <article class="next-renewal-card">
+        <div class="section-title">
+          <div>
+            <h2>Proxima renovacao</h2>
+            <p>Cobranca ativa mais proxima.</p>
+          </div>
+          <span class="material-symbols-outlined" aria-hidden="true">event_upcoming</span>
+        </div>
+
+        <ng-container *ngIf="nextSubscription() as subscription; else noNextRenewal">
+          <div class="next-renewal-card__body">
+            <div class="next-renewal-card__icon" [style.background]="getSubscriptionColor(subscription)">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ getSubscriptionIcon(subscription) }}</span>
+            </div>
+            <div>
+              <h3>{{ subscription.name }}</h3>
+              <p>{{ subscription.category?.name || subscription.description || "Sem categoria" }}</p>
+            </div>
+            <strong>{{ formatCurrency(subscription.amount) }}</strong>
+          </div>
+
+          <div class="next-renewal-card__details">
+            <span>{{ getDaysRemainingLabel(subscription) }}</span>
+            <span>{{ formatDate(subscription.nextBillingDate) }}</span>
+            <span>{{ getPaymentMethodLabel(subscription) }}</span>
+          </div>
+        </ng-container>
+
+        <ng-template #noNextRenewal>
+          <div class="next-renewal-card__empty">
+            <span class="material-symbols-outlined" aria-hidden="true">pause_circle</span>
+            <p>Nenhuma assinatura ativa no momento.</p>
+          </div>
+        </ng-template>
+      </article>
+
+      <article class="subscription-analysis">
+        <div class="section-title">
+          <div>
+            <h2>Analise mensal</h2>
+            <p>Distribuicao equivalente mensal.</p>
+          </div>
+        </div>
+
+        <div class="analysis-list" *ngIf="subscriptionsByCategory().length > 0; else noAnalysis">
+          <div class="analysis-item" *ngFor="let item of subscriptionsByCategory()">
+            <div>
+              <span class="analysis-dot" [style.background]="item.color"></span>
+              <strong>{{ item.label }}</strong>
+            </div>
+            <span>{{ item.value }}</span>
+            <div class="analysis-bar">
+              <i [style.width.%]="item.percentage" [style.background]="item.color"></i>
+            </div>
+            <small>{{ item.percentage }}%</small>
+          </div>
+        </div>
+
+        <ng-template #noAnalysis>
+          <div class="next-renewal-card__empty">
+            <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
+            <p>Sem assinaturas ativas para analisar.</p>
+          </div>
+        </ng-template>
+      </article>
+
+      <article class="subscriptions-insight">
+        <span class="material-symbols-outlined" aria-hidden="true">tips_and_updates</span>
+        <div>
+          <h2>Insight</h2>
+          <p>{{ insightText() }}</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="subscription-list">
+      <div class="section-title">
+        <div>
+          <h2>Suas assinaturas</h2>
+          <p>{{ subscriptions().length }} assinatura(s) cadastrada(s).</p>
+        </div>
+        <span>{{ activeSubscriptions().length }} ativa(s)</span>
+      </div>
+
+      <div class="subscription-items">
+        <article class="subscription-item" *ngFor="let subscription of visibleSubscriptions()">
+          <div class="subscription-item__icon" [style.background]="getSubscriptionColor(subscription)">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ getSubscriptionIcon(subscription) }}</span>
+          </div>
+
+          <div class="subscription-item__content">
+            <h3>{{ subscription.name }}</h3>
+            <p>{{ subscription.description || subscription.category?.name || "Assinatura recorrente" }}</p>
+            <div>
+              <span>{{ getBillingCycleLabel(subscription.billingCycle) }}</span>
+              <span>{{ getPaymentMethodLabel(subscription) }}</span>
+              <span>{{ formatDate(subscription.nextBillingDate) }}</span>
+            </div>
+          </div>
+
+          <div class="subscription-item__amount">
+            <strong>{{ formatCurrency(subscription.amount) }}</strong>
+            <span [class]="'subscription-status subscription-status--' + subscription.status.toLowerCase()">
+              {{ getStatusLabel(subscription.status) }}
+            </span>
+          </div>
+
+          <div class="subscription-item__actions">
+            <button type="button" aria-label="Editar assinatura" (click)="openEditModal(subscription)">
+              <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+            </button>
+            <button type="button" aria-label="Excluir assinatura" (click)="openDeleteConfirmation(subscription)">
+              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <button class="subscriptions-more" type="button" *ngIf="canShowMore()" (click)="showMore()">
+        Ver mais assinaturas
+      </button>
+    </section>
+  </ng-container>
+
+  <button class="subscriptions-fab" type="button" aria-label="Nova assinatura" (click)="openCreateModal()">
+    <span class="material-symbols-outlined" aria-hidden="true">add</span>
+  </button>
+
+  <div
+    class="subscription-modal"
+    *ngIf="isModalOpen()"
+    [class.subscription-modal--closing]="isModalClosing()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="subscription-modal-title"
+  >
+    <button class="subscription-modal__backdrop" type="button" aria-label="Fechar" (click)="closeModal()"></button>
+
+    <section class="subscription-modal__sheet">
+      <header class="subscription-modal__header">
+        <div>
+          <span>Atlas Subscriptions</span>
+          <h2 id="subscription-modal-title">{{ mode() === "edit" ? "Editar assinatura" : "Nova assinatura" }}</h2>
+          <p>{{ mode() === "edit" ? "Atualize os dados desta cobranca recorrente." : "Cadastre uma assinatura, servico ou plano recorrente." }}</p>
+        </div>
+        <button type="button" aria-label="Fechar" (click)="closeModal()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <form class="subscription-form" [formGroup]="subscriptionForm" (ngSubmit)="submitSubscription()">
+        <div class="subscription-preview">
+          <div class="subscription-preview__icon" [style.background]="subscriptionForm.controls.color.value">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ subscriptionForm.controls.icon.value }}</span>
+          </div>
+          <strong>{{ subscriptionForm.controls.name.value || "Minha assinatura" }}</strong>
+          <span>{{ formatCurrency(subscriptionForm.controls.amount.value) }} / {{ getBillingCycleLabel(subscriptionForm.controls.billingCycle.value) }}</span>
+        </div>
+
+        <div class="subscription-form__grid">
+          <label class="subscription-field subscription-field--wide">
+            <span>Nome</span>
+            <input type="text" formControlName="name" placeholder="Ex: Streaming mensal" />
+            <small *ngIf="hasFieldError('name', 'required')">Informe o nome da assinatura.</small>
+            <small *ngIf="hasFieldError('name', 'minlength')">Use pelo menos 2 caracteres.</small>
+          </label>
+
+          <label class="subscription-field subscription-field--wide">
+            <span>Descricao</span>
+            <textarea rows="3" formControlName="description" placeholder="Detalhes opcionais"></textarea>
+          </label>
+
+          <label class="subscription-field">
+            <span>Valor</span>
+            <input type="number" min="0.01" step="0.01" formControlName="amount" />
+            <small *ngIf="hasFieldError('amount', 'required')">Informe o valor.</small>
+            <small *ngIf="hasFieldError('amount', 'min')">O valor deve ser maior que zero.</small>
+          </label>
+
+          <label class="subscription-field">
+            <span>Proxima cobranca</span>
+            <input type="date" formControlName="nextBillingDate" />
+            <small *ngIf="hasFieldError('nextBillingDate', 'required')">Informe a data da proxima cobranca.</small>
+          </label>
+
+          <label class="subscription-field">
+            <span>Ciclo</span>
+            <select formControlName="billingCycle">
+              <option *ngFor="let cycle of billingCycles" [value]="cycle.value">{{ cycle.label }}</option>
+            </select>
+          </label>
+
+          <label class="subscription-field" *ngIf="mode() === 'edit'">
+            <span>Status</span>
+            <select formControlName="status">
+              <option *ngFor="let status of statuses" [value]="status.value">{{ status.label }}</option>
+            </select>
+          </label>
+
+          <label class="subscription-field subscription-field--wide">
+            <span>Categoria</span>
+            <select formControlName="categoryId">
+              <option value="">Sem categoria</option>
+              <option *ngFor="let category of categories()" [value]="category.id">{{ category.name }}</option>
+            </select>
+          </label>
+        </div>
+
+        <section class="subscription-payment">
+          <span>Forma de pagamento</span>
+          <div>
+            <button
+              type="button"
+              [class.subscription-payment__option--active]="subscriptionForm.controls.paymentMethod.value === 'ACCOUNT'"
+              (click)="onPaymentMethodChange('ACCOUNT')"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">account_balance</span>
+              Conta
+            </button>
+            <button
+              type="button"
+              [class.subscription-payment__option--active]="subscriptionForm.controls.paymentMethod.value === 'CARD'"
+              (click)="onPaymentMethodChange('CARD')"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">credit_card</span>
+              Cartao
+            </button>
+          </div>
+        </section>
+
+        <label class="subscription-field" *ngIf="subscriptionForm.controls.paymentMethod.value === 'ACCOUNT'">
+          <span>Conta</span>
+          <select formControlName="accountId">
+            <option value="">Selecione uma conta</option>
+            <option *ngFor="let account of accounts()" [value]="account.id">{{ account.name }} - {{ account.institution || account.type }}</option>
+          </select>
+          <small *ngIf="hasFieldError('accountId', 'required')">Selecione uma conta.</small>
+        </label>
+
+        <label class="subscription-field" *ngIf="subscriptionForm.controls.paymentMethod.value === 'CARD'">
+          <span>Cartao</span>
+          <select formControlName="cardId">
+            <option value="">Selecione um cartao</option>
+            <option *ngFor="let card of activeCards()" [value]="card.id">{{ card.name }} - {{ card.brand }}</option>
+          </select>
+          <small *ngIf="hasFieldError('cardId', 'required')">Selecione um cartao.</small>
+        </label>
+
+        <section class="subscription-picker">
+          <span>Icone</span>
+          <div class="subscription-icon-grid">
+            <button
+              type="button"
+              *ngFor="let icon of iconOptions"
+              class="subscription-icon-option"
+              [class.subscription-icon-option--active]="subscriptionForm.controls.icon.value === icon"
+              (click)="selectIcon(icon)"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">{{ icon }}</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="subscription-picker">
+          <span>Cor</span>
+          <div class="subscription-color-row">
+            <button
+              type="button"
+              *ngFor="let color of colorOptions"
+              class="subscription-color-option"
+              [style.background]="color"
+              [style.color]="color"
+              [class.subscription-color-option--active]="subscriptionForm.controls.color.value === color"
+              (click)="selectColor(color)"
+            ></button>
+            <label
+              class="subscription-color-custom"
+              [class.subscription-color-option--active]="isCustomColor()"
+              [style.--custom-color]="subscriptionForm.controls.color.value"
+              aria-label="Selecionar cor personalizada"
+            >
+              <input type="color" formControlName="color" />
+              <span class="material-symbols-outlined" aria-hidden="true">palette</span>
+            </label>
+          </div>
+        </section>
+
+        <div class="subscriptions-alert subscriptions-alert--error" *ngIf="modalErrorMessage()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ modalErrorMessage() }}</p>
+        </div>
+
+        <footer class="subscription-modal__actions">
+          <button class="subscriptions-secondary-action" type="button" (click)="closeModal()" [disabled]="isSubmitting()">
+            Cancelar
+          </button>
+          <button class="subscriptions-primary-action" type="submit" [disabled]="isSubmitting()">
+            <span class="subscriptions-spinner" *ngIf="isSubmitting()" aria-hidden="true"></span>
+            <span>{{ isSubmitting() ? "Salvando..." : (mode() === "edit" ? "Salvar alteracoes" : "Criar assinatura") }}</span>
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+
+  <div class="subscription-modal" *ngIf="subscriptionToDelete()" role="dialog" aria-modal="true" aria-labelledby="delete-subscription-title">
+    <button class="subscription-modal__backdrop" type="button" aria-label="Cancelar exclusao" (click)="closeDeleteConfirmation()"></button>
+
+    <section class="subscription-modal__sheet subscription-modal__sheet--small">
+      <header class="subscription-modal__header">
+        <div>
+          <span>Atlas Subscriptions</span>
+          <h2 id="delete-subscription-title">Excluir assinatura</h2>
+          <p>Tem certeza que deseja excluir esta assinatura?</p>
+        </div>
+      </header>
+
+      <div class="subscription-delete">
+        <div class="subscriptions-alert subscriptions-alert--error" *ngIf="deleteErrorMessage()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ deleteErrorMessage() }}</p>
+        </div>
+
+        <footer class="subscription-modal__actions">
+          <button class="subscriptions-secondary-action" type="button" (click)="closeDeleteConfirmation()" [disabled]="isDeleting()">
+            Cancelar
+          </button>
+          <button class="subscriptions-danger-action" type="button" (click)="confirmDeleteSubscription()" [disabled]="isDeleting()">
+            <span class="subscriptions-spinner" *ngIf="isDeleting()" aria-hidden="true"></span>
+            <span>{{ isDeleting() ? "Excluindo..." : "Excluir" }}</span>
+          </button>
+        </footer>
+      </div>
+    </section>
+  </div>
+</div>

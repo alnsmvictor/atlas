@@ -56,6 +56,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: "subscriptions",
+        loadComponent: () =>
+          import("./features/subscriptions/pages/subscriptions/subscriptions.page").then(
+            (m) => m.SubscriptionsPage,
+          ),
+      },
+      {
         path: "",
         redirectTo: "dashboard",
         pathMatch: "full",

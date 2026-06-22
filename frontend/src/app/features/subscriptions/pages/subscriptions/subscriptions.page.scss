@@ -1,0 +1,1042 @@
+:host {
+  display: block;
+}
+
+.subscriptions-page {
+  display: grid;
+  gap: 28px;
+  color: var(--atlas-text);
+}
+
+.material-symbols-outlined {
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  line-height: 1;
+}
+
+.subscriptions-header,
+.section-title,
+.subscription-item,
+.subscription-item__content div,
+.subscription-item__actions,
+.next-renewal-card__body,
+.next-renewal-card__details,
+.subscriptions-alert {
+  display: flex;
+  align-items: center;
+}
+
+.subscriptions-header {
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.subscriptions-header span,
+.subscription-modal__header span,
+.subscription-field > span,
+.subscription-picker > span,
+.subscription-payment > span {
+  color: var(--atlas-text-muted);
+  font-size: 12px;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.subscriptions-header h1,
+.subscriptions-header p,
+.section-title h2,
+.section-title p,
+.subscription-summary-card p,
+.subscription-summary-card small,
+.subscription-item h3,
+.subscription-item p,
+.next-renewal-card h3,
+.next-renewal-card p,
+.subscriptions-insight h2,
+.subscriptions-insight p,
+.subscriptions-alert p,
+.subscriptions-state p,
+.subscriptions-empty-state h2,
+.subscriptions-empty-state p {
+  margin: 0;
+}
+
+.subscriptions-header h1 {
+  margin: 6px 0;
+  color: var(--atlas-primary-dark);
+  font-size: 32px;
+  font-weight: 850;
+  line-height: 40px;
+}
+
+.subscriptions-header p,
+.section-title p {
+  color: var(--atlas-text-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.subscriptions-primary-action,
+.subscriptions-secondary-action,
+.subscriptions-danger-action,
+.subscriptions-more {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight: 850;
+  cursor: pointer;
+  border-radius: 14px;
+  transition: background 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.subscriptions-primary-action {
+  color: #ffffff;
+  background: var(--atlas-primary);
+  border: 0;
+  box-shadow: var(--atlas-shadow-card);
+}
+
+.subscriptions-primary-action span,
+.subscriptions-danger-action span {
+  color: #ffffff;
+}
+
+.subscriptions-primary-action:hover {
+  background: var(--atlas-primary-dark);
+}
+
+.subscriptions-secondary-action {
+  color: var(--atlas-text-muted);
+  background: var(--atlas-surface);
+  border: 1px solid var(--atlas-border);
+}
+
+.subscriptions-danger-action {
+  color: #ffffff;
+  background: var(--atlas-error);
+  border: 0;
+}
+
+.subscriptions-primary-action:disabled,
+.subscriptions-secondary-action:disabled,
+.subscriptions-danger-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.68;
+}
+
+.subscriptions-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.subscription-summary-card,
+.next-renewal-card,
+.subscription-analysis,
+.subscriptions-insight,
+.subscription-list,
+.subscriptions-state,
+.subscriptions-empty-state {
+  background: var(--atlas-surface);
+  border: 1px solid rgba(226, 232, 240, 0.86);
+  border-radius: 24px;
+  box-shadow: var(--atlas-shadow-card);
+}
+
+.subscription-summary-card {
+  display: grid;
+  gap: 8px;
+  min-height: 148px;
+  align-content: center;
+  padding: 22px;
+}
+
+.subscription-summary-card > .material-symbols-outlined {
+  color: var(--atlas-primary-dark);
+}
+
+.subscription-summary-card p,
+.subscription-summary-card small {
+  color: var(--atlas-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.subscription-summary-card strong {
+  color: var(--atlas-text);
+  font-size: 24px;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.subscription-summary-card--primary {
+  border-color: rgba(34, 197, 94, 0.22);
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.08), transparent 74%), var(--atlas-surface);
+}
+
+.subscription-summary-card--warning > .material-symbols-outlined {
+  color: #f59e0b;
+}
+
+.subscriptions-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.next-renewal-card,
+.subscription-analysis,
+.subscriptions-insight,
+.subscription-list {
+  display: grid;
+  gap: 22px;
+  padding: 24px;
+}
+
+.section-title {
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.section-title h2 {
+  color: var(--atlas-text);
+  font-size: 22px;
+  font-weight: 850;
+  line-height: 30px;
+}
+
+.section-title > span,
+.subscription-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 850;
+  border-radius: 999px;
+}
+
+.section-title > span {
+  color: var(--atlas-primary-dark);
+  background: var(--atlas-primary-soft);
+}
+
+.next-renewal-card__body {
+  gap: 16px;
+}
+
+.next-renewal-card__icon,
+.subscription-item__icon,
+.subscription-preview__icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #ffffff;
+}
+
+.next-renewal-card__icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+}
+
+.next-renewal-card__icon .material-symbols-outlined,
+.subscription-item__icon .material-symbols-outlined,
+.subscription-preview__icon .material-symbols-outlined {
+  color: #ffffff;
+}
+
+.next-renewal-card h3 {
+  color: var(--atlas-text);
+  font-size: 22px;
+  font-weight: 850;
+  line-height: 30px;
+}
+
+.next-renewal-card p {
+  color: var(--atlas-text-muted);
+  font-size: 13px;
+}
+
+.next-renewal-card__body strong {
+  margin-left: auto;
+  color: var(--atlas-text);
+  font-size: 24px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+.next-renewal-card__details {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.next-renewal-card__details span,
+.subscription-item__content div span {
+  padding: 7px 10px;
+  color: var(--atlas-text-muted);
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--atlas-surface-soft);
+  border-radius: 999px;
+}
+
+.next-renewal-card__empty {
+  display: grid;
+  min-height: 150px;
+  place-items: center;
+  gap: 10px;
+  color: var(--atlas-text-muted);
+  text-align: center;
+  background: var(--atlas-surface-soft);
+  border-radius: 18px;
+}
+
+.analysis-list {
+  display: grid;
+  gap: 14px;
+}
+
+.analysis-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.analysis-item > div:first-child {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.analysis-item strong {
+  overflow: hidden;
+  color: var(--atlas-text);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.analysis-item > span,
+.analysis-item small {
+  color: var(--atlas-text);
+  font-size: 13px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+.analysis-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+}
+
+.analysis-bar {
+  grid-column: 1 / -1;
+  height: 8px;
+  overflow: hidden;
+  background: var(--atlas-surface-soft);
+  border-radius: 999px;
+}
+
+.analysis-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.subscriptions-insight {
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  background: var(--atlas-surface-soft);
+}
+
+.subscriptions-insight > .material-symbols-outlined {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  color: var(--atlas-primary-dark);
+  background: var(--atlas-primary-soft);
+  border-radius: 16px;
+}
+
+.subscriptions-insight h2 {
+  color: var(--atlas-text);
+  font-size: 16px;
+  font-weight: 850;
+}
+
+.subscriptions-insight p {
+  margin-top: 4px;
+  color: var(--atlas-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.subscription-list {
+  gap: 18px;
+}
+
+.subscription-items {
+  display: grid;
+  gap: 12px;
+}
+
+.subscription-item {
+  gap: 16px;
+  padding: 16px;
+  background: var(--atlas-surface-soft);
+  border: 1px solid rgba(226, 232, 240, 0.82);
+  border-radius: 18px;
+}
+
+.subscription-item__icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+}
+
+.subscription-item__content {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.subscription-item h3 {
+  overflow: hidden;
+  color: var(--atlas-text);
+  font-size: 16px;
+  font-weight: 850;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subscription-item p {
+  margin-top: 2px;
+  color: var(--atlas-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.subscription-item__content div {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.subscription-item__amount {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.subscription-item__amount strong {
+  color: var(--atlas-text);
+  font-size: 18px;
+  font-weight: 850;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.subscription-status--active {
+  color: var(--atlas-primary-dark);
+  background: var(--atlas-primary-soft);
+}
+
+.subscription-status--paused {
+  color: #a16207;
+  background: #fef3c7;
+}
+
+.subscription-status--canceled {
+  color: var(--atlas-error);
+  background: rgba(186, 26, 26, 0.1);
+}
+
+.subscription-item__actions {
+  gap: 6px;
+}
+
+.subscription-item__actions button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: var(--atlas-text-muted);
+  cursor: pointer;
+  background: var(--atlas-surface);
+  border: 1px solid var(--atlas-border);
+  border-radius: 12px;
+}
+
+.subscriptions-more {
+  justify-self: center;
+  color: var(--atlas-primary-dark);
+  background: var(--atlas-primary-soft);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+}
+
+.subscriptions-alert {
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+}
+
+.subscriptions-alert--error {
+  color: var(--atlas-error);
+  background: rgba(186, 26, 26, 0.08);
+  border: 1px solid rgba(186, 26, 26, 0.16);
+}
+
+.subscriptions-alert p {
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.subscriptions-state,
+.subscriptions-empty-state {
+  display: grid;
+  place-items: center;
+  gap: 14px;
+  padding: 56px 24px;
+  text-align: center;
+}
+
+.subscriptions-empty-state div {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  color: var(--atlas-primary-dark);
+  background: var(--atlas-primary-soft);
+  border-radius: 999px;
+}
+
+.subscriptions-empty-state h2 {
+  color: var(--atlas-text);
+  font-size: 24px;
+  font-weight: 850;
+}
+
+.subscriptions-empty-state p,
+.subscriptions-state p {
+  color: var(--atlas-text-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.subscriptions-fab {
+  position: fixed;
+  right: 34px;
+  bottom: 34px;
+  z-index: 40;
+  display: none;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  color: #ffffff;
+  cursor: pointer;
+  background: var(--atlas-primary);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 14px 34px rgba(34, 197, 94, 0.28);
+}
+
+.subscriptions-fab .material-symbols-outlined {
+  color: #ffffff;
+  font-size: 30px;
+}
+
+.subscription-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.subscription-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  background: rgba(15, 23, 42, 0.42);
+  border: 0;
+  backdrop-filter: blur(12px);
+  animation: fadeIn 180ms ease both;
+}
+
+.subscription-modal__sheet {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(100%, 760px);
+  max-height: min(92dvh, 900px);
+  overflow: hidden;
+  background: var(--atlas-surface);
+  border: 1px solid rgba(226, 232, 240, 0.86);
+  border-radius: 28px;
+  box-shadow: var(--atlas-shadow-modal);
+  animation: modalIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.subscription-modal__sheet--small {
+  width: min(100%, 460px);
+}
+
+.subscription-modal--closing .subscription-modal__sheet {
+  animation: modalOut 200ms ease both;
+}
+
+.subscription-modal--closing .subscription-modal__backdrop {
+  animation: fadeOut 180ms ease both;
+}
+
+.subscription-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 28px 28px 20px;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), transparent), var(--atlas-surface);
+  border-bottom: 1px solid var(--atlas-border);
+}
+
+.subscription-modal__header h2,
+.subscription-modal__header p {
+  margin: 0;
+}
+
+.subscription-modal__header h2 {
+  margin-top: 8px;
+  color: var(--atlas-text);
+  font-size: 28px;
+  font-weight: 850;
+  line-height: 34px;
+}
+
+.subscription-modal__header p {
+  margin-top: 6px;
+  color: var(--atlas-text-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.subscription-modal__header button {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--atlas-text-muted);
+  cursor: pointer;
+  background: var(--atlas-surface-container-low);
+  border: 1px solid var(--atlas-border);
+  border-radius: 999px;
+}
+
+.subscription-form,
+.subscription-delete {
+  display: grid;
+  gap: 18px;
+  min-height: 0;
+  padding: 24px 28px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.subscription-preview {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 20px;
+  text-align: center;
+  background: var(--atlas-surface-container-low);
+  border: 1px solid var(--atlas-border);
+  border-radius: 22px;
+}
+
+.subscription-preview__icon {
+  width: 70px;
+  height: 70px;
+  border-radius: 999px;
+}
+
+.subscription-preview strong {
+  color: var(--atlas-text);
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.subscription-preview span {
+  color: var(--atlas-text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.subscription-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.subscription-field,
+.subscription-picker,
+.subscription-payment {
+  display: grid;
+  gap: 8px;
+}
+
+.subscription-field--wide {
+  grid-column: 1 / -1;
+}
+
+.subscription-field input,
+.subscription-field select,
+.subscription-field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  color: var(--atlas-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--atlas-surface-soft);
+  border: 1px solid var(--atlas-border);
+  border-radius: 14px;
+  outline: none;
+}
+
+.subscription-field textarea {
+  min-height: 86px;
+  padding-top: 12px;
+  resize: vertical;
+}
+
+.subscription-field input:focus,
+.subscription-field select:focus,
+.subscription-field textarea:focus {
+  border-color: rgba(34, 197, 94, 0.7);
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.12);
+}
+
+.subscription-field small {
+  color: var(--atlas-error);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 16px;
+}
+
+.subscription-payment > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.subscription-payment button {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--atlas-text-muted);
+  font-weight: 850;
+  cursor: pointer;
+  background: var(--atlas-surface-soft);
+  border: 1px solid var(--atlas-border);
+  border-radius: 14px;
+}
+
+.subscription-payment__option--active {
+  color: var(--atlas-primary-dark) !important;
+  background: var(--atlas-primary-soft) !important;
+  border-color: rgba(34, 197, 94, 0.32) !important;
+}
+
+.subscription-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.subscription-icon-option {
+  display: grid;
+  height: 46px;
+  place-items: center;
+  color: var(--atlas-text-muted);
+  cursor: pointer;
+  background: var(--atlas-surface-soft);
+  border: 1px solid var(--atlas-border);
+  border-radius: 14px;
+}
+
+.subscription-icon-option--active {
+  color: #ffffff;
+  background: var(--atlas-primary);
+  border-color: var(--atlas-primary);
+}
+
+.subscription-icon-option--active .material-symbols-outlined {
+  color: #ffffff;
+}
+
+.subscription-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.subscription-color-option {
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--atlas-border);
+}
+
+.subscription-color-option--active {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px currentColor;
+}
+
+.subscription-color-custom {
+  position: relative;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: var(--custom-color, var(--atlas-primary));
+  cursor: pointer;
+  background:
+    linear-gradient(var(--atlas-surface), var(--atlas-surface)) padding-box,
+    linear-gradient(135deg, #22c55e, #3b82f6, #8b5cf6, #ef4444) border-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+.subscription-color-custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.subscription-color-custom .material-symbols-outlined {
+  color: currentColor;
+  font-size: 18px;
+}
+
+.subscription-modal__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 14px 0 4px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), var(--atlas-surface) 30%);
+}
+
+.subscriptions-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.42);
+  border-top-color: #ffffff;
+  border-radius: 999px;
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modalOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 1180px) {
+  .subscriptions-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .subscriptions-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .subscriptions-page {
+    gap: 22px;
+    padding-bottom: 88px;
+  }
+
+  .subscriptions-header {
+    display: none;
+  }
+
+  .subscriptions-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .subscription-summary-card {
+    min-height: 132px;
+    padding: 18px;
+    border-radius: 20px;
+  }
+
+  .subscription-summary-card strong {
+    font-size: 20px;
+    line-height: 27px;
+  }
+
+  .next-renewal-card,
+  .subscription-analysis,
+  .subscriptions-insight,
+  .subscription-list {
+    padding: 20px;
+    border-radius: 22px;
+  }
+
+  .section-title {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .next-renewal-card__body,
+  .subscription-item {
+    align-items: flex-start;
+  }
+
+  .next-renewal-card__body strong {
+    margin-left: 0;
+  }
+
+  .subscription-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .subscription-item__amount,
+  .subscription-item__actions {
+    grid-column: 1 / -1;
+    justify-items: start;
+    margin-left: 0;
+  }
+
+  .subscription-item__actions {
+    display: flex;
+  }
+
+  .subscriptions-fab {
+    display: grid;
+    right: 22px;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .subscription-modal {
+    align-items: end;
+    padding: 0;
+  }
+
+  .subscription-modal__sheet {
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 24px 24px 0 0;
+  }
+
+  .subscription-modal__sheet--small {
+    height: auto;
+    max-height: 92dvh;
+  }
+
+  .subscription-modal__header {
+    padding: calc(20px + env(safe-area-inset-top)) 20px 18px;
+  }
+
+  .subscription-modal__header h2 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .subscription-form,
+  .subscription-delete {
+    padding: 20px 20px calc(22px + env(safe-area-inset-bottom));
+  }
+
+  .subscription-form__grid,
+  .subscription-payment > div {
+    grid-template-columns: 1fr;
+  }
+
+  .subscription-icon-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .subscription-modal__actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .subscription-modal__actions button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 430px) {
+  .subscriptions-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .analysis-item {
+    grid-template-columns: 1fr auto;
+  }
+}
