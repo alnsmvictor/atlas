@@ -431,9 +431,8 @@ export class DashboardPage implements OnInit, OnDestroy {
           return;
         }
 
-        const periodCards = this.filterCardsForPeriod(cards, periodRange.startDate, periodRange.endDate);
         const selectedMonth = overview.selectedMonth || month;
-        const expenseSummary = this.getExpenseSummary(overview, selectedMonth, periodCards);
+        const expenseSummary = this.getExpenseSummary(overview, selectedMonth, cards);
         this.dashboardSummary.set(overview.summary);
         this.selectedMonth.set(selectedMonth);
         this.currentMonthAccountExpense.set(expenseSummary.realized);
@@ -446,7 +445,7 @@ export class DashboardPage implements OnInit, OnDestroy {
         this.months.set(this.buildMonths(overview.monthlyCashFlow));
         this.recentTransactions.set(overview.recentTransactions);
         this.balancesByAccount.set(overview.balancesByAccount);
-        this.cards.set(periodCards);
+        this.cards.set(cards);
         this.goals.set(this.filterGoalsForPeriod(goals, periodRange.startDate, periodRange.endDate));
         this.hasLoadedOnce.set(true);
       },
@@ -495,13 +494,6 @@ export class DashboardPage implements OnInit, OnDestroy {
     this.currentMonthAccountExpense.set(0);
     this.openInvoiceExpense.set(0);
     this.selectedCategoryId.set(null);
-  }
-
-  private filterCardsForPeriod(cards: Card[], startDate: string, endDate: string): Card[] {
-    return cards.filter((card) => {
-      const invoice = this.getCurrentInvoice(card);
-      return invoice?.dueDate ? this.isDateInPeriod(invoice.dueDate, startDate, endDate) : false;
-    });
   }
 
   private filterGoalsForPeriod(goals: Goal[], startDate: string, endDate: string): Goal[] {

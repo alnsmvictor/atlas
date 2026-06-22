@@ -1,7 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit, computed, inject, signal } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
-import { finalize, forkJoin } from "rxjs";
+import { catchError, finalize, forkJoin, of } from "rxjs";
 import { Account } from "../../../../core/models/account.model";
 import { Card } from "../../../../core/models/card.model";
 import { Category } from "../../../../core/models/category.model";
@@ -212,10 +212,15 @@ export class SubscriptionsPage implements OnInit {
     this.errorMessage.set("");
 
     forkJoin({
-      subscriptions: this.subscriptionsService.getAll(),
-      accounts: this.accountsService.getAll(),
-      cards: this.cardsService.getAll(),
-      categories: this.categoriesService.getAll(),
+      subscriptions: this.subscriptionsService.getAll().pipe(
+        catchError(() => {
+          this.errorMessage.set("Nao foi possivel carregar suas assinaturas.");
+          return of<Subscription[]>([]);
+        })
+      ),
+      accounts: this.accountsService.getAll().pipe(catchError(() => of<Account[]>([]))),
+      cards: this.cardsService.getAll().pipe(catchError(() => of<Card[]>([]))),
+      categories: this.categoriesService.getAll().pipe(catchError(() => of<Category[]>([]))),
     }).pipe(
       finalize(() => {
         this.isLoading.set(false);
