@@ -189,15 +189,22 @@ class DashboardRepository {
             accountExpenses: accountExpenses._sum.amount ?? 0,
         };
     }
-    async getOpenCardInvoices(workspaceId, startDate, endDate) {
+    async getCardInvoicesForPeriod(workspaceId, startDate, endDate, referenceMonth, referenceYear) {
         return prisma_1.prisma.cardInvoice.findMany({
             where: {
                 workspaceId,
-                status: "OPEN",
-                dueDate: startDate && endDate ? {
-                    gte: startDate,
-                    lt: endDate,
-                } : undefined,
+                OR: [
+                    {
+                        dueDate: {
+                            gte: startDate,
+                            lt: endDate,
+                        },
+                    },
+                    {
+                        referenceMonth,
+                        referenceYear,
+                    },
+                ],
                 card: {
                     status: {
                         not: "INACTIVE",
@@ -225,6 +232,27 @@ class DashboardRepository {
             },
             orderBy: {
                 dueDate: "asc",
+            },
+        });
+    }
+    async getCardExpenseTotal(workspaceId, startDate, endDate) {
+        return prisma_1.prisma.transaction.aggregate({
+            where: {
+                workspaceId,
+                type: "EXPENSE",
+                cardId: {
+                    not: null,
+                },
+                status: {
+                    not: "CANCELED",
+                },
+                transactionDate: {
+                    gte: startDate,
+                    lt: endDate,
+                },
+            },
+            _sum: {
+                amount: true,
             },
         });
     }
