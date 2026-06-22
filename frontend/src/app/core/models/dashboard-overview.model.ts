@@ -72,5 +72,6 @@ export interface DashboardOverview {
   currentMonthExpense?: string | number;
   currentMonthAccountExpense?: string | number;
   openInvoiceExpense?: string | number;
+  cardInvoiceExpense?: string | number;
   selectedMonth?: string;
 }

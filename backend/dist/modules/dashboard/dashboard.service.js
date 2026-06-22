@@ -41,7 +41,7 @@ class DashboardService {
         const predictedExpensesByCategory = this.hydrateCategoryExpenses(predictedCategoryExpenses, categories);
         const recentTransactions = await dashboard_repository_1.dashboardRepository.getRecentTransactions(workspaceId, requestedPeriod.startDate, requestedPeriod.endDate);
         const balancesByAccount = await dashboard_repository_1.dashboardRepository.getBalancesByAccount(workspaceId);
-        const monthlyCashFlowRaw = await dashboard_repository_1.dashboardRepository.getMonthlyCashFlow(workspaceId, requestedPeriod.startDate, requestedPeriod.endDate);
+        const monthlyCashFlowRaw = await dashboard_repository_1.dashboardRepository.getMonthlyCashFlow(workspaceId);
         const monthlyMap = new Map();
         monthlyCashFlowRaw.forEach((transaction) => {
             const date = new Date(transaction.transactionDate);
@@ -87,6 +87,7 @@ class DashboardService {
             currentMonthExpense,
             currentMonthAccountExpense,
             openInvoiceExpense: predictedExpense,
+            cardInvoiceExpense: openInvoiceTotal,
             selectedMonth: dashboardMonthKey,
         };
     }

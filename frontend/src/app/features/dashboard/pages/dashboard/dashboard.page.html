@@ -157,12 +157,12 @@
         </a>
       </div>
 
-      <div class="empty-state empty-state--panel" *ngIf="!isLoading() && cards().length === 0">
+      <div class="empty-state empty-state--panel" *ngIf="!isLoading() && cards().length === 0 && cardInvoiceExpense() <= 0">
         <span class="material-symbols-outlined" aria-hidden="true">credit_card</span>
         <strong>Nenhum cartao cadastrado</strong>
       </div>
 
-      <div class="card-spending" *ngIf="cards().length > 0">
+      <div class="card-spending" *ngIf="cards().length > 0 || cardInvoiceExpense() > 0">
         <div class="card-spending__headline">
           <span>Faturas do periodo</span>
           <strong>{{ cardSpendingTotal() }}</strong>

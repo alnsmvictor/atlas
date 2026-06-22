@@ -70,6 +70,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   readonly dashboardSummary = signal<DashboardSummary | null>(null);
   readonly currentMonthAccountExpense = signal(0);
   readonly openInvoiceExpense = signal(0);
+  readonly cardInvoiceExpense = signal(0);
   readonly selectedMonth = signal("");
   readonly expenseSummaryView = signal<ExpenseSummaryView>("actual");
   readonly selectedCategoryId = signal<string | null>(null);
@@ -144,7 +145,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   }
 
   visibleCategories(): CategoryItem[] {
-    return this.categories().slice(0, 5);
+    return this.categories();
   }
 
   selectCategory(category: CategoryItem): void {
@@ -320,7 +321,11 @@ export class DashboardPage implements OnInit, OnDestroy {
   }
 
   cardSpendingTotal(): string {
-    const total = this.cards().reduce((sum, card) => sum + this.getCardPeriodAmount(card), 0);
+    const invoiceTotal = this.cardInvoiceExpense();
+    const total = invoiceTotal > 0
+      ? invoiceTotal
+      : this.cards().reduce((sum, card) => sum + this.getCardPeriodAmount(card), 0);
+
     return this.formatCurrency(total);
   }
 
@@ -437,6 +442,7 @@ export class DashboardPage implements OnInit, OnDestroy {
         this.selectedMonth.set(selectedMonth);
         this.currentMonthAccountExpense.set(expenseSummary.realized);
         this.openInvoiceExpense.set(expenseSummary.predicted);
+        this.cardInvoiceExpense.set(this.toNumber(overview.cardInvoiceExpense));
         this.summaryCards.set(this.buildSummaryCards(overview.summary, overview.monthlyCashFlow));
         this.realizedCategories.set(this.buildCategories(overview.expensesByCategory));
         this.predictedCategories.set(this.buildCategories(overview.predictedExpensesByCategory ?? overview.expensesByCategory));
@@ -493,6 +499,7 @@ export class DashboardPage implements OnInit, OnDestroy {
     this.goals.set([]);
     this.currentMonthAccountExpense.set(0);
     this.openInvoiceExpense.set(0);
+    this.cardInvoiceExpense.set(0);
     this.selectedCategoryId.set(null);
   }
 
@@ -619,6 +626,13 @@ export class DashboardPage implements OnInit, OnDestroy {
     selectedMonth: string,
     periodCards: Card[]
   ): { realized: number; predicted: number } {
+    if (overview.expenseSummary) {
+      return {
+        realized: Math.max(0, this.toNumber(overview.expenseSummary.realized)),
+        predicted: Math.max(0, this.toNumber(overview.expenseSummary.predicted)),
+      };
+    }
+
     const realized = this.getSelectedMonthExpense(overview.monthlyCashFlow, selectedMonth);
     const cardInvoiceTotal = periodCards.reduce((sum, card) => sum + this.getCardPeriodAmount(card), 0);
     const predicted = realized + cardInvoiceTotal;

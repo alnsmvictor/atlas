@@ -80,11 +80,7 @@ export class DashboardService {
       requestedPeriod.endDate
     );
     const balancesByAccount = await dashboardRepository.getBalancesByAccount(workspaceId);
-    const monthlyCashFlowRaw = await dashboardRepository.getMonthlyCashFlow(
-      workspaceId,
-      requestedPeriod.startDate,
-      requestedPeriod.endDate
-    );
+    const monthlyCashFlowRaw = await dashboardRepository.getMonthlyCashFlow(workspaceId);
     const monthlyMap = new Map<string, { month: string; income: number; expense: number; accountExpense: number }>();
 
     monthlyCashFlowRaw.forEach((transaction) => {
@@ -141,6 +137,7 @@ export class DashboardService {
       currentMonthExpense,
       currentMonthAccountExpense,
       openInvoiceExpense: predictedExpense,
+      cardInvoiceExpense: openInvoiceTotal,
       selectedMonth: dashboardMonthKey,
     };
   }
