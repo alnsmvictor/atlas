@@ -36,16 +36,18 @@ model Workspace {
 
   owner User @relation("WorkspaceOwner", fields: [ownerId], references: [id])
 
-  members       WorkspaceMember[]
-  accounts      Account[]
-  transactions  Transaction[]
-  categories    Category[]
-  goals         Goal[]
-  cards         Card[]
-  cardInvoices  CardInvoice[]
-  installments  Installment[]
-  subscriptions Subscription[]
-  subscriptionCharges SubscriptionCharge[]
+  members                 WorkspaceMember[]
+  accounts                Account[]
+  transactions            Transaction[]
+  categories              Category[]
+  goals                   Goal[]
+  cards                   Card[]
+  cardInvoices            CardInvoice[]
+  installments            Installment[]
+  subscriptions           Subscription[]
+  subscriptionCharges     SubscriptionCharge[]
+  investments             Investment[]
+  investmentContributions InvestmentContribution[]
 
   @@map("workspaces")
 }
@@ -101,6 +103,7 @@ model Account {
   destinationTransactions Transaction[]  @relation("DestinationAccount")
   cards                   Card[]
   subscriptions           Subscription[]
+  investments             Investment[]
 
   @@map("accounts")
 }
@@ -147,12 +150,12 @@ model Transaction {
 
   workspace Workspace @relation(fields: [workspaceId], references: [id])
 
-  sourceAccount      Account?      @relation("SourceAccount", fields: [sourceAccountId], references: [id])
-  destinationAccount Account?      @relation("DestinationAccount", fields: [destinationAccountId], references: [id])
-  categoryId         String?       @map("category_id")
-  category           Category?     @relation(fields: [categoryId], references: [id])
-  card               Card?         @relation(fields: [cardId], references: [id])
-  installments       Installment[]
+  sourceAccount       Account?             @relation("SourceAccount", fields: [sourceAccountId], references: [id])
+  destinationAccount  Account?             @relation("DestinationAccount", fields: [destinationAccountId], references: [id])
+  categoryId          String?              @map("category_id")
+  category            Category?            @relation(fields: [categoryId], references: [id])
+  card                Card?                @relation(fields: [cardId], references: [id])
+  installments        Installment[]
   subscriptionCharges SubscriptionCharge[]
 
   @@map("transactions")
@@ -356,10 +359,10 @@ model Subscription {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id])
-  account   Account?  @relation(fields: [accountId], references: [id])
-  card      Card?     @relation(fields: [cardId], references: [id])
-  category  Category? @relation(fields: [categoryId], references: [id])
+  workspace Workspace            @relation(fields: [workspaceId], references: [id])
+  account   Account?             @relation(fields: [accountId], references: [id])
+  card      Card?                @relation(fields: [cardId], references: [id])
+  category  Category?            @relation(fields: [categoryId], references: [id])
   charges   SubscriptionCharge[]
 
   @@map("subscriptions")
@@ -382,4 +385,99 @@ model SubscriptionCharge {
 
   @@unique([subscriptionId, referenceDate])
   @@map("subscription_charges")
+}
+
+enum InvestmentType {
+  FIXED_INCOME
+  STOCK
+  FII
+  FUND
+  CRYPTO
+  TREASURY
+  OTHER
+}
+
+enum InvestmentIndexType {
+  CDI
+  SELIC
+  IPCA
+  PREFIXED
+  NONE
+}
+
+enum InvestmentStatus {
+  ACTIVE
+  REDEEMED
+  CLOSED
+}
+
+enum InvestmentContributionType {
+  CONTRIBUTION
+  WITHDRAWAL
+  YIELD
+}
+
+model Investment {
+  id String @id @default(uuid())
+
+  workspaceId String  @map("workspace_id")
+  accountId   String? @map("account_id")
+
+  name        String
+  institution String?
+  type        InvestmentType
+
+  investedAmount Decimal @default(0) @map("invested_amount")
+  currentAmount  Decimal @default(0) @map("current_amount")
+
+  indexType    InvestmentIndexType @default(NONE) @map("index_type")
+  indexPercent Decimal?            @map("index_percent")
+
+  investmentDate DateTime  @map("investment_date")
+  maturityDate   DateTime? @map("maturity_date")
+
+  liquidity String?
+
+  quantity     Decimal?
+  averagePrice Decimal? @map("average_price")
+
+  notes String?
+
+  status InvestmentStatus @default(ACTIVE)
+
+  color String?
+  icon  String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  account   Account?  @relation(fields: [accountId], references: [id])
+
+  contributions InvestmentContribution[]
+
+  @@map("investments")
+}
+
+model InvestmentContribution {
+  id String @id @default(uuid())
+
+  workspaceId  String @map("workspace_id")
+  investmentId String @map("investment_id")
+
+  type InvestmentContributionType
+
+  amount Decimal
+
+  referenceDate DateTime @map("reference_date")
+
+  notes String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id])
+  investment Investment @relation(fields: [investmentId], references: [id], onDelete: Cascade)
+
+  @@index([investmentId])
+  @@map("investment_contributions")
 }

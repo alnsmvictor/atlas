@@ -1,0 +1,21 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.investmentsRoutes = void 0;
+const express_1 = require("express");
+const auth_middleware_1 = require("../../middlewares/auth.middleware");
+const workspace_middleware_1 = require("../../middlewares/workspace.middleware");
+const investments_controller_1 = require("./investments.controller");
+const investmentsRoutes = (0, express_1.Router)();
+exports.investmentsRoutes = investmentsRoutes;
+investmentsRoutes.post("/", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, investments_controller_1.investmentsController.create);
+investmentsRoutes.get("/", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, investments_controller_1.investmentsController.findAll);
+investmentsRoutes.get("/summary", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, investments_controller_1.investmentsController.getSummary);
+investmentsRoutes.get("/distribution", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, investments_controller_1.investmentsController.getDistribution);
+investmentsRoutes.get("/:id", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, investments_controller_1.investmentsController.findById);
+investmentsRoutes.put("/:id", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, investments_controller_1.investmentsController.update);
+investmentsRoutes.delete("/:id", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, investments_controller_1.investmentsController.delete);
+investmentsRoutes.post("/:id/contributions", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, investments_controller_1.investmentsController.addContribution);
+investmentsRoutes.get("/:id/contributions", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, investments_controller_1.investmentsController.getContributions);
+investmentsRoutes.post("/:id/withdrawals", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, investments_controller_1.investmentsController.withdraw);
+investmentsRoutes.patch("/:id/value", auth_middleware_1.authMiddleware, workspace_middleware_1.workspaceMiddleware, investments_controller_1.investmentsController.updateValue);
+//# sourceMappingURL=investments.routes.js.map

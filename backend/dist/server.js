@@ -19,6 +19,7 @@ const goals_routes_1 = require("./modules/goals/goals.routes");
 const cards_routes_1 = require("./modules/cards/cards.routes");
 const card_invoices_routes_1 = require("./modules/card-invoices/card-invoices.routes");
 const subscriptions_routes_1 = require("./modules/subscriptions/subscriptions.routes");
+const investments_routes_1 = require("./modules/investments/investments.routes");
 const app = (0, express_1.default)();
 app.use((0, cors_1.default)({
     origin: true,
@@ -37,6 +38,7 @@ app.use("/api/v1/dashboard", dashboard_routes_1.dashboardRoutes);
 app.use("/api/v1/goals", goals_routes_1.goalsRoutes);
 app.use("/api/v1/cards", cards_routes_1.cardsRoutes);
 app.use("/api/v1/subscriptions", subscriptions_routes_1.subscriptionsRoutes);
+app.use("/api/v1/investments", investments_routes_1.investmentsRoutes);
 app.use("/api/v1", card_invoices_routes_1.cardInvoicesRoutes);
 app.use(error_middleware_1.errorMiddleware);
 app.listen(env_1.env.PORT, () => {
