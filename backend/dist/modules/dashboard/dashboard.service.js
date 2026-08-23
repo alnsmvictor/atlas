@@ -27,7 +27,14 @@ class DashboardService {
         const requestedPeriod = this.resolvePeriod(periodInput);
         const summary = await this.summary(workspaceId, requestedPeriod);
         const { month: referenceMonth, year: referenceYear } = this.getPeriodReference(requestedPeriod.monthKey);
-        const cardInvoices = await dashboard_repository_1.dashboardRepository.getCardInvoicesForPeriod(workspaceId, requestedPeriod.startDate, requestedPeriod.endDate, referenceMonth, referenceYear);
+        const periodCardInvoices = await dashboard_repository_1.dashboardRepository.getCardInvoicesForPeriod(workspaceId, requestedPeriod.startDate, requestedPeriod.endDate, referenceMonth, referenceYear);
+        const currentOpenInvoices = this.isCurrentPeriod(requestedPeriod)
+            ? await dashboard_repository_1.dashboardRepository.getOpenCardInvoices(workspaceId)
+            : [];
+        const cardInvoices = this.mergeInvoices([
+            ...periodCardInvoices,
+            ...currentOpenInvoices,
+        ]);
         const expenseSummaryTransactions = await dashboard_repository_1.dashboardRepository.getExpenseSummaryTransactions(workspaceId, requestedPeriod.startDate, requestedPeriod.endDate);
         const expensesByCategoryRaw = await dashboard_repository_1.dashboardRepository.getExpensesByCategory(workspaceId, requestedPeriod.startDate, requestedPeriod.endDate);
         const realizedCategoryExpenses = expensesByCategoryRaw.map((item) => ({
@@ -160,8 +167,22 @@ class DashboardService {
     getInvoiceDisplayTotal(invoice) {
         const totalAmount = Number(invoice.totalAmount ?? 0);
         const installmentsTotal = (invoice.installments ?? []).reduce((total, installment) => total + Number(installment.amount ?? 0), 0);
-        // Faturas antigas podem estar com totalAmount desatualizado; a tela de Cards reconcilia por parcelas.
-        return Math.max(0, totalAmount, installmentsTotal);
+        // Quando ha parcelas vinculadas, elas sao a fonte correta do valor mensal da fatura.
+        return Math.max(0, invoice.installments?.length ? installmentsTotal : totalAmount);
+    }
+    isCurrentPeriod(period) {
+        const today = new Date();
+        const currentMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+        const currentMonthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+        return period.startDate.getTime() === currentMonthStart.getTime()
+            && period.endDate.getTime() === currentMonthEnd.getTime();
+    }
+    mergeInvoices(invoices) {
+        const invoiceMap = new Map();
+        invoices.forEach((invoice) => {
+            invoiceMap.set(invoice.id, invoice);
+        });
+        return Array.from(invoiceMap.values());
     }
     hydrateCategoryExpenses(expenses, categories) {
         return expenses.map((item) => {

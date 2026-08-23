@@ -44,13 +44,20 @@ export class DashboardService {
     const requestedPeriod = this.resolvePeriod(periodInput);
     const summary = await this.summary(workspaceId, requestedPeriod);
     const { month: referenceMonth, year: referenceYear } = this.getPeriodReference(requestedPeriod.monthKey);
-    const cardInvoices = await dashboardRepository.getCardInvoicesForPeriod(
+    const periodCardInvoices = await dashboardRepository.getCardInvoicesForPeriod(
       workspaceId,
       requestedPeriod.startDate,
       requestedPeriod.endDate,
       referenceMonth,
       referenceYear
     );
+    const currentOpenInvoices = this.isCurrentPeriod(requestedPeriod)
+      ? await dashboardRepository.getOpenCardInvoices(workspaceId)
+      : [];
+    const cardInvoices = this.mergeInvoices([
+      ...periodCardInvoices,
+      ...currentOpenInvoices,
+    ]);
     const expenseSummaryTransactions = await dashboardRepository.getExpenseSummaryTransactions(
       workspaceId,
       requestedPeriod.startDate,
@@ -232,8 +239,27 @@ export class DashboardService {
       0
     );
 
-    // Faturas antigas podem estar com totalAmount desatualizado; a tela de Cards reconcilia por parcelas.
-    return Math.max(0, totalAmount, installmentsTotal);
+    // Quando ha parcelas vinculadas, elas sao a fonte correta do valor mensal da fatura.
+    return Math.max(0, invoice.installments?.length ? installmentsTotal : totalAmount);
+  }
+
+  private isCurrentPeriod(period: { startDate: Date; endDate: Date }) {
+    const today = new Date();
+    const currentMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const currentMonthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+
+    return period.startDate.getTime() === currentMonthStart.getTime()
+      && period.endDate.getTime() === currentMonthEnd.getTime();
+  }
+
+  private mergeInvoices<T extends { id: string }>(invoices: T[]): T[] {
+    const invoiceMap = new Map<string, T>();
+
+    invoices.forEach((invoice) => {
+      invoiceMap.set(invoice.id, invoice);
+    });
+
+    return Array.from(invoiceMap.values());
   }
 
   private hydrateCategoryExpenses(

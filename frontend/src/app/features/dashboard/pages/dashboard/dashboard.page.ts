@@ -72,7 +72,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   readonly openInvoiceExpense = signal(0);
   readonly cardInvoiceExpense = signal(0);
   readonly selectedMonth = signal("");
-  readonly expenseSummaryView = signal<ExpenseSummaryView>("actual");
+  readonly expenseSummaryView = signal<ExpenseSummaryView>("invoice");
   readonly selectedCategoryId = signal<string | null>(null);
   readonly categories = signal<CategoryItem[]>([]);
   readonly realizedCategories = signal<CategoryItem[]>([]);
