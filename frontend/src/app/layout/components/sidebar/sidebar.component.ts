@@ -24,11 +24,11 @@ export class SidebarComponent {
     { icon: 'account_balance', label: 'Contas', route: '/app/accounts' },
     { icon: 'credit_card', label: 'Cartões', route: '/app/cards' },
     { icon: 'receipt_long', label: 'Transações', route: '/app/transactions' },
+    { icon: 'event_repeat', label: 'Assinaturas', route: '/app/subscriptions' },
     { icon: 'track_changes', label: 'Metas', route: '/app/goals' },
     { icon: 'monitoring', label: 'Investimentos', route: '/app/investments' },
-    { icon: 'event_repeat', label: 'Assinaturas', route: '/app/subscriptions' },
-    { icon: 'account_balance_wallet', label: 'Dívidas', route: '/app/debts' },
-    { icon: 'bar_chart', label: 'Relatórios', route: '/app/reports' },
+    // { icon: 'account_balance_wallet', label: 'Dívidas', route: '/app/debts' },
+    // { icon: 'bar_chart', label: 'Relatórios', route: '/app/reports' },
     { icon: 'settings', label: 'Configurações', route: '/app/settings' },
   ];
 }
