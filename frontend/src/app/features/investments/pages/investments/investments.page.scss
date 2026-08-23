@@ -109,11 +109,21 @@
   box-shadow: var(--atlas-shadow-card);
 }
 
+.investments-primary-action--danger {
+  background: var(--atlas-error) !important;
+}
+
 .investments-primary-action span {
   color: #ffffff;
 }
 
 .investments-primary-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.investments-secondary-action:disabled,
+.planning-card header button:disabled {
   cursor: not-allowed;
   opacity: 0.62;
 }
@@ -203,6 +213,47 @@
 .summary-card--positive strong,
 .is-positive {
   color: var(--atlas-primary-dark) !important;
+}
+
+.summary-card--negative strong,
+.is-negative {
+  color: var(--atlas-error) !important;
+}
+
+.investments-alert,
+.investments-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+}
+
+.investments-alert p,
+.investments-state p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.investments-alert--error {
+  color: var(--atlas-error);
+  background: rgba(186, 26, 26, 0.08);
+  border: 1px solid rgba(186, 26, 26, 0.14);
+}
+
+.investments-alert--error span,
+.investments-alert--error p {
+  color: var(--atlas-error);
+}
+
+.investments-state {
+  min-height: 180px;
+  justify-content: center;
+  color: var(--atlas-text-muted);
+  background: var(--atlas-surface);
+  border: 1px solid var(--atlas-border);
+  box-shadow: var(--atlas-shadow-card);
 }
 
 .summary-card p {
@@ -307,6 +358,33 @@
   justify-self: end;
 }
 
+.analytics-empty {
+  display: grid;
+  min-height: 220px;
+  place-items: center;
+  gap: 10px;
+  padding: 24px;
+  color: var(--atlas-text-muted);
+  text-align: center;
+  background: var(--atlas-surface-soft);
+  border: 1px dashed var(--atlas-border);
+  border-radius: 18px;
+}
+
+.analytics-empty--compact {
+  min-height: 130px;
+}
+
+.analytics-empty span {
+  color: var(--atlas-primary-dark);
+  font-size: 32px;
+}
+
+.analytics-empty p {
+  max-width: 44ch;
+  margin: 0;
+}
+
 .allocation {
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr);
@@ -408,6 +486,17 @@
 .investment-list {
   display: grid;
   gap: 12px;
+}
+
+.investment-list__more {
+  min-height: 44px;
+  color: var(--atlas-primary-dark);
+  font-size: 14px;
+  font-weight: 850;
+  cursor: pointer;
+  background: var(--atlas-primary-soft);
+  border: 1px solid rgba(34, 197, 94, 0.18);
+  border-radius: 14px;
 }
 
 .investment-card {
@@ -586,6 +675,10 @@
   border: 1px solid var(--atlas-border);
   border-radius: 28px;
   box-shadow: 0 28px 80px rgba(15, 23, 42, 0.24);
+}
+
+.investment-modal__sheet--small {
+  width: min(520px, calc(100vw - 32px));
 }
 
 .investment-modal__header,
@@ -777,6 +870,40 @@
   padding: 14px;
   background: var(--atlas-surface-soft);
   border-radius: 16px;
+}
+
+.detail-history__item--contribution {
+  border-left: 4px solid var(--atlas-primary);
+}
+
+.detail-history__item--withdrawal {
+  border-left: 4px solid var(--atlas-error);
+}
+
+.detail-history__item--yield {
+  border-left: 4px solid #14b8a6;
+}
+
+.payment-summary {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  background: var(--atlas-surface-soft);
+  border-radius: 16px;
+}
+
+.payment-summary span {
+  color: var(--atlas-text-muted);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.payment-summary strong {
+  color: var(--atlas-text);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
 }
 
 .detail-history article > div {

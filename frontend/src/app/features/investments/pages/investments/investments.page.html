@@ -18,206 +18,201 @@
         </button>
       </div>
 
-      <button class="investments-primary-action" type="button" (click)="openInvestmentModal()">
+      <button class="investments-primary-action" type="button" (click)="openCreateModal()">
         <span class="material-symbols-outlined" aria-hidden="true">add</span>
         <span>Novo investimento</span>
       </button>
     </div>
   </header>
 
-  <section class="investments-summary" aria-label="Resumo dos investimentos">
-    <article class="summary-card summary-card--main">
-      <span>Patrimonio investido</span>
-      <strong>{{ formatCurrency(currentEquity()) }}</strong>
-      <p>Valor atual dos investimentos</p>
-    </article>
+  <div class="investments-alert investments-alert--error" *ngIf="!isLoading() && errorMessage()" role="alert">
+    <span class="material-symbols-outlined" aria-hidden="true">error</span>
+    <p>{{ errorMessage() }}</p>
+  </div>
 
-    <article class="summary-card">
-      <span>Total investido</span>
-      <strong>{{ formatCurrency(totalInvested()) }}</strong>
-      <p>Total efetivamente aportado</p>
-    </article>
-
-    <article class="summary-card summary-card--positive">
-      <span>Rendimento acumulado</span>
-      <strong>{{ formatCurrency(accumulatedReturn()) }}</strong>
-      <p>Resultado consolidado</p>
-    </article>
-
-    <article class="summary-card">
-      <span>Rentabilidade</span>
-      <strong>{{ formatPercent(profitability()) }}</strong>
-      <p>+1,12% no mes</p>
-    </article>
+  <section class="investments-state" *ngIf="isLoading()">
+    <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
+    <p>Carregando investimentos...</p>
   </section>
 
-  <section class="investments-analytics">
-    <article class="analytics-card analytics-card--chart">
-      <header>
-        <div>
-          <h2>Evolucao dos investimentos</h2>
-          <p>Patrimonio investido e valor atual por mes.</p>
-        </div>
-        <div class="chart-legend">
-          <span><i></i> Investido</span>
-          <span><i></i> Atual</span>
-        </div>
-      </header>
+  <ng-container *ngIf="!isLoading() && !errorMessage()">
+    <section class="investments-summary" aria-label="Resumo dos investimentos">
+      <article class="summary-card summary-card--main">
+        <span>Patrimonio atual</span>
+        <strong>{{ formatCurrency(summary().currentPortfolioValue) }}</strong>
+        <p>{{ summary().activeInvestments }} ativo(s) em carteira</p>
+      </article>
 
-      <div class="line-chart" aria-label="Grafico de evolucao patrimonial">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img">
-          <path class="line-chart__grid" d="M0 18 H100 M0 42 H100 M0 66 H100 M0 90 H100"></path>
-          <path class="line-chart__invested" [attr.d]="getEvolutionPath('invested')"></path>
-          <path class="line-chart__current" [attr.d]="getEvolutionPath('current')"></path>
-        </svg>
+      <article class="summary-card">
+        <span>Total investido</span>
+        <strong>{{ formatCurrency(summary().totalInvested) }}</strong>
+        <p>Total efetivamente aportado</p>
+      </article>
 
-        <div class="line-chart__months">
-          <span *ngFor="let point of evolution()">{{ point.month }}</span>
-        </div>
-      </div>
-    </article>
+      <article class="summary-card" [class.summary-card--positive]="summary().totalYield >= 0" [class.summary-card--negative]="summary().totalYield < 0">
+        <span>Rendimento acumulado</span>
+        <strong>{{ formatCurrency(summary().totalYield) }}</strong>
+        <p>Resultado consolidado</p>
+      </article>
 
-    <article class="analytics-card">
-      <header>
-        <div>
-          <h2>Distribuicao da carteira</h2>
-          <p>Alocacao por tipo de investimento.</p>
-        </div>
-      </header>
+      <article class="summary-card" [class.summary-card--positive]="summary().profitability >= 0" [class.summary-card--negative]="summary().profitability < 0">
+        <span>Rentabilidade</span>
+        <strong>{{ formatPercent(summary().profitability) }}</strong>
+        <p>Desde o primeiro aporte</p>
+      </article>
+    </section>
 
-      <div class="allocation">
-        <div class="allocation__donut" [style.background]="getAllocationGradient()">
+    <section class="investments-analytics">
+      <article class="analytics-card analytics-card--chart">
+        <header>
           <div>
-            <strong>{{ investments().length }}</strong>
-            <span>ativos</span>
+            <h2>Evolucao dos investimentos</h2>
+            <p>Historico patrimonial por periodo.</p>
           </div>
+        </header>
+
+        <div class="analytics-empty">
+          <span class="material-symbols-outlined" aria-hidden="true">timeline</span>
+          <p>A evolucao patrimonial sera exibida conforme o historico de aportes e rendimentos for sendo registrado.</p>
         </div>
+      </article>
 
-        <div class="allocation__list">
-          <article *ngFor="let item of allocation()">
-            <i [style.background]="item.color"></i>
-            <span>{{ item.label }}</span>
-            <strong>{{ item.value }}%</strong>
-          </article>
-        </div>
-      </div>
-    </article>
-  </section>
-
-  <section class="investments-section">
-    <div class="investments-section__header">
-      <div>
-        <h2>Meus investimentos</h2>
-        <p>{{ filteredInvestments().length }} ativo(s) na carteira</p>
-      </div>
-
-      <label class="sort-field">
-        <span>Ordenar</span>
-        <select [value]="selectedSort()" (change)="selectedSort.set($any($event.target).value)">
-          <option *ngFor="let option of sortOptions" [value]="option.value">{{ option.label }}</option>
-        </select>
-      </label>
-    </div>
-
-    <div class="category-filter" aria-label="Filtros da carteira">
-      <button
-        type="button"
-        *ngFor="let category of categories"
-        [class.category-filter__button--active]="selectedCategory() === category.value"
-        (click)="setCategory(category.value)"
-      >
-        {{ category.label }}
-      </button>
-    </div>
-
-    <div class="investment-list" *ngIf="investments().length > 0; else investmentsEmpty">
-      <article class="investment-card" *ngFor="let investment of filteredInvestments()" (click)="openInvestmentDetails(investment)">
-        <div class="investment-card__identity">
-          <div class="investment-card__icon" [style.background]="investment.color">
-            <span class="material-symbols-outlined" aria-hidden="true">{{ investment.icon }}</span>
-          </div>
+      <article class="analytics-card">
+        <header>
           <div>
-            <h3>{{ investment.name }}</h3>
-            <p>{{ investment.institution }} · {{ investment.categoryLabel }}</p>
-            <span class="investment-card__badge" *ngIf="investment.indexer">{{ investment.indexer }}</span>
-            <span class="investment-card__badge" *ngIf="investment.quantity">{{ investment.quantity }}</span>
+            <h2>Distribuicao da carteira</h2>
+            <p>Alocacao por tipo de investimento.</p>
           </div>
-        </div>
+        </header>
 
-        <div class="investment-card__metrics">
-          <div>
-            <span>Investido</span>
-            <strong>{{ formatCurrency(investment.investedAmount) }}</strong>
+        <div class="allocation" *ngIf="allocation().length > 0; else distributionEmpty">
+          <div class="allocation__donut" [style.background]="getAllocationGradient()">
+            <div>
+              <strong>{{ allocation().length }}</strong>
+              <span>tipos</span>
+            </div>
           </div>
-          <div>
-            <span>Atual</span>
-            <strong>{{ formatCurrency(investment.currentAmount) }}</strong>
-          </div>
-          <div>
-            <span>Rendimento</span>
-            <strong [class.is-positive]="getReturn(investment) >= 0">{{ formatCurrency(getReturn(investment)) }}</strong>
-          </div>
-          <div>
-            <span>Rentabilidade</span>
-            <strong [class.is-positive]="getProfitability(investment) >= 0">{{ formatPercent(getProfitability(investment)) }}</strong>
+
+          <div class="allocation__list">
+            <article *ngFor="let item of allocation()">
+              <i [style.background]="item.color"></i>
+              <span>{{ item.label }}</span>
+              <strong>{{ formatCurrency(item.amount) }} · {{ item.percentage }}%</strong>
+            </article>
           </div>
         </div>
       </article>
-    </div>
-  </section>
+    </section>
 
-  <section class="investments-bottom-grid">
-    <article class="planning-card">
-      <header>
+    <section class="investments-section">
+      <div class="investments-section__header">
         <div>
-          <h2>Proximos aportes</h2>
-          <p>Planejamento dos proximos movimentos.</p>
+          <h2>Meus investimentos</h2>
+          <p>{{ filteredInvestments().length }} ativo(s) na carteira</p>
         </div>
-        <button type="button">Ver planejamento</button>
-      </header>
 
-      <div class="contribution-list">
-        <article *ngFor="let investment of nextContributions()">
-          <div>
-            <strong>{{ investment.name }}</strong>
-            <span>Proximo aporte</span>
+        <label class="sort-field">
+          <span>Ordenar</span>
+          <select [value]="selectedSort()" (change)="setSortFromEvent($event)">
+            <option *ngFor="let option of sortOptions" [value]="option.value">{{ option.label }}</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="category-filter" aria-label="Filtros da carteira">
+        <button
+          type="button"
+          *ngFor="let category of categories"
+          [class.category-filter__button--active]="selectedCategory() === category.value"
+          (click)="setCategory(category.value)"
+        >
+          {{ category.label }}
+        </button>
+      </div>
+
+      <div class="investment-list" *ngIf="investments().length > 0; else investmentsEmpty">
+        <article class="investment-card" *ngFor="let investment of visibleInvestments()" (click)="openInvestmentDetails(investment)">
+          <div class="investment-card__identity">
+            <div class="investment-card__icon" [style.background]="getInvestmentColor(investment)">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ getInvestmentIcon(investment) }}</span>
+            </div>
+            <div>
+              <h3>{{ investment.name }}</h3>
+              <p>{{ investment.institution || 'Sem instituicao' }} · {{ getTypeLabel(investment.type) }}</p>
+              <span class="investment-card__badge" *ngIf="getIndexBadge(investment) as badge">{{ badge }}</span>
+              <span class="investment-card__badge" *ngIf="getQuantityLabel(investment) as quantity">{{ quantity }}</span>
+              <span class="investment-card__badge">{{ getStatusLabel(investment.status) }}</span>
+            </div>
           </div>
-          <div>
-            <strong>{{ formatCurrency(investment.nextContribution?.amount ?? 0) }}</strong>
-            <span>{{ formatDate(investment.nextContribution?.date) }}</span>
+
+          <div class="investment-card__metrics">
+            <div>
+              <span>Investido</span>
+              <strong>{{ formatCurrency(investment.investedAmount) }}</strong>
+            </div>
+            <div>
+              <span>Atual</span>
+              <strong>{{ formatCurrency(investment.currentAmount) }}</strong>
+            </div>
+            <div>
+              <span>Rendimento</span>
+              <strong [class.is-positive]="investment.yieldAmount >= 0" [class.is-negative]="investment.yieldAmount < 0">
+                {{ formatCurrency(investment.yieldAmount) }}
+              </strong>
+            </div>
+            <div>
+              <span>Rentabilidade</span>
+              <strong [class.is-positive]="investment.profitability >= 0" [class.is-negative]="investment.profitability < 0">
+                {{ formatPercent(investment.profitability) }}
+              </strong>
+            </div>
           </div>
         </article>
-      </div>
-    </article>
 
-    <article class="projection-card">
-      <header>
-        <div>
-          <h2>Projecao</h2>
-          <p>Preparado para simulacoes financeiras.</p>
+        <button class="investment-list__more" type="button" *ngIf="canShowMoreInvestments()" (click)="showMoreInvestments()">
+          Ver mais investimentos
+        </button>
+      </div>
+    </section>
+
+    <section class="investments-bottom-grid">
+      <article class="planning-card">
+        <header>
+          <div>
+            <h2>Proximos aportes</h2>
+            <p>Planejamento dos proximos movimentos.</p>
+          </div>
+          <button type="button" disabled>Planejar aporte</button>
+        </header>
+
+        <div class="analytics-empty analytics-empty--compact">
+          <span class="material-symbols-outlined" aria-hidden="true">event_upcoming</span>
+          <p>Nenhum aporte programado.</p>
         </div>
-      </header>
+      </article>
 
-      <div class="projection-grid">
-        <span>Valor atual<strong>{{ formatCurrency(currentEquity()) }}</strong></span>
-        <span>Aporte mensal<strong>{{ formatCurrency(1500) }}</strong></span>
-        <span>Prazo<strong>12 meses</strong></span>
-        <span>Rentabilidade<strong>100% CDI</strong></span>
-      </div>
+      <article class="projection-card">
+        <header>
+          <div>
+            <h2>Projecao</h2>
+            <p>Simulacoes estarao disponiveis em breve.</p>
+          </div>
+        </header>
 
-      <div class="projection-result">
-        <span>Resultado estimado</span>
-        <strong>{{ formatCurrency(69840) }}</strong>
-      </div>
+        <div class="analytics-empty analytics-empty--compact">
+          <span class="material-symbols-outlined" aria-hidden="true">calculate</span>
+          <p>Use os dados reais da carteira para futuras projecoes de rentabilidade.</p>
+        </div>
 
-      <button class="investments-secondary-action" type="button">
-        <span class="material-symbols-outlined" aria-hidden="true">calculate</span>
-        <span>Simular investimento</span>
-      </button>
-    </article>
-  </section>
+        <button class="investments-secondary-action" type="button" disabled>
+          <span class="material-symbols-outlined" aria-hidden="true">calculate</span>
+          <span>Simular investimento</span>
+        </button>
+      </article>
+    </section>
+  </ng-container>
 
-  <button class="investments-fab" type="button" aria-label="Novo investimento" (click)="openInvestmentModal()">
+  <button class="investments-fab" type="button" aria-label="Novo investimento" (click)="openCreateModal()">
     <span class="material-symbols-outlined" aria-hidden="true">add</span>
   </button>
 
@@ -227,34 +222,47 @@
       <header class="investment-modal__header">
         <div>
           <span>Atlas Invest</span>
-          <h2 id="investment-modal-title">Novo investimento</h2>
-          <p>Cadastre um ativo para acompanhar patrimonio, rendimento e evolucao.</p>
+          <h2 id="investment-modal-title">{{ mode() === 'edit' ? 'Editar investimento' : 'Novo investimento' }}</h2>
+          <p>{{ mode() === 'edit' ? 'Atualize dados, status e valores deste ativo.' : 'Cadastre um ativo para acompanhar patrimonio e rendimento.' }}</p>
         </div>
         <button type="button" aria-label="Fechar" (click)="closeInvestmentModal()">
           <span class="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </header>
 
-      <form class="investment-form" [formGroup]="investmentForm">
+      <form class="investment-form" [formGroup]="investmentForm" (ngSubmit)="submitInvestment()">
         <div class="investment-preview" [style.--preview-color]="investmentForm.controls.color.value">
           <span class="material-symbols-outlined" aria-hidden="true">{{ investmentForm.controls.icon.value }}</span>
           <div>
             <strong>{{ investmentForm.controls.name.value || "Novo investimento" }}</strong>
-            <p>{{ investmentForm.controls.type.value }} · {{ investmentForm.controls.institution.value || "Corretora" }}</p>
+            <p>{{ getTypeLabel(investmentForm.controls.type.value) }} · {{ investmentForm.controls.institution.value || "Instituicao" }}</p>
           </div>
+        </div>
+
+        <div class="investments-alert investments-alert--error" *ngIf="modalErrorMessage()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ modalErrorMessage() }}</p>
         </div>
 
         <div class="investment-form__grid">
           <label class="investment-field investment-field--wide">
-            <span>Nome do investimento</span>
-            <input type="text" formControlName="name" placeholder="Ex: CDB Nubank" />
+            <span>Nome</span>
+            <input type="text" formControlName="name" placeholder="Ex: Reserva CDI" />
             <small *ngIf="hasFieldError('name', 'required')">Informe o nome.</small>
+            <small *ngIf="hasFieldError('name', 'minlength')">Use pelo menos 2 caracteres.</small>
           </label>
 
           <label class="investment-field">
             <span>Tipo</span>
             <select formControlName="type">
-              <option *ngFor="let type of typeOptions" [value]="type">{{ type }}</option>
+              <option *ngFor="let type of typeOptions" [value]="type.value">{{ type.label }}</option>
+            </select>
+          </label>
+
+          <label class="investment-field" *ngIf="mode() === 'edit'">
+            <span>Status</span>
+            <select formControlName="status">
+              <option *ngFor="let status of statusOptions" [value]="status.value">{{ status.label }}</option>
             </select>
           </label>
 
@@ -264,8 +272,18 @@
           </label>
 
           <label class="investment-field">
+            <span>Conta vinculada</span>
+            <select formControlName="accountId">
+              <option value="">Nenhuma</option>
+              <option *ngFor="let account of accounts()" [value]="account.id">
+                {{ account.name }}{{ account.institution ? ' · ' + account.institution : '' }}
+              </option>
+            </select>
+          </label>
+
+          <label class="investment-field">
             <span>Valor investido</span>
-            <input type="number" min="0.01" step="0.01" formControlName="investedAmount" />
+            <input type="number" min="0" step="0.01" formControlName="investedAmount" />
           </label>
 
           <label class="investment-field">
@@ -280,14 +298,14 @@
 
           <label class="investment-field">
             <span>Indexador</span>
-            <select formControlName="indexer">
-              <option *ngFor="let indexer of indexerOptions" [value]="indexer">{{ indexer }}</option>
+            <select formControlName="indexType">
+              <option *ngFor="let indexer of indexerOptions" [value]="indexer.value">{{ indexer.label }}</option>
             </select>
           </label>
 
-          <label class="investment-field">
+          <label class="investment-field" *ngIf="investmentForm.controls.indexType.value !== 'NONE'">
             <span>Percentual</span>
-            <input type="number" min="0" step="1" formControlName="indexerPercent" />
+            <input type="number" min="0" step="0.01" formControlName="indexPercent" />
           </label>
 
           <label class="investment-field">
@@ -298,6 +316,16 @@
           <label class="investment-field">
             <span>Liquidez</span>
             <input type="text" formControlName="liquidity" placeholder="Ex: D+1" />
+          </label>
+
+          <label class="investment-field">
+            <span>Quantidade</span>
+            <input type="number" min="0" step="0.000001" formControlName="quantity" />
+          </label>
+
+          <label class="investment-field">
+            <span>Preco medio</span>
+            <input type="number" min="0" step="0.01" formControlName="averagePrice" />
           </label>
 
           <label class="investment-field investment-field--wide">
@@ -335,8 +363,10 @@
         </section>
 
         <footer class="investment-modal__footer">
-          <button class="investments-secondary-action" type="button" (click)="closeInvestmentModal()">Cancelar</button>
-          <button class="investments-primary-action" type="button" [disabled]="investmentForm.invalid">Salvar investimento</button>
+          <button class="investments-secondary-action" type="button" (click)="closeInvestmentModal()" [disabled]="isSubmitting()">Cancelar</button>
+          <button class="investments-primary-action" type="submit" [disabled]="investmentForm.invalid || isSubmitting()">
+            {{ isSubmitting() ? 'Salvando...' : 'Salvar investimento' }}
+          </button>
         </footer>
       </form>
     </section>
@@ -346,13 +376,13 @@
     <button class="investment-drawer__backdrop" type="button" aria-label="Fechar detalhes" (click)="closeInvestmentDetails()"></button>
     <aside class="investment-drawer__panel">
       <header>
-        <div class="investment-card__icon" [style.background]="investment.color">
-          <span class="material-symbols-outlined" aria-hidden="true">{{ investment.icon }}</span>
+        <div class="investment-card__icon" [style.background]="getInvestmentColor(investment)">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ getInvestmentIcon(investment) }}</span>
         </div>
         <div>
-          <span>{{ investment.categoryLabel }}</span>
+          <span>{{ getTypeLabel(investment.type) }}</span>
           <h2 id="investment-detail-title">{{ investment.name }}</h2>
-          <p>{{ investment.institution }}</p>
+          <p>{{ investment.institution || 'Sem instituicao' }}</p>
         </div>
         <button type="button" aria-label="Fechar" (click)="closeInvestmentDetails()">
           <span class="material-symbols-outlined" aria-hidden="true">close</span>
@@ -362,32 +392,134 @@
       <section class="detail-grid">
         <article><span>Investido</span><strong>{{ formatCurrency(investment.investedAmount) }}</strong></article>
         <article><span>Atual</span><strong>{{ formatCurrency(investment.currentAmount) }}</strong></article>
-        <article><span>Rendimento</span><strong>{{ formatCurrency(getReturn(investment)) }}</strong></article>
-        <article><span>Rentabilidade</span><strong>{{ formatPercent(getProfitability(investment)) }}</strong></article>
-        <article><span>Primeiro aporte</span><strong>{{ formatDate(investment.firstContributionDate) }}</strong></article>
+        <article><span>Rendimento</span><strong>{{ formatCurrency(investment.yieldAmount) }}</strong></article>
+        <article><span>Rentabilidade</span><strong>{{ formatPercent(investment.profitability) }}</strong></article>
+        <article><span>Data inicial</span><strong>{{ formatDate(investment.investmentDate) }}</strong></article>
         <article><span>Vencimento</span><strong>{{ formatDate(investment.maturityDate) }}</strong></article>
-        <article><span>Indexador</span><strong>{{ investment.indexer || "--" }}</strong></article>
+        <article><span>Indexador</span><strong>{{ getIndexBadge(investment) || "--" }}</strong></article>
         <article><span>Liquidez</span><strong>{{ investment.liquidity || "--" }}</strong></article>
+        <article><span>Conta vinculada</span><strong>{{ investment.account?.name || "--" }}</strong></article>
+        <article><span>Status</span><strong>{{ getStatusLabel(investment.status) }}</strong></article>
       </section>
 
       <section class="drawer-actions">
-        <button type="button"><span class="material-symbols-outlined" aria-hidden="true">add</span>Novo aporte</button>
-        <button type="button"><span class="material-symbols-outlined" aria-hidden="true">south_west</span>Resgatar</button>
-        <button type="button"><span class="material-symbols-outlined" aria-hidden="true">edit</span>Editar</button>
-        <button class="drawer-actions__danger" type="button"><span class="material-symbols-outlined" aria-hidden="true">delete</span>Excluir</button>
+        <button type="button" (click)="openActionModal('CONTRIBUTION', investment)"><span class="material-symbols-outlined" aria-hidden="true">add</span>Novo aporte</button>
+        <button type="button" (click)="openActionModal('WITHDRAWAL', investment)"><span class="material-symbols-outlined" aria-hidden="true">south_west</span>Resgatar</button>
+        <button type="button" (click)="openActionModal('VALUE', investment)"><span class="material-symbols-outlined" aria-hidden="true">sync_alt</span>Atualizar valor</button>
+        <button type="button" (click)="openEditModal(investment)"><span class="material-symbols-outlined" aria-hidden="true">edit</span>Editar</button>
+        <button class="drawer-actions__danger" type="button" (click)="openDeleteConfirmation(investment)"><span class="material-symbols-outlined" aria-hidden="true">delete</span>Excluir</button>
       </section>
 
       <section class="detail-history">
         <h3>Historico</h3>
-        <article *ngFor="let item of investment.history">
+        <article *ngFor="let item of visibleContributions()" [class]="'detail-history__item detail-history__item--' + item.type.toLowerCase()">
           <div>
-            <strong>{{ formatDate(item.date) }}</strong>
-            <span>{{ item.type }}</span>
+            <strong>{{ formatDate(item.referenceDate) }}</strong>
+            <span>{{ getContributionLabel(item.type) }}{{ item.notes ? ' · ' + item.notes : '' }}</span>
           </div>
           <strong>{{ formatCurrency(item.amount) }}</strong>
         </article>
+        <div class="analytics-empty analytics-empty--compact" *ngIf="selectedContributions().length === 0">
+          <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+          <p>Nenhum historico registrado.</p>
+        </div>
+        <button class="investment-list__more" type="button" *ngIf="canShowMoreHistory()" (click)="showMoreHistory()">
+          Ver historico completo
+        </button>
       </section>
     </aside>
+  </div>
+
+  <div class="investment-modal" *ngIf="actionMode() as currentAction" role="dialog" aria-modal="true" aria-labelledby="investment-action-title">
+    <button class="investment-modal__backdrop" type="button" aria-label="Fechar" (click)="closeActionModal()"></button>
+    <section class="investment-modal__sheet investment-modal__sheet--small">
+      <header class="investment-modal__header">
+        <div>
+          <span>Atlas Invest</span>
+          <h2 id="investment-action-title">
+            {{ currentAction === 'CONTRIBUTION' ? 'Novo aporte' : currentAction === 'WITHDRAWAL' ? 'Resgatar' : 'Atualizar valor' }}
+          </h2>
+          <p *ngIf="selectedInvestment() as investment">{{ investment.name }}</p>
+        </div>
+        <button type="button" aria-label="Fechar" (click)="closeActionModal()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <form class="investment-form" [formGroup]="currentAction === 'VALUE' ? valueForm : actionForm" (ngSubmit)="submitInvestmentAction()">
+        <div class="investments-alert investments-alert--error" *ngIf="actionErrorMessage()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ actionErrorMessage() }}</p>
+        </div>
+
+        <ng-container *ngIf="currentAction === 'VALUE'; else movementForm">
+          <label class="investment-field">
+            <span>Valor atual</span>
+            <input type="number" min="0" step="0.01" formControlName="currentAmount" />
+          </label>
+        </ng-container>
+
+        <ng-template #movementForm>
+          <div class="payment-summary" *ngIf="currentAction === 'WITHDRAWAL' && selectedInvestment() as investment">
+            <span>Valor disponivel para resgate</span>
+            <strong>{{ formatCurrency(investment.currentAmount) }}</strong>
+          </div>
+
+          <label class="investment-field">
+            <span>{{ currentAction === 'WITHDRAWAL' ? 'Valor do resgate' : 'Valor do aporte' }}</span>
+            <input type="number" min="0.01" step="0.01" formControlName="amount" />
+            <small *ngIf="hasActionFieldError('amount', 'required')">Informe o valor.</small>
+            <small *ngIf="hasActionFieldError('amount', 'min')">O valor deve ser maior que zero.</small>
+          </label>
+
+          <label class="investment-field">
+            <span>Data</span>
+            <input type="date" formControlName="referenceDate" />
+          </label>
+
+          <label class="investment-field">
+            <span>Observacao</span>
+            <textarea rows="3" formControlName="notes" placeholder="Detalhes opcionais"></textarea>
+          </label>
+        </ng-template>
+
+        <footer class="investment-modal__footer">
+          <button class="investments-secondary-action" type="button" (click)="closeActionModal()" [disabled]="isActionSubmitting()">Cancelar</button>
+          <button class="investments-primary-action" type="submit" [disabled]="isActionSubmitting()">
+            {{ isActionSubmitting() ? 'Processando...' : 'Confirmar' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+
+  <div class="investment-modal" *ngIf="investmentToDelete() as investment" role="dialog" aria-modal="true" aria-labelledby="delete-investment-title">
+    <button class="investment-modal__backdrop" type="button" aria-label="Cancelar exclusao" (click)="closeDeleteConfirmation()"></button>
+    <section class="investment-modal__sheet investment-modal__sheet--small">
+      <header class="investment-modal__header">
+        <div>
+          <span>Excluir investimento?</span>
+          <h2 id="delete-investment-title">{{ investment.name }}</h2>
+          <p>O historico de aportes deste investimento tambem sera removido.</p>
+        </div>
+        <button type="button" aria-label="Fechar" (click)="closeDeleteConfirmation()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div class="investment-form">
+        <div class="investments-alert investments-alert--error" *ngIf="deleteErrorMessage()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ deleteErrorMessage() }}</p>
+        </div>
+        <footer class="investment-modal__footer">
+          <button class="investments-secondary-action" type="button" (click)="closeDeleteConfirmation()" [disabled]="isDeleting()">Cancelar</button>
+          <button class="investments-primary-action investments-primary-action--danger" type="button" (click)="confirmDelete()" [disabled]="isDeleting()">
+            {{ isDeleting() ? 'Excluindo...' : 'Excluir investimento' }}
+          </button>
+        </footer>
+      </div>
+    </section>
   </div>
 
   <ng-template #investmentsEmpty>
@@ -397,10 +529,17 @@
       </div>
       <h2>Voce ainda nao possui investimentos</h2>
       <p>Cadastre seus investimentos para acompanhar patrimonio, rendimento e evolucao da carteira.</p>
-      <button class="investments-primary-action" type="button" (click)="openInvestmentModal()">
+      <button class="investments-primary-action" type="button" (click)="openCreateModal()">
         <span class="material-symbols-outlined" aria-hidden="true">add</span>
         <span>Adicionar primeiro investimento</span>
       </button>
     </section>
+  </ng-template>
+
+  <ng-template #distributionEmpty>
+    <div class="analytics-empty analytics-empty--compact">
+      <span class="material-symbols-outlined" aria-hidden="true">donut_large</span>
+      <p>A distribuicao aparecera quando houver investimentos ativos.</p>
+    </div>
   </ng-template>
 </div>
