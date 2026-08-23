@@ -6,7 +6,7 @@
   <div class="header__brand-mark" aria-hidden="true">A</div>
 
   <div class="header__copy">
-    <h2>Ola, {{ getFirstName() }}</h2>
+    <h2>Olá, {{getFirstName()}}</h2>
   </div>
 
   <div class="header__actions">
@@ -84,13 +84,13 @@
       </div>
     </div>
 
-    <div class="header__profile">
+    <a class="header__profile" routerLink="/app/settings" aria-label="Editar perfil">
       <div>
         <p>{{ getFirstName() }}</p>
       </div>
       <span class="header__avatar" [attr.aria-label]="'Avatar de ' + getUserName()">
         {{ getUserInitial() }}
       </span>
-    </div>
+    </a>
   </div>
 </header>

@@ -1,5 +1,6 @@
 import { CommonModule } from "@angular/common";
 import { Component, EventEmitter, HostListener, OnInit, Output } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import { User } from "../../../core/models/user.model";
 import { Workspace } from "../../../core/models/workspace.model";
 import { DashboardPeriodService } from "../../../core/services/dashboard-period.service";
@@ -9,7 +10,7 @@ import { WorkspaceService } from "../../../core/services/workspace.service";
 @Component({
   selector: "app-header",
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: "./header.component.html",
   styleUrl: "./header.component.scss",
 })

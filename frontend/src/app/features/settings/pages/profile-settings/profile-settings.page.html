@@ -1,0 +1,128 @@
+<div class="profile-page">
+  <header class="profile-header">
+    <div>
+      <span>Configuracoes</span>
+      <h1>Perfil</h1>
+      <p>Atualize seus dados basicos de acesso ao Atlas.</p>
+    </div>
+  </header>
+
+  <section class="profile-state" *ngIf="isLoading()">
+    <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
+    <p>Carregando perfil...</p>
+  </section>
+
+  <div class="profile-alert profile-alert--error" *ngIf="!isLoading() && errorMessage()" role="alert">
+    <span class="material-symbols-outlined" aria-hidden="true">error</span>
+    <p>{{ errorMessage() }}</p>
+  </div>
+
+  <div class="profile-alert profile-alert--success" *ngIf="!isLoading() && successMessage()" role="status">
+    <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+    <p>{{ successMessage() }}</p>
+  </div>
+
+  <ng-container *ngIf="!isLoading()">
+    <section class="profile-grid">
+      <article class="profile-panel">
+        <header>
+          <div class="profile-avatar" aria-hidden="true">
+            {{ (user()?.name || "Usuario").charAt(0).toUpperCase() }}
+          </div>
+          <div>
+            <h2>{{ user()?.name || "Usuario" }}</h2>
+            <p>{{ user()?.email || "email nao informado" }}</p>
+          </div>
+        </header>
+
+        <dl class="profile-meta">
+          <div>
+            <dt>Conta criada em</dt>
+            <dd>{{ formatDate(user()?.createdAt) }}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>Ativa</dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="profile-panel">
+        <header>
+          <div>
+            <h2>Dados pessoais</h2>
+            <p>Nome e email usados para identificar sua conta.</p>
+          </div>
+        </header>
+
+        <form class="profile-form" [formGroup]="profileForm" (ngSubmit)="submitProfile()">
+          <label class="profile-field">
+            <span>Nome</span>
+            <input type="text" formControlName="name" placeholder="Seu nome" />
+            <small *ngIf="hasProfileError('name', 'required')">Informe seu nome.</small>
+            <small *ngIf="hasProfileError('name', 'minlength')">Use pelo menos 2 caracteres.</small>
+          </label>
+
+          <label class="profile-field">
+            <span>Email</span>
+            <input type="email" formControlName="email" placeholder="voce@email.com" />
+            <small *ngIf="hasProfileError('email', 'required')">Informe seu email.</small>
+            <small *ngIf="hasProfileError('email', 'email')">Informe um email valido.</small>
+          </label>
+
+          <footer class="profile-actions">
+            <button class="profile-primary-action" type="submit" [disabled]="isSaving()">
+              <span class="profile-spinner" *ngIf="isSaving()" aria-hidden="true"></span>
+              <span>{{ isSaving() ? 'Salvando...' : 'Salvar alteracoes' }}</span>
+            </button>
+          </footer>
+        </form>
+      </article>
+
+      <article class="danger-panel">
+        <div>
+          <h2>Excluir conta</h2>
+          <p>Remove seu usuario e todos os dados dos workspaces que pertencem a esta conta.</p>
+        </div>
+        <button type="button" (click)="openDeleteModal()">
+          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+          <span>Excluir minha conta</span>
+        </button>
+      </article>
+    </section>
+  </ng-container>
+
+  <div class="profile-modal" *ngIf="isDeleteModalOpen()" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
+    <button class="profile-modal__backdrop" type="button" aria-label="Cancelar exclusao" (click)="closeDeleteModal()"></button>
+
+    <section class="profile-modal__sheet">
+      <header>
+        <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+        <div>
+          <h2 id="delete-account-title">Excluir conta permanentemente</h2>
+          <p>Esta acao remove seu usuario e todos os dados financeiros vinculados aos seus workspaces.</p>
+        </div>
+      </header>
+
+      <form class="profile-delete-form" [formGroup]="deleteForm" (ngSubmit)="deleteAccount()">
+        <label class="profile-field">
+          <span>Digite seu email para confirmar</span>
+          <input type="email" formControlName="confirmationEmail" [placeholder]="user()?.email || 'email'" />
+        </label>
+
+        <div class="profile-alert profile-alert--error" *ngIf="deleteErrorMessage()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ deleteErrorMessage() }}</p>
+        </div>
+
+        <footer class="profile-actions">
+          <button class="profile-secondary-action" type="button" (click)="closeDeleteModal()" [disabled]="isDeleting()">Cancelar</button>
+          <button class="profile-danger-action" type="submit" [disabled]="isDeleting() || !canDelete()">
+            <span class="profile-spinner" *ngIf="isDeleting()" aria-hidden="true"></span>
+            <span>{{ isDeleting() ? 'Excluindo...' : 'Excluir definitivamente' }}</span>
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+</div>

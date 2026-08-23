@@ -63,6 +63,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: "settings",
+        loadComponent: () =>
+          import("./features/settings/pages/profile-settings/profile-settings.page").then(
+            (m) => m.ProfileSettingsPage,
+          ),
+      },
+      {
         path: "",
         redirectTo: "dashboard",
         pathMatch: "full",

@@ -15,4 +15,12 @@ export class UsersService {
   me(): Observable<User> {
     return this.http.get<User>(`${this.apiUrl}/users/me`);
   }
+
+  updateProfile(data: { name: string; email: string }): Observable<User> {
+    return this.http.put<User>(`${this.apiUrl}/users/me`, data);
+  }
+
+  deleteAccount(): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/users/me`);
+  }
 }
