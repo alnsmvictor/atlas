@@ -110,6 +110,27 @@ export class SubscriptionsService {
             return;
           }
 
+          if (!currentSubscription.accountId && !currentSubscription.cardId) {
+            await subscriptionsRepository.update(
+              currentSubscription.id,
+              {
+                accountId: null,
+                cardId: null,
+                categoryId: currentSubscription.categoryId,
+                name: currentSubscription.name,
+                description: currentSubscription.description,
+                amount: Number(currentSubscription.amount),
+                billingCycle: currentSubscription.billingCycle,
+                nextBillingDate: this.addBillingCycle(referenceDate, currentSubscription.billingCycle),
+                status: "PAUSED",
+                color: currentSubscription.color,
+                icon: currentSubscription.icon,
+              },
+              tx
+            );
+            return;
+          }
+
           const existingCharge = await subscriptionsRepository.findCharge(
             currentSubscription.id,
             referenceDate,

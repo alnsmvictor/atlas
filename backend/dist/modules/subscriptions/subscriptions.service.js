@@ -90,6 +90,22 @@ class SubscriptionsService {
                     if (!currentSubscription || currentSubscription.status !== "ACTIVE") {
                         return;
                     }
+                    if (!currentSubscription.accountId && !currentSubscription.cardId) {
+                        await subscriptions_repository_1.subscriptionsRepository.update(currentSubscription.id, {
+                            accountId: null,
+                            cardId: null,
+                            categoryId: currentSubscription.categoryId,
+                            name: currentSubscription.name,
+                            description: currentSubscription.description,
+                            amount: Number(currentSubscription.amount),
+                            billingCycle: currentSubscription.billingCycle,
+                            nextBillingDate: this.addBillingCycle(referenceDate, currentSubscription.billingCycle),
+                            status: "PAUSED",
+                            color: currentSubscription.color,
+                            icon: currentSubscription.icon,
+                        }, tx);
+                        return;
+                    }
                     const existingCharge = await subscriptions_repository_1.subscriptionsRepository.findCharge(currentSubscription.id, referenceDate, tx);
                     if (!existingCharge) {
                         const transaction = await transactions_service_1.transactionsService.createInTransaction(workspaceId, {
