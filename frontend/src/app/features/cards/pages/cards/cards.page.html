@@ -2,13 +2,13 @@
   <header class="cards-page__header">
     <div>
       <span>Atlas Cards</span>
-      <h1>Meus cartoes</h1>
-      <p>Gerencie limites, faturas e historico real dos cartoes do workspace.</p>
+      <h1>Meus cartões</h1>
+      <p>Gerencie limites, faturas e histórico real dos cartões do workspace.</p>
     </div>
 
     <button class="cards-primary-action" type="button" (click)="openCreateModal()">
       <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      <span>Novo cartao</span>
+      <span>Novo cartão</span>
     </button>
   </header>
 
@@ -26,11 +26,11 @@
     <div>
       <span class="material-symbols-outlined" aria-hidden="true">credit_card</span>
     </div>
-    <h2>Nenhum cartao cadastrado</h2>
-    <p>Cadastre seu primeiro cartao para acompanhar limite e faturas.</p>
+    <h2>Nenhum cartão cadastrado</h2>
+    <p>Cadastre seu primeiro cartão para acompanhar limite e faturas.</p>
     <button class="cards-primary-action" type="button" (click)="openCreateModal()">
       <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      <span>Novo cartao</span>
+      <span>Novo cartão</span>
     </button>
   </section>
 
@@ -72,7 +72,7 @@
         <section class="card-utilization">
           <div class="card-utilization__header">
             <div>
-              <h2>Utilizacao de limite</h2>
+              <h2>Utilização de limite</h2>
               <p>{{ card.name }} {{ card.institution ? '- ' + card.institution : '' }}</p>
             </div>
             <div>
@@ -98,7 +98,7 @@
               <strong>{{ formatCurrency(getUsed(card)) }}</strong>
             </article>
             <article>
-              <span>Disponivel</span>
+              <span>Disponível</span>
               <strong>{{ formatCurrency(getAvailable(card)) }}</strong>
             </article>
             <article>
@@ -117,7 +117,7 @@
             Fatura
           </button>
           <button type="button" [class.cards-tab--active]="activeTab() === 'history'" (click)="setTab('history')">
-            Historico
+            Histórico
           </button>
           <button type="button" [class.cards-tab--active]="activeTab() === 'installments'" (click)="setTab('installments')">
             Parcelamentos
@@ -181,7 +181,7 @@
 
         <section class="invoice-panel" *ngIf="activeTab() === 'history'">
           <header>
-            <h2>Historico de faturas</h2>
+            <h2>Histórico de faturas</h2>
             <span *ngIf="isInvoicesLoading()">Carregando...</span>
           </header>
 
@@ -233,23 +233,23 @@
           <h2>Controles</h2>
           <div>
             <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-            <p>Bloqueio e seguranca ainda em breve.</p>
+            <p>Bloqueio e segurança ainda em breve.</p>
           </div>
           <div>
             <span class="material-symbols-outlined" aria-hidden="true">contactless</span>
-            <p>Preferencias de uso em breve.</p>
+            <p>Preferências de uso em breve.</p>
           </div>
         </section>
 
         <section class="card-actions-panel">
-          <h2>Acoes</h2>
+          <h2>Ações</h2>
           <button type="button" (click)="openEditModal(card)">
             <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-            <span>Editar cartao</span>
+            <span>Editar cartão</span>
           </button>
           <button class="card-actions-panel__danger" type="button" (click)="openDeleteConfirmation(card)">
             <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-            <span>Excluir cartao</span>
+            <span>Excluir cartão</span>
           </button>
         </section>
       </aside>
@@ -273,8 +273,8 @@
       <header class="card-modal__header">
         <div>
           <span>Atlas Cards</span>
-          <h2 id="card-modal-title">{{ mode() === 'edit' ? 'Editar cartao' : 'Novo cartao' }}</h2>
-          <p>{{ mode() === 'edit' ? 'Atualize dados e status do cartao.' : 'Cadastre um cartao para acompanhar limite e faturas.' }}</p>
+          <h2 id="card-modal-title">{{ mode() === 'edit' ? 'Editar cartão' : 'Novo cartão' }}</h2>
+          <p>{{ mode() === 'edit' ? 'Atualize dados e status do cartão.' : 'Cadastre um cartão para acompanhar limite e faturas.' }}</p>
         </div>
         <button type="button" aria-label="Fechar" (click)="closeCardModal()">
           <span class="material-symbols-outlined" aria-hidden="true">close</span>
@@ -296,12 +296,12 @@
           <label class="card-field">
             <span>Nome</span>
             <input type="text" formControlName="name" placeholder="Atlas Black" />
-            <small *ngIf="hasFieldError('name', 'required')">Informe o nome do cartao.</small>
+            <small *ngIf="hasFieldError('name', 'required')">Informe o nome do cartão.</small>
             <small *ngIf="hasFieldError('name', 'minlength')">Use pelo menos 2 caracteres.</small>
           </label>
 
           <label class="card-field">
-            <span>Instituicao</span>
+            <span>Instituição</span>
             <input type="text" formControlName="institution" placeholder="Banco Atlas" />
           </label>
 
@@ -400,8 +400,8 @@
       <header class="card-modal__header">
         <div>
           <span>Atlas Cards</span>
-          <h2 id="delete-card-title">Excluir cartao</h2>
-          <p>Tem certeza que deseja excluir este cartao?</p>
+          <h2 id="delete-card-title">Excluir cartão</h2>
+          <p>Tem certeza que deseja excluir este cartão?</p>
         </div>
       </header>
       <div class="card-delete">
@@ -495,7 +495,7 @@
   <ng-template #noCardTransactions>
     <div class="invoice-coming-soon">
       <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
-      <p>Nenhuma compra encontrada para este cartao.</p>
+      <p>Nenhuma compra encontrada para este cartão.</p>
     </div>
   </ng-template>
 
