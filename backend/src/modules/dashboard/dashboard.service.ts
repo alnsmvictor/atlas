@@ -129,7 +129,7 @@ export class DashboardService {
     const currentMonthAccountExpense = Math.max(0, Number(expenseSummaryTransactions.accountExpenses));
     const cardInvoiceExpense = Math.max(
       0,
-      invoiceCategoryExpenses.reduce((total, item) => total + item.amount, 0)
+      cardInvoices.reduce((total, invoice) => total + this.getInvoiceDisplayTotal(invoice), 0)
     );
     const predictedExpense = currentMonthAccountExpense + cardInvoiceExpense;
     const expenseSummary = {
@@ -234,13 +234,8 @@ export class DashboardService {
 
   private getInvoiceDisplayTotal(invoice: { totalAmount: unknown; installments?: { amount: unknown }[] }) {
     const totalAmount = Number(invoice.totalAmount ?? 0);
-    const installmentsTotal = (invoice.installments ?? []).reduce(
-      (total, installment) => total + Number(installment.amount ?? 0),
-      0
-    );
 
-    // Quando ha parcelas vinculadas, elas sao a fonte correta do valor mensal da fatura.
-    return Math.max(0, invoice.installments?.length ? installmentsTotal : totalAmount);
+    return Math.max(0, totalAmount);
   }
 
   private isCurrentPeriod(period: { startDate: Date; endDate: Date }) {
@@ -312,10 +307,6 @@ export class DashboardService {
     const expenses: CategoryExpenseItem[] = [];
 
     for (const invoice of invoices) {
-      if (this.getInvoiceDisplayTotal(invoice) <= 0) {
-        continue;
-      }
-
       if (invoice.installments?.length) {
         invoice.installments.forEach((installment) => {
           expenses.push({

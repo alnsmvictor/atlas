@@ -384,11 +384,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   }
 
   getInvoiceTotal(invoice: CardInvoice): number {
-    const installmentsTotal = (invoice.installments ?? []).reduce((sum, installment) => {
-      return sum + this.toNumber(installment.amount);
-    }, 0);
-
-    return installmentsTotal > 0 ? installmentsTotal : Math.max(0, this.toNumber(invoice.totalAmount));
+    return Math.max(0, this.toNumber(invoice.totalAmount));
   }
 
   getInvoiceStatusLabel(status: string | undefined): string {
