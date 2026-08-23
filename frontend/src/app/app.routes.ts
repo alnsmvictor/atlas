@@ -63,6 +63,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: "investments",
+        loadComponent: () =>
+          import("./features/investments/pages/investments/investments.page").then(
+            (m) => m.InvestmentsPage,
+          ),
+      },
+      {
         path: "settings",
         loadComponent: () =>
           import("./features/settings/pages/profile-settings/profile-settings.page").then(
