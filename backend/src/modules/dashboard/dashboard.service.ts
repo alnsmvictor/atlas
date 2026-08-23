@@ -51,13 +51,7 @@ export class DashboardService {
       referenceMonth,
       referenceYear
     );
-    const currentOpenInvoices = this.isCurrentPeriod(requestedPeriod)
-      ? await dashboardRepository.getOpenCardInvoices(workspaceId)
-      : [];
-    const cardInvoices = this.mergeInvoices([
-      ...periodCardInvoices,
-      ...currentOpenInvoices,
-    ]);
+    const cardInvoices = periodCardInvoices;
     const expenseSummaryTransactions = await dashboardRepository.getExpenseSummaryTransactions(
       workspaceId,
       requestedPeriod.startDate,
@@ -238,25 +232,6 @@ export class DashboardService {
     return Math.max(0, totalAmount);
   }
 
-  private isCurrentPeriod(period: { startDate: Date; endDate: Date }) {
-    const today = new Date();
-    const currentMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-    const currentMonthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-
-    return period.startDate.getTime() === currentMonthStart.getTime()
-      && period.endDate.getTime() === currentMonthEnd.getTime();
-  }
-
-  private mergeInvoices<T extends { id: string }>(invoices: T[]): T[] {
-    const invoiceMap = new Map<string, T>();
-
-    invoices.forEach((invoice) => {
-      invoiceMap.set(invoice.id, invoice);
-    });
-
-    return Array.from(invoiceMap.values());
-  }
-
   private hydrateCategoryExpenses(
     expenses: CategoryExpenseItem[],
     categories: { id: string; name: string; color: string | null; icon: string | null }[]
@@ -301,7 +276,15 @@ export class DashboardService {
       closingDate: Date;
       openingDate?: Date;
       totalAmount: unknown;
-      installments?: { amount: unknown; transaction?: { categoryId: string | null } | null }[];
+      installments?: {
+        amount: unknown;
+        totalInstallments?: number | null;
+        transaction?: {
+          categoryId: string | null;
+          amount?: unknown;
+          installmentsCount?: number | null;
+        } | null;
+      }[];
     }[]
   ): Promise<CategoryExpenseItem[]> {
     const expenses: CategoryExpenseItem[] = [];
@@ -311,7 +294,7 @@ export class DashboardService {
         invoice.installments.forEach((installment) => {
           expenses.push({
             categoryId: installment.transaction?.categoryId ?? null,
-            amount: Number(installment.amount ?? 0),
+            amount: this.getInstallmentCategoryAmount(installment),
             transactions: 1,
           });
         });
@@ -339,6 +322,27 @@ export class DashboardService {
     }
 
     return this.mergeCategoryExpenses(expenses);
+  }
+
+  private getInstallmentCategoryAmount(installment: {
+    amount: unknown;
+    totalInstallments?: number | null;
+    transaction?: {
+      amount?: unknown;
+      installmentsCount?: number | null;
+    } | null;
+  }) {
+    const transactionAmount = Number(installment.transaction?.amount ?? 0);
+    const installmentsCount = Math.max(
+      1,
+      Number(installment.transaction?.installmentsCount ?? installment.totalInstallments ?? 1)
+    );
+
+    if (transactionAmount > 0 && installmentsCount > 1) {
+      return transactionAmount / installmentsCount;
+    }
+
+    return Number(installment.amount ?? 0);
   }
 
   private getInvoiceCycleStart(closingDate: Date) {

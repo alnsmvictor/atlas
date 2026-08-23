@@ -246,46 +246,12 @@ export class DashboardRepository {
         installments: {
           select: {
             amount: true,
+            totalInstallments: true,
             transaction: {
               select: {
                 categoryId: true,
-              },
-            },
-          },
-        },
-      },
-      orderBy: {
-        dueDate: "asc",
-      },
-    });
-  }
-
-  async getOpenCardInvoices(workspaceId: string) {
-    return prisma.cardInvoice.findMany({
-      where: {
-        workspaceId,
-        status: "OPEN",
-        card: {
-          status: {
-            not: "INACTIVE",
-          },
-        },
-      },
-      select: {
-        id: true,
-        cardId: true,
-        totalAmount: true,
-        openingDate: true,
-        closingDate: true,
-        dueDate: true,
-        referenceMonth: true,
-        referenceYear: true,
-        installments: {
-          select: {
-            amount: true,
-            transaction: {
-              select: {
-                categoryId: true,
+                amount: true,
+                installmentsCount: true,
               },
             },
           },
