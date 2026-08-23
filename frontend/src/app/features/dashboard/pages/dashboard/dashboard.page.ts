@@ -367,8 +367,6 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   setExpenseSummaryView(view: ExpenseSummaryView): void {
     this.expenseSummaryView.set(view);
-    this.selectedCategoryId.set(null);
-    this.categories.set(this.getCategoriesForCurrentView());
     this.refreshSummaryCards();
   }
 
@@ -460,7 +458,7 @@ export class DashboardPage implements OnInit, OnDestroy {
         this.summaryCards.set(this.buildSummaryCards(overview.summary, overview.monthlyCashFlow));
         this.realizedCategories.set(this.buildCategories(overview.expensesByCategory));
         this.predictedCategories.set(this.buildCategories(overview.predictedExpensesByCategory ?? overview.expensesByCategory));
-        this.categories.set(this.getCategoriesForCurrentView());
+        this.categories.set(this.predictedCategories());
         this.monthsRaw.set(overview.monthlyCashFlow);
         this.months.set(this.buildMonths(overview.monthlyCashFlow));
         this.recentTransactions.set(overview.recentTransactions);
@@ -606,10 +604,6 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   private activeGoals(): Goal[] {
     return this.goals().filter((goal) => goal.status === "ACTIVE");
-  }
-
-  private getCategoriesForCurrentView(): CategoryItem[] {
-    return this.expenseSummaryView() === "invoice" ? this.predictedCategories() : this.realizedCategories();
   }
 
   private getCardPeriodAmount(card: Card): number {

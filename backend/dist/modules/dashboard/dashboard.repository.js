@@ -332,6 +332,30 @@ class DashboardRepository {
             },
         });
     }
+    async getCardExpensesForInvoiceCycle(workspaceId, cardId, startDate, endDate) {
+        return prisma_1.prisma.transaction.findMany({
+            where: {
+                workspaceId,
+                cardId,
+                type: "EXPENSE",
+                status: {
+                    not: "CANCELED",
+                },
+                kind: {
+                    in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
+                },
+                transactionDate: {
+                    gte: startDate,
+                    lt: endDate,
+                },
+            },
+            select: {
+                categoryId: true,
+                amount: true,
+                installmentsCount: true,
+            },
+        });
+    }
 }
 exports.DashboardRepository = DashboardRepository;
 exports.dashboardRepository = new DashboardRepository();

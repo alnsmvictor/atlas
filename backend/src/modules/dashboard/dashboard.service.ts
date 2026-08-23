@@ -129,7 +129,7 @@ export class DashboardService {
     const currentMonthAccountExpense = Math.max(0, Number(expenseSummaryTransactions.accountExpenses));
     const cardInvoiceExpense = Math.max(
       0,
-      cardInvoices.reduce((total, invoice) => total + this.getInvoiceDisplayTotal(invoice), 0)
+      invoiceCategoryExpenses.reduce((total, item) => total + item.amount, 0)
     );
     const predictedExpense = currentMonthAccountExpense + cardInvoiceExpense;
     const expenseSummary = {
@@ -329,18 +329,20 @@ export class DashboardService {
 
       const cycleStart = invoice.openingDate ?? this.getInvoiceCycleStart(invoice.closingDate);
       const cycleEnd = this.addDays(invoice.closingDate, 1);
-      const cycleExpenses = await dashboardRepository.getCardExpensesByCategory(
+      const cycleExpenses = await dashboardRepository.getCardExpensesForInvoiceCycle(
         workspaceId,
         invoice.cardId,
         cycleStart,
         cycleEnd
       );
 
-      cycleExpenses.forEach((item) => {
+      cycleExpenses.forEach((transaction) => {
+        const installmentsCount = Math.max(1, Number(transaction.installmentsCount ?? 1));
+
         expenses.push({
-          categoryId: item.categoryId,
-          amount: Number(item._sum.amount ?? 0),
-          transactions: item._count.id,
+          categoryId: transaction.categoryId,
+          amount: Number(transaction.amount ?? 0) / installmentsCount,
+          transactions: 1,
         });
       });
     }
