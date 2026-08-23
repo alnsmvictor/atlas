@@ -29,5 +29,6 @@ export interface CreateAccountRequest {
 }
 
 export interface UpdateAccountRequest extends CreateAccountRequest {
+  currentBalance?: number;
   isActive?: boolean;
 }

@@ -210,10 +210,27 @@
                 formControlName="initialBalance"
                 step="0.01"
                 placeholder="0,00"
+                [readonly]="mode() === 'edit'"
                 [class.input-error]="hasCreateError('initialBalance', 'required')"
               />
             </div>
             <p class="field-error" *ngIf="hasCreateError('initialBalance', 'required')">Informe o saldo inicial</p>
+          </div>
+
+          <div class="form-field" *ngIf="mode() === 'edit'">
+            <label for="account-current-balance">Saldo atual</label>
+            <div class="money-input">
+              <span>R$</span>
+              <input
+                id="account-current-balance"
+                type="number"
+                formControlName="currentBalance"
+                step="0.01"
+                placeholder="0,00"
+                [class.input-error]="hasCreateError('currentBalance', 'required')"
+              />
+            </div>
+            <p class="field-error" *ngIf="hasCreateError('currentBalance', 'required')">Informe o saldo atual</p>
           </div>
         </div>
 

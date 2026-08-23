@@ -30,6 +30,7 @@ export class CardsService {
   }
 
   async findAll(workspaceId: string) {
+    await cardInvoicesService.refreshInvoiceStatuses(workspaceId);
     return cardsRepository.findAllByWorkspace(workspaceId);
   }
 
@@ -102,6 +103,7 @@ export class CardsService {
       );
 
       await cardInvoicesRepository.updateDates(invoice.id, {
+        openingDate: cardInvoicesService.buildInvoiceOpeningDate(closingDate),
         closingDate,
         dueDate: cardInvoicesService.buildInvoiceDueDate(closingDate, dueDay),
       });

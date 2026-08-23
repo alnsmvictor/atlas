@@ -2,8 +2,12 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.dashboardService = exports.DashboardService = void 0;
 const dashboard_repository_1 = require("./dashboard.repository");
+const card_invoices_service_1 = require("../card-invoices/card-invoices.service");
+const subscriptions_service_1 = require("../subscriptions/subscriptions.service");
 class DashboardService {
     async summary(workspaceId, period) {
+        await subscriptions_service_1.subscriptionsService.processDueSubscriptions(workspaceId);
+        await card_invoices_service_1.cardInvoicesService.refreshInvoiceStatuses(workspaceId);
         const accountsBalance = await dashboard_repository_1.dashboardRepository.getAccountsBalance(workspaceId);
         const transactionsSummary = await dashboard_repository_1.dashboardRepository.getTransactionsSummary(workspaceId, period?.startDate, period?.endDate);
         const income = transactionsSummary.find((item) => item.type === "INCOME")?._sum.amount ?? 0;
@@ -18,6 +22,8 @@ class DashboardService {
         };
     }
     async overview(workspaceId, periodInput) {
+        await subscriptions_service_1.subscriptionsService.processDueSubscriptions(workspaceId);
+        await card_invoices_service_1.cardInvoicesService.refreshInvoiceStatuses(workspaceId);
         const requestedPeriod = this.resolvePeriod(periodInput);
         const summary = await this.summary(workspaceId, requestedPeriod);
         const { month: referenceMonth, year: referenceYear } = this.getPeriodReference(requestedPeriod.monthKey);
@@ -200,7 +206,7 @@ class DashboardService {
                 });
                 continue;
             }
-            const cycleStart = this.getInvoiceCycleStart(invoice.closingDate);
+            const cycleStart = invoice.openingDate ?? this.getInvoiceCycleStart(invoice.closingDate);
             const cycleEnd = this.addDays(invoice.closingDate, 1);
             const cycleExpenses = await dashboard_repository_1.dashboardRepository.getCardExpensesByCategory(workspaceId, invoice.cardId, cycleStart, cycleEnd);
             cycleExpenses.forEach((item) => {

@@ -106,7 +106,7 @@
               <strong>Dia {{ card.closingDay }}</strong>
             </article>
             <article>
-              <span>Vencimento</span>
+              <span>Vencimento / limite</span>
               <strong>Dia {{ card.dueDay }}</strong>
             </article>
           </div>
@@ -140,7 +140,7 @@
               <strong>{{ formatInvoiceOpeningDate(invoice) }}</strong>
             </article>
             <article>
-              <span>Vencimento</span>
+              <span>Vencimento / limite</span>
               <strong>{{ formatDate(invoice.dueDate) }}</strong>
             </article>
             <article>
@@ -185,11 +185,22 @@
             <span *ngIf="isInvoicesLoading()">Carregando...</span>
           </header>
 
-          <div class="invoice-list" *ngIf="selectedInvoices().length > 0; else noInvoices">
+          <div class="invoice-filter-bar" aria-label="Filtros de faturas">
+            <button
+              type="button"
+              *ngFor="let filter of invoiceFilters"
+              [class.invoice-filter-bar__button--active]="invoiceFilter() === filter.value"
+              (click)="setInvoiceFilter(filter.value)"
+            >
+              {{ filter.label }}
+            </button>
+          </div>
+
+          <div class="invoice-list" *ngIf="filteredInvoices().length > 0; else noInvoices">
             <article *ngFor="let invoice of visibleInvoices()">
               <div>
                 <strong>{{ formatInvoicePeriod(invoice) }}</strong>
-                <span>Vence em {{ formatDate(invoice.dueDate) }}</span>
+                <span>{{ formatDate(invoice.openingDate) }} ate {{ formatDate(invoice.closingDate) }} · Limite {{ formatDate(invoice.dueDate) }}</span>
               </div>
               <p>{{ getInvoiceStatusLabel(invoice.status) }}</p>
               <strong>{{ formatCurrency(invoice.totalAmount) }}</strong>
@@ -422,9 +433,10 @@
 
       <form class="card-delete" [formGroup]="paymentForm" (ngSubmit)="submitInvoicePayment()">
         <div class="payment-summary" *ngIf="invoiceToPay() as invoice">
+          <span>Fatura {{ formatInvoicePeriod(invoice) }} · {{ selectedCard()?.name }}</span>
           <span>Valor da fatura</span>
           <strong>{{ formatCurrency(invoice.totalAmount) }}</strong>
-          <small>Vencimento {{ formatDate(invoice.dueDate) }}</small>
+          <small>Vencimento / limite {{ formatDate(invoice.dueDate) }}</small>
         </div>
 
         <label class="card-field">
@@ -440,6 +452,16 @@
           </small>
         </label>
 
+        <div class="payment-account-balance" *ngIf="selectedPaymentAccount() as account">
+          <span>Saldo da conta</span>
+          <strong>{{ formatCurrency(account.currentBalance) }}</strong>
+        </div>
+
+        <div class="cards-alert cards-alert--error" *ngIf="invoiceToPay() && paymentForm.valid && !canPaySelectedInvoice()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>Saldo insuficiente para pagar esta fatura.</p>
+        </div>
+
         <div class="cards-alert cards-alert--error" *ngIf="paymentErrorMessage()" role="alert">
           <span class="material-symbols-outlined" aria-hidden="true">error</span>
           <p>{{ paymentErrorMessage() }}</p>
@@ -447,7 +469,7 @@
 
         <footer class="card-modal__actions">
           <button class="cards-secondary-action" type="button" (click)="closePayInvoiceModal()" [disabled]="isPayingInvoice()">Cancelar</button>
-          <button class="cards-primary-action" type="submit" [disabled]="isPayingInvoice()">
+          <button class="cards-primary-action" type="submit" [disabled]="isPayingInvoice() || !canPaySelectedInvoice()">
             <span class="cards-spinner" *ngIf="isPayingInvoice()" aria-hidden="true"></span>
             <span>{{ isPayingInvoice() ? 'Pagando...' : 'Pagar fatura' }}</span>
           </button>

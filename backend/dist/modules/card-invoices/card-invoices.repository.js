@@ -91,6 +91,16 @@ class CardInvoicesRepository {
             data,
         });
     }
+    async updateStatus(invoiceId, status, tx = prisma_1.prisma) {
+        return tx.cardInvoice.update({
+            where: {
+                id: invoiceId,
+            },
+            data: {
+                status,
+            },
+        });
+    }
     async markAsPaid(invoiceId, tx = prisma_1.prisma) {
         return tx.cardInvoice.update({
             where: {
@@ -112,8 +122,8 @@ class CardInvoicesRepository {
             },
         });
     }
-    async findAllByCard(cardId, workspaceId) {
-        return prisma_1.prisma.cardInvoice.findMany({
+    async findAllByCard(cardId, workspaceId, tx = prisma_1.prisma) {
+        return tx.cardInvoice.findMany({
             where: {
                 cardId,
                 workspaceId,

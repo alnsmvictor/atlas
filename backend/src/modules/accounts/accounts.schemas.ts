@@ -12,5 +12,6 @@ export const createAccountSchema = z.object({
 });
 
 export const updateAccountSchema = createAccountSchema.extend({
+  currentBalance: z.number().optional(),
   isActive: z.boolean().optional(),
 });

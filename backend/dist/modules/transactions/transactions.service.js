@@ -18,42 +18,46 @@ class TransactionsService {
     async create(workspaceId, data) {
         await this.validateTransactionData(workspaceId, data);
         return prisma_1.prisma.$transaction(async (tx) => {
-            await this.applyTransactionImpact({
-                workspaceId,
-                type: data.type,
-                amount: data.amount,
-                sourceAccountId: data.sourceAccountId,
-                destinationAccountId: data.destinationAccountId,
-                cardId: data.cardId,
-                installmentsCount: data.installmentsCount,
-                transactionDate: data.transactionDate,
-            }, tx);
-            const createdTransaction = await transactions_repository_1.transactionsRepository.create({
-                workspaceId,
-                type: data.type,
-                status: this.getTransactionStatus(data),
-                amount: data.amount,
-                description: data.description,
-                sourceAccountId: data.sourceAccountId,
-                destinationAccountId: data.destinationAccountId,
-                cardId: data.cardId,
-                notes: data.notes,
-                transactionDate: data.transactionDate,
-                categoryId: data.categoryId,
-            }, tx);
-            if (data.type === "EXPENSE" && data.cardId) {
-                await this.createInstallments({
-                    workspaceId,
-                    transactionId: createdTransaction.id,
-                    cardId: data.cardId,
-                    amount: data.amount,
-                    installmentsCount: data.installmentsCount ?? 1,
-                    transactionDate: data.transactionDate,
-                }, tx);
-            }
-            const transaction = await transactions_repository_1.transactionsRepository.findById(createdTransaction.id, workspaceId, tx);
-            return transaction ? this.withInstallmentsCount(transaction) : createdTransaction;
+            return this.createInTransaction(workspaceId, data, tx);
         }, PRISMA_TRANSACTION_OPTIONS);
+    }
+    async createInTransaction(workspaceId, data, tx, kind = "STANDARD") {
+        await this.applyTransactionImpact({
+            workspaceId,
+            type: data.type,
+            amount: data.amount,
+            sourceAccountId: data.sourceAccountId,
+            destinationAccountId: data.destinationAccountId,
+            cardId: data.cardId,
+            installmentsCount: data.installmentsCount,
+            transactionDate: data.transactionDate,
+        }, tx);
+        const createdTransaction = await transactions_repository_1.transactionsRepository.create({
+            workspaceId,
+            type: data.type,
+            status: this.getTransactionStatus(data),
+            amount: data.amount,
+            description: data.description,
+            sourceAccountId: data.sourceAccountId,
+            destinationAccountId: data.destinationAccountId,
+            cardId: data.cardId,
+            notes: data.notes,
+            transactionDate: data.transactionDate,
+            categoryId: data.categoryId,
+            kind,
+        }, tx);
+        if (data.type === "EXPENSE" && data.cardId) {
+            await this.createInstallments({
+                workspaceId,
+                transactionId: createdTransaction.id,
+                cardId: data.cardId,
+                amount: data.amount,
+                installmentsCount: data.installmentsCount ?? 1,
+                transactionDate: data.transactionDate,
+            }, tx);
+        }
+        const transaction = await transactions_repository_1.transactionsRepository.findById(createdTransaction.id, workspaceId, tx);
+        return transaction ? this.withInstallmentsCount(transaction) : createdTransaction;
     }
     async findAll(workspaceId) {
         const transactions = await transactions_repository_1.transactionsRepository.findAllByWorkspace(workspaceId);
@@ -64,6 +68,7 @@ class TransactionsService {
         if (!transaction) {
             throw new AppError_1.AppError("Transação não encontrada", 404);
         }
+        this.ensureStandardTransaction(transaction.kind);
         await this.validateTransactionData(workspaceId, data);
         return prisma_1.prisma.$transaction(async (tx) => {
             await this.revertTransactionImpact({
@@ -117,6 +122,7 @@ class TransactionsService {
         if (!transaction) {
             throw new AppError_1.AppError("Transação não encontrada", 404);
         }
+        this.ensureStandardTransaction(transaction.kind);
         return prisma_1.prisma.$transaction(async (tx) => {
             await this.revertTransactionImpact({
                 workspaceId,
@@ -191,9 +197,9 @@ class TransactionsService {
         const baseInstallmentCents = Math.floor(totalCents / data.installmentsCount);
         const remainingCents = totalCents % data.installmentsCount;
         const installments = [];
+        const firstInvoiceReference = card_invoices_service_1.cardInvoicesService.getInvoiceReferenceForTransactionDate(data.transactionDate, card.closingDay);
         for (let index = 0; index < data.installmentsCount; index++) {
-            const referenceDate = new Date(data.transactionDate.getFullYear(), data.transactionDate.getMonth() + index, data.transactionDate.getDate());
-            const { referenceMonth, referenceYear } = card_invoices_service_1.cardInvoicesService.getInvoiceReferenceForTransactionDate(referenceDate, card.closingDay);
+            const { referenceMonth, referenceYear } = card_invoices_service_1.cardInvoicesService.getNextInvoiceReference(firstInvoiceReference.referenceMonth, firstInvoiceReference.referenceYear, index);
             const installmentAmount = (baseInstallmentCents + (index < remainingCents ? 1 : 0)) / 100;
             const invoice = await this.getOrCreateInvoiceForReferenceWithCard({
                 workspaceId: data.workspaceId,
@@ -226,6 +232,7 @@ class TransactionsService {
             referenceMonth: data.referenceMonth,
             referenceYear: data.referenceYear,
             closingDate: card_invoices_service_1.cardInvoicesService.buildInvoiceClosingDate(data.referenceYear, data.referenceMonth, data.closingDay),
+            openingDate: card_invoices_service_1.cardInvoicesService.buildInvoiceOpeningDate(card_invoices_service_1.cardInvoicesService.buildInvoiceClosingDate(data.referenceYear, data.referenceMonth, data.closingDay)),
             dueDate: card_invoices_service_1.cardInvoicesService.buildInvoiceDueDate(card_invoices_service_1.cardInvoicesService.buildInvoiceClosingDate(data.referenceYear, data.referenceMonth, data.closingDay), data.dueDay),
             totalAmount: 0,
         }, tx);
@@ -302,6 +309,11 @@ class TransactionsService {
     }
     getTransactionStatus(data) {
         return data.type === "EXPENSE" && data.cardId ? "PENDING" : "PAID";
+    }
+    ensureStandardTransaction(kind) {
+        if (kind !== "STANDARD") {
+            throw new AppError_1.AppError("Lancamento financeiro gerenciado nao pode ser alterado pelo fluxo comum", 400);
+        }
     }
 }
 exports.TransactionsService = TransactionsService;

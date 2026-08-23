@@ -2,8 +2,15 @@ import { accountsRepository } from "../accounts/accounts.repository";
 import { cardsRepository } from "../cards/cards.repository";
 import { categoriesRepository } from "../categories/categories.repository";
 import { AppError } from "../../shared/errors/AppError";
+import { prisma } from "../../shared/database/prisma";
+import { transactionsService } from "../transactions/transactions.service";
 import { subscriptionsRepository } from "./subscriptions.repository";
 import { CreateSubscriptionDTO, UpdateSubscriptionDTO } from "./subscriptions.types";
+
+const PRISMA_TRANSACTION_OPTIONS = {
+  maxWait: 10000,
+  timeout: 30000,
+};
 
 export class SubscriptionsService {
   async create(workspaceId: string, data: CreateSubscriptionDTO) {
@@ -25,6 +32,7 @@ export class SubscriptionsService {
   }
 
   async findAll(workspaceId: string) {
+    await this.processDueSubscriptions(workspaceId);
     const subscriptions = await subscriptionsRepository.findAllByWorkspace(workspaceId);
     const statusPriority = {
       ACTIVE: 0,
@@ -87,6 +95,81 @@ export class SubscriptionsService {
     };
   }
 
+  async processDueSubscriptions(workspaceId: string) {
+    const today = this.startOfLocalDay(new Date());
+    const subscriptions = await subscriptionsRepository.findDueByWorkspace(workspaceId, today);
+
+    for (const subscription of subscriptions) {
+      let referenceDate = this.startOfLocalDay(subscription.nextBillingDate);
+
+      while (referenceDate <= today) {
+        await prisma.$transaction(async (tx) => {
+          const currentSubscription = await subscriptionsRepository.findById(subscription.id, workspaceId, tx);
+
+          if (!currentSubscription || currentSubscription.status !== "ACTIVE") {
+            return;
+          }
+
+          const existingCharge = await subscriptionsRepository.findCharge(
+            currentSubscription.id,
+            referenceDate,
+            tx
+          );
+
+          if (!existingCharge) {
+            const transaction = await transactionsService.createInTransaction(
+              workspaceId,
+              {
+                type: "EXPENSE",
+                amount: Number(currentSubscription.amount),
+                description: currentSubscription.name,
+                sourceAccountId: currentSubscription.accountId ?? undefined,
+                cardId: currentSubscription.cardId ?? undefined,
+                categoryId: currentSubscription.categoryId ?? undefined,
+                notes: currentSubscription.description ?? undefined,
+                transactionDate: referenceDate,
+                installmentsCount: 1,
+              },
+              tx,
+              "SUBSCRIPTION_CHARGE"
+            );
+
+            await subscriptionsRepository.createCharge(
+              {
+                workspaceId,
+                subscriptionId: currentSubscription.id,
+                transactionId: transaction.id,
+                referenceDate,
+                amount: Number(currentSubscription.amount),
+              },
+              tx
+            );
+          }
+
+          await subscriptionsRepository.update(
+            currentSubscription.id,
+            {
+              accountId: currentSubscription.accountId,
+              cardId: currentSubscription.cardId,
+              categoryId: currentSubscription.categoryId,
+              name: currentSubscription.name,
+              description: currentSubscription.description,
+              amount: Number(currentSubscription.amount),
+              billingCycle: currentSubscription.billingCycle,
+              nextBillingDate: this.addBillingCycle(referenceDate, currentSubscription.billingCycle),
+              status: currentSubscription.status,
+              color: currentSubscription.color,
+              icon: currentSubscription.icon,
+            },
+            tx
+          );
+        }, PRISMA_TRANSACTION_OPTIONS);
+
+        referenceDate = this.addBillingCycle(referenceDate, subscription.billingCycle);
+      }
+    }
+  }
+
   private async validateRelations(
     workspaceId: string,
     data: {
@@ -130,6 +213,25 @@ export class SubscriptionsService {
         throw new AppError("Categoria não encontrada", 404);
       }
     }
+  }
+
+  private addBillingCycle(date: Date, billingCycle: CreateSubscriptionDTO["billingCycle"]) {
+    const monthsByCycle: Record<CreateSubscriptionDTO["billingCycle"], number> = {
+      MONTHLY: 1,
+      BIMONTHLY: 2,
+      QUARTERLY: 3,
+      SEMIANNUAL: 6,
+      ANNUAL: 12,
+    };
+    const desiredDay = date.getDate();
+    const target = new Date(date.getFullYear(), date.getMonth() + monthsByCycle[billingCycle], 1);
+    const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+
+    return new Date(target.getFullYear(), target.getMonth(), Math.min(desiredDay, lastDay), 12);
+  }
+
+  private startOfLocalDay(date: Date) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
   }
 }
 

@@ -62,6 +62,7 @@ export class AccountsPage implements OnInit {
     currency: ["BRL", [Validators.required]],
     description: [""],
     initialBalance: [0, [Validators.required]],
+    currentBalance: [0, [Validators.required]],
     color: ["#22C55E"],
     icon: ["account_balance"],
   });
@@ -150,6 +151,7 @@ export class AccountsPage implements OnInit {
       currency: account.currency,
       description: account.description ?? "",
       initialBalance: this.toNumber(account.initialBalance),
+      currentBalance: this.toNumber(account.currentBalance),
       color: account.color ?? "#22C55E",
       icon: this.getAccountIcon(account),
     });
@@ -359,6 +361,7 @@ export class AccountsPage implements OnInit {
   private buildUpdatePayload(): UpdateAccountRequest {
     return {
       ...this.buildCreatePayload(),
+      currentBalance: this.toNumber(this.accountForm.controls.currentBalance.value),
       isActive: true,
     };
   }
@@ -376,6 +379,7 @@ export class AccountsPage implements OnInit {
       currency: "BRL",
       description: "",
       initialBalance: 0,
+      currentBalance: 0,
       color: "#22C55E",
       icon: "account_balance",
     });

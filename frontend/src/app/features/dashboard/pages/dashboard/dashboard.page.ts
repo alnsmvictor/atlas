@@ -385,6 +385,7 @@ export class DashboardPage implements OnInit, OnDestroy {
       OPEN: "Aberta",
       CLOSED: "Fechada",
       PAID: "Paga",
+      OVERDUE: "Atrasada",
     };
 
     return status ? labels[status] ?? status : "Sem fatura";

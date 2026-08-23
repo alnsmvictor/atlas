@@ -45,6 +45,7 @@ model Workspace {
   cardInvoices  CardInvoice[]
   installments  Installment[]
   subscriptions Subscription[]
+  subscriptionCharges SubscriptionCharge[]
 
   @@map("workspaces")
 }
@@ -116,6 +117,13 @@ enum TransactionStatus {
   CANCELED
 }
 
+enum TransactionKind {
+  STANDARD
+  ACCOUNT_BALANCE_ADJUSTMENT
+  CARD_INVOICE_PAYMENT
+  SUBSCRIPTION_CHARGE
+}
+
 model Transaction {
   id String @id @default(uuid())
 
@@ -126,6 +134,7 @@ model Transaction {
 
   type   TransactionType
   status TransactionStatus @default(PAID)
+  kind   TransactionKind   @default(STANDARD)
 
   amount      Decimal
   description String
@@ -144,6 +153,7 @@ model Transaction {
   category           Category?     @relation(fields: [categoryId], references: [id])
   card               Card?         @relation(fields: [cardId], references: [id])
   installments       Installment[]
+  subscriptionCharges SubscriptionCharge[]
 
   @@map("transactions")
 }
@@ -253,6 +263,7 @@ enum CardInvoiceStatus {
   OPEN
   CLOSED
   PAID
+  OVERDUE
 }
 
 enum SubscriptionBillingCycle {
@@ -278,6 +289,7 @@ model CardInvoice {
   referenceMonth Int @map("reference_month")
   referenceYear  Int @map("reference_year")
 
+  openingDate DateTime @map("opening_date")
   closingDate DateTime @map("closing_date")
   dueDate     DateTime @map("due_date")
 
@@ -348,6 +360,26 @@ model Subscription {
   account   Account?  @relation(fields: [accountId], references: [id])
   card      Card?     @relation(fields: [cardId], references: [id])
   category  Category? @relation(fields: [categoryId], references: [id])
+  charges   SubscriptionCharge[]
 
   @@map("subscriptions")
+}
+
+model SubscriptionCharge {
+  id String @id @default(uuid())
+
+  workspaceId    String   @map("workspace_id")
+  subscriptionId String   @map("subscription_id")
+  transactionId  String   @map("transaction_id")
+  referenceDate  DateTime @map("reference_date")
+  amount         Decimal
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  workspace    Workspace    @relation(fields: [workspaceId], references: [id])
+  subscription Subscription @relation(fields: [subscriptionId], references: [id])
+  transaction  Transaction  @relation(fields: [transactionId], references: [id])
+
+  @@unique([subscriptionId, referenceDate])
+  @@map("subscription_charges")
 }

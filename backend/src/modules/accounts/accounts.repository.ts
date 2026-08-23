@@ -35,8 +35,8 @@ export class AccountsRepository {
         });
     }
 
-    async findById(id: string, workspaceId: string) {
-        return prisma.account.findFirst({
+    async findById(id: string, workspaceId: string, tx: PrismaTransaction = prisma) {
+        return tx.account.findFirst({
             where: {
                 id,
                 workspaceId,
@@ -57,9 +57,10 @@ export class AccountsRepository {
             color?: string;
             icon?: string;
             isActive?: boolean;
-        }
+        },
+        tx: PrismaTransaction = prisma
     ) {
-        return prisma.account.update({
+        return tx.account.update({
             where: {
                 id,
             },

@@ -1,6 +1,13 @@
 import { accountsRepository } from "./accounts.repository";
 import { CreateAccountDTO, UpdateAccountDTO } from "./accounts.types";
 import { AppError } from "../../shared/errors/AppError";
+import { prisma } from "../../shared/database/prisma";
+import { transactionsRepository } from "../transactions/transactions.repository";
+
+const PRISMA_TRANSACTION_OPTIONS = {
+  maxWait: 10000,
+  timeout: 30000,
+};
 
 export class AccountsService {
   async create(workspaceId: string, data: CreateAccountDTO) {
@@ -41,17 +48,54 @@ export class AccountsService {
       throw new AppError("Conta nao encontrada", 404);
     }
 
-    return accountsRepository.update(id, {
-      name: data.name,
-      institution: data.institution,
-      type: data.type,
-      currency: data.currency,
-      description: data.description,
-      initialBalance: data.initialBalance,
-      color: data.color,
-      icon: data.icon,
-      isActive: data.isActive,
-    });
+    return prisma.$transaction(async (tx) => {
+      const updatedAccount = await accountsRepository.update(
+        id,
+        {
+          name: data.name,
+          institution: data.institution,
+          type: data.type,
+          currency: data.currency,
+          description: data.description,
+          initialBalance: Number(account.initialBalance),
+          color: data.color,
+          icon: data.icon,
+          isActive: data.isActive,
+        },
+        tx
+      );
+
+      if (typeof data.currentBalance === "number") {
+        const currentBalance = Number(account.currentBalance);
+        const adjustment = Number((data.currentBalance - currentBalance).toFixed(2));
+
+        if (adjustment !== 0) {
+          if (adjustment > 0) {
+            await accountsRepository.increaseBalance(id, adjustment, tx);
+          } else {
+            await accountsRepository.decreaseBalance(id, Math.abs(adjustment), tx);
+          }
+
+          await transactionsRepository.create(
+            {
+              workspaceId,
+              type: adjustment > 0 ? "INCOME" : "EXPENSE",
+              status: "PAID",
+              kind: "ACCOUNT_BALANCE_ADJUSTMENT",
+              amount: Math.abs(adjustment),
+              description: "Ajuste de saldo",
+              destinationAccountId: adjustment > 0 ? id : undefined,
+              sourceAccountId: adjustment < 0 ? id : undefined,
+              transactionDate: new Date(),
+              notes: `Saldo ajustado de ${currentBalance.toFixed(2)} para ${data.currentBalance.toFixed(2)}`,
+            },
+            tx
+          );
+        }
+      }
+
+      return accountsRepository.findById(updatedAccount.id, workspaceId, tx);
+    }, PRISMA_TRANSACTION_OPTIONS);
   }
 
   async delete(id: string, workspaceId: string) {

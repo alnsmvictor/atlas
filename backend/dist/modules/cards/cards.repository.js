@@ -9,7 +9,7 @@ class CardsRepository {
             invoices: {
                 where: { status: "OPEN" },
                 take: 1,
-                orderBy: { createdAt: "desc" },
+                orderBy: { closingDate: "asc" },
             },
         };
     }
@@ -22,8 +22,8 @@ class CardsRepository {
     async create(data, tx = prisma_1.prisma) {
         return tx.card.create({ data });
     }
-    async findAllByWorkspace(workspaceId) {
-        const cards = await prisma_1.prisma.card.findMany({
+    async findAllByWorkspace(workspaceId, tx = prisma_1.prisma) {
+        const cards = await tx.card.findMany({
             where: {
                 workspaceId,
                 status: {

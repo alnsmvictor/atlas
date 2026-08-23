@@ -483,17 +483,19 @@
 
 .category-chart {
   display: grid;
-  grid-template-columns: minmax(132px, 168px) minmax(0, 1fr);
+  grid-template-columns: minmax(112px, 140px) minmax(220px, 1fr);
   align-items: center;
-  gap: clamp(18px, 2vw, 28px);
-  height: 224px;
-  min-height: 224px;
+  gap: 20px;
+  height: 184px;
+  min-height: 184px;
+  max-height: 184px;
   overflow: hidden;
 }
 
 .donut {
   position: relative;
-  width: min(100%, 168px);
+  width: min(100%, 140px);
+  max-width: 140px;
   aspect-ratio: 1;
   justify-self: center;
 }
@@ -548,8 +550,9 @@
   display: grid;
   align-self: stretch;
   align-content: start;
-  gap: 14px;
+  gap: 10px;
   max-height: 100%;
+  width: min(100%, 360px);
   min-width: 0;
   overflow-y: auto;
   padding-right: 4px;
@@ -572,7 +575,8 @@
   align-items: center;
   gap: 8px 10px;
   width: 100%;
-  padding: 8px 10px;
+  min-height: 44px;
+  padding: 7px 10px;
   color: var(--atlas-on-surface);
   font: inherit;
   font-size: 14px;
@@ -1279,14 +1283,16 @@
   .category-chart {
     align-items: stretch;
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 18px;
     height: auto;
+    max-height: none;
     min-height: 0;
     overflow: visible;
   }
 
   .category-list {
-    max-height: 260px;
+    width: 100%;
+    max-height: 240px;
   }
 
   .accounts-balance-list {
@@ -1299,7 +1305,7 @@
 
   .donut {
     align-self: center;
-    width: min(100%, 188px);
+    width: min(100%, 148px);
   }
 
   .bar-chart {

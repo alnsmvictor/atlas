@@ -29,6 +29,9 @@ class DashboardRepository {
                 status: {
                     not: "CANCELED",
                 },
+                kind: {
+                    in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
+                },
             },
             _sum: {
                 amount: true,
@@ -50,6 +53,9 @@ class DashboardRepository {
                 } : undefined,
                 status: {
                     not: "CANCELED",
+                },
+                kind: {
+                    in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
                 },
             },
             _sum: {
@@ -79,6 +85,9 @@ class DashboardRepository {
                 } : undefined,
                 status: {
                     not: "CANCELED",
+                },
+                kind: {
+                    in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
                 },
             },
             orderBy: {
@@ -130,6 +139,9 @@ class DashboardRepository {
                 status: {
                     not: "CANCELED",
                 },
+                kind: {
+                    in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
+                },
                 type: {
                     in: ["INCOME", "EXPENSE"],
                 },
@@ -154,6 +166,9 @@ class DashboardRepository {
                     status: {
                         not: "CANCELED",
                     },
+                    kind: {
+                        in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
+                    },
                     transactionDate: {
                         gte: startDate,
                         lt: endDate,
@@ -173,6 +188,9 @@ class DashboardRepository {
                     },
                     status: {
                         not: "CANCELED",
+                    },
+                    kind: {
+                        in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
                     },
                     transactionDate: {
                         gte: startDate,
@@ -210,11 +228,15 @@ class DashboardRepository {
                         not: "INACTIVE",
                     },
                 },
+                status: {
+                    not: "PAID",
+                },
             },
             select: {
                 id: true,
                 cardId: true,
                 totalAmount: true,
+                openingDate: true,
                 closingDate: true,
                 dueDate: true,
                 referenceMonth: true,
@@ -246,6 +268,9 @@ class DashboardRepository {
                 status: {
                     not: "CANCELED",
                 },
+                kind: {
+                    in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
+                },
                 transactionDate: {
                     gte: startDate,
                     lt: endDate,
@@ -265,6 +290,9 @@ class DashboardRepository {
                 type: "EXPENSE",
                 status: {
                     not: "CANCELED",
+                },
+                kind: {
+                    in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
                 },
                 transactionDate: {
                     gte: startDate,

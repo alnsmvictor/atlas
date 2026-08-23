@@ -13,6 +13,7 @@ exports.createAccountSchema = zod_1.z.object({
     icon: zod_1.z.string().optional(),
 });
 exports.updateAccountSchema = exports.createAccountSchema.extend({
+    currentBalance: zod_1.z.number().optional(),
     isActive: zod_1.z.boolean().optional(),
 });
 //# sourceMappingURL=accounts.schemas.js.map

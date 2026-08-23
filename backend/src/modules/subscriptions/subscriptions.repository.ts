@@ -45,8 +45,8 @@ export class SubscriptionsRepository {
     });
   }
 
-  async findById(id: string, workspaceId: string) {
-    return prisma.subscription.findFirst({
+  async findById(id: string, workspaceId: string, tx: PrismaTransaction = prisma) {
+    return tx.subscription.findFirst({
       where: {
         id,
         workspaceId,
@@ -86,6 +86,48 @@ export class SubscriptionsRepository {
       where: {
         id,
       },
+    });
+  }
+
+  async findDueByWorkspace(workspaceId: string, dueDate: Date, tx: PrismaTransaction = prisma) {
+    return tx.subscription.findMany({
+      where: {
+        workspaceId,
+        status: "ACTIVE",
+        nextBillingDate: {
+          lte: dueDate,
+        },
+      },
+      include: this.subscriptionInclude,
+      orderBy: {
+        nextBillingDate: "asc",
+      },
+    });
+  }
+
+  async findCharge(subscriptionId: string, referenceDate: Date, tx: PrismaTransaction = prisma) {
+    return tx.subscriptionCharge.findUnique({
+      where: {
+        subscriptionId_referenceDate: {
+          subscriptionId,
+          referenceDate,
+        },
+      },
+    });
+  }
+
+  async createCharge(
+    data: {
+      workspaceId: string;
+      subscriptionId: string;
+      transactionId: string;
+      referenceDate: Date;
+      amount: number;
+    },
+    tx: PrismaTransaction = prisma
+  ) {
+    return tx.subscriptionCharge.create({
+      data,
     });
   }
 }

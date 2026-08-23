@@ -1,4 +1,6 @@
 import { dashboardRepository } from "./dashboard.repository";
+import { cardInvoicesService } from "../card-invoices/card-invoices.service";
+import { subscriptionsService } from "../subscriptions/subscriptions.service";
 
 interface DashboardPeriodInput {
   month?: string;
@@ -14,6 +16,8 @@ interface CategoryExpenseItem {
 
 export class DashboardService {
   async summary(workspaceId: string, period?: { startDate: Date; endDate: Date }) {
+    await subscriptionsService.processDueSubscriptions(workspaceId);
+    await cardInvoicesService.refreshInvoiceStatuses(workspaceId);
     const accountsBalance = await dashboardRepository.getAccountsBalance(workspaceId);
     const transactionsSummary = await dashboardRepository.getTransactionsSummary(
       workspaceId,
@@ -35,6 +39,8 @@ export class DashboardService {
   }
 
   async overview(workspaceId: string, periodInput?: DashboardPeriodInput) {
+    await subscriptionsService.processDueSubscriptions(workspaceId);
+    await cardInvoicesService.refreshInvoiceStatuses(workspaceId);
     const requestedPeriod = this.resolvePeriod(periodInput);
     const summary = await this.summary(workspaceId, requestedPeriod);
     const { month: referenceMonth, year: referenceYear } = this.getPeriodReference(requestedPeriod.monthKey);
@@ -275,6 +281,7 @@ export class DashboardService {
     invoices: {
       cardId: string;
       closingDate: Date;
+      openingDate?: Date;
       totalAmount: unknown;
       installments?: { amount: unknown; transaction?: { categoryId: string | null } | null }[];
     }[]
@@ -297,7 +304,7 @@ export class DashboardService {
         continue;
       }
 
-      const cycleStart = this.getInvoiceCycleStart(invoice.closingDate);
+      const cycleStart = invoice.openingDate ?? this.getInvoiceCycleStart(invoice.closingDate);
       const cycleEnd = this.addDays(invoice.closingDate, 1);
       const cycleExpenses = await dashboardRepository.getCardExpensesByCategory(
         workspaceId,

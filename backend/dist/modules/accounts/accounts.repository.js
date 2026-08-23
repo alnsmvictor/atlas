@@ -19,8 +19,8 @@ class AccountsRepository {
             },
         });
     }
-    async findById(id, workspaceId) {
-        return prisma_1.prisma.account.findFirst({
+    async findById(id, workspaceId, tx = prisma_1.prisma) {
+        return tx.account.findFirst({
             where: {
                 id,
                 workspaceId,
@@ -28,8 +28,8 @@ class AccountsRepository {
             },
         });
     }
-    async update(id, data) {
-        return prisma_1.prisma.account.update({
+    async update(id, data, tx = prisma_1.prisma) {
+        return tx.account.update({
             where: {
                 id,
             },

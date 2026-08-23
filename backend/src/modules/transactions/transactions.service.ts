@@ -23,6 +23,16 @@ export class TransactionsService {
     await this.validateTransactionData(workspaceId, data);
 
     return prisma.$transaction(async (tx) => {
+      return this.createInTransaction(workspaceId, data, tx);
+    }, PRISMA_TRANSACTION_OPTIONS);
+  }
+
+  async createInTransaction(
+    workspaceId: string,
+    data: CreateTransactionDTO,
+    tx: PrismaTransaction,
+    kind: "STANDARD" | "ACCOUNT_BALANCE_ADJUSTMENT" | "CARD_INVOICE_PAYMENT" | "SUBSCRIPTION_CHARGE" = "STANDARD"
+  ) {
       await this.applyTransactionImpact(
         {
           workspaceId,
@@ -50,6 +60,7 @@ export class TransactionsService {
           notes: data.notes,
           transactionDate: data.transactionDate,
           categoryId: data.categoryId,
+          kind,
         },
         tx
       );
@@ -75,7 +86,6 @@ export class TransactionsService {
       );
 
       return transaction ? this.withInstallmentsCount(transaction) : createdTransaction;
-    }, PRISMA_TRANSACTION_OPTIONS);
   }
 
   async findAll(workspaceId: string) {
@@ -90,6 +100,8 @@ export class TransactionsService {
     if (!transaction) {
       throw new AppError("Transação não encontrada", 404);
     }
+
+    this.ensureStandardTransaction(transaction.kind);
 
     await this.validateTransactionData(workspaceId, data);
 
@@ -169,6 +181,8 @@ export class TransactionsService {
     if (!transaction) {
       throw new AppError("Transação não encontrada", 404);
     }
+
+    this.ensureStandardTransaction(transaction.kind);
 
     return prisma.$transaction(async (tx) => {
       await this.revertTransactionImpact(
@@ -387,17 +401,18 @@ export class TransactionsService {
       amount: number;
     }[] = [];
 
-    for (let index = 0; index < data.installmentsCount; index++) {
-      const referenceDate = new Date(
-        data.transactionDate.getFullYear(),
-        data.transactionDate.getMonth() + index,
-        data.transactionDate.getDate()
+    const firstInvoiceReference =
+      cardInvoicesService.getInvoiceReferenceForTransactionDate(
+        data.transactionDate,
+        card.closingDay
       );
 
+    for (let index = 0; index < data.installmentsCount; index++) {
       const { referenceMonth, referenceYear } =
-        cardInvoicesService.getInvoiceReferenceForTransactionDate(
-          referenceDate,
-          card.closingDay
+        cardInvoicesService.getNextInvoiceReference(
+          firstInvoiceReference.referenceMonth,
+          firstInvoiceReference.referenceYear,
+          index
         );
 
       const installmentAmount =
@@ -467,6 +482,13 @@ export class TransactionsService {
           data.referenceYear,
           data.referenceMonth,
           data.closingDay
+        ),
+        openingDate: cardInvoicesService.buildInvoiceOpeningDate(
+          cardInvoicesService.buildInvoiceClosingDate(
+            data.referenceYear,
+            data.referenceMonth,
+            data.closingDay
+          )
         ),
         dueDate: cardInvoicesService.buildInvoiceDueDate(
           cardInvoicesService.buildInvoiceClosingDate(
@@ -613,6 +635,12 @@ export class TransactionsService {
 
   private getTransactionStatus(data: CreateTransactionDTO | UpdateTransactionDTO) {
     return data.type === "EXPENSE" && data.cardId ? "PENDING" as const : "PAID" as const;
+  }
+
+  private ensureStandardTransaction(kind: string) {
+    if (kind !== "STANDARD") {
+      throw new AppError("Lancamento financeiro gerenciado nao pode ser alterado pelo fluxo comum", 400);
+    }
   }
 }
 

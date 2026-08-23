@@ -43,6 +43,7 @@ export class CardInvoicesRepository {
       cardId: string;
       referenceMonth: number;
       referenceYear: number;
+      openingDate: Date;
       closingDate: Date;
       dueDate: Date;
       totalAmount?: number;
@@ -122,6 +123,7 @@ export class CardInvoicesRepository {
   async updateDates(
     invoiceId: string,
     data: {
+      openingDate: Date;
       closingDate: Date;
       dueDate: Date;
     },
@@ -132,6 +134,21 @@ export class CardInvoicesRepository {
         id: invoiceId,
       },
       data,
+    });
+  }
+
+  async updateStatus(
+    invoiceId: string,
+    status: "OPEN" | "CLOSED" | "PAID" | "OVERDUE",
+    tx: PrismaTransaction = prisma
+  ) {
+    return tx.cardInvoice.update({
+      where: {
+        id: invoiceId,
+      },
+      data: {
+        status,
+      },
     });
   }
 
@@ -157,8 +174,8 @@ export class CardInvoicesRepository {
     });
   }
 
-  async findAllByCard(cardId: string, workspaceId: string) {
-    return prisma.cardInvoice.findMany({
+  async findAllByCard(cardId: string, workspaceId: string, tx: PrismaTransaction = prisma) {
+    return tx.cardInvoice.findMany({
       where: {
         cardId,
         workspaceId,

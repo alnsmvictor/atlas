@@ -20,6 +20,7 @@ import { TransactionsService } from "../../../../core/services/transaction.servi
 
 type CardModalMode = "create" | "edit";
 type CardsTab = "invoice" | "history" | "installments";
+type InvoiceFilter = "CURRENT" | "PREVIOUS" | "FUTURE" | "PAID" | "OPEN" | "OVERDUE";
 
 @Component({
   selector: "app-cards-page",
@@ -45,6 +46,7 @@ export class CardsPage implements OnInit {
   readonly cardTransactionsLimit = signal(6);
   readonly invoicesLimit = signal(6);
   readonly installmentsLimit = signal(5);
+  readonly invoiceFilter = signal<InvoiceFilter>("CURRENT");
   readonly isLoading = signal(false);
   readonly isInvoicesLoading = signal(false);
   readonly isSubmitting = signal(false);
@@ -60,6 +62,14 @@ export class CardsPage implements OnInit {
 
   readonly brands: CardBrand[] = ["VISA", "MASTERCARD", "ELO", "AMEX", "HIPERCARD", "OTHER"];
   readonly statuses: CardStatus[] = ["ACTIVE", "INACTIVE", "BLOCKED"];
+  readonly invoiceFilters: Array<{ value: InvoiceFilter; label: string }> = [
+    { value: "CURRENT", label: "Fatura atual" },
+    { value: "PREVIOUS", label: "Faturas anteriores" },
+    { value: "FUTURE", label: "Faturas futuras" },
+    { value: "PAID", label: "Pagas" },
+    { value: "OPEN", label: "Em aberto" },
+    { value: "OVERDUE", label: "Atrasadas" },
+  ];
   readonly colors = ["#1E293B", "#22C55E", "#006E2F", "#3B82F6", "#8B5CF6", "#F59E0B"];
   readonly icons = ["credit_card", "contactless", "finance_chip", "shield", "payments", "account_balance"];
 
@@ -146,6 +156,7 @@ export class CardsPage implements OnInit {
     this.cardTransactionsLimit.set(6);
     this.invoicesLimit.set(6);
     this.installmentsLimit.set(5);
+    this.invoiceFilter.set("CURRENT");
 
     if (card) {
       this.loadInvoices(card.id);
@@ -198,6 +209,11 @@ export class CardsPage implements OnInit {
     if (this.paymentForm.invalid) {
       this.paymentForm.markAllAsTouched();
       this.paymentErrorMessage.set("Selecione a conta para pagar a fatura.");
+      return;
+    }
+
+    if (!this.canPaySelectedInvoice()) {
+      this.paymentErrorMessage.set("Saldo insuficiente para pagar esta fatura.");
       return;
     }
 
@@ -325,6 +341,11 @@ export class CardsPage implements OnInit {
     this.activeTab.set(tab);
   }
 
+  setInvoiceFilter(filter: InvoiceFilter): void {
+    this.invoiceFilter.set(filter);
+    this.invoicesLimit.set(6);
+  }
+
   selectColor(color: string): void {
     this.cardForm.controls.color.setValue(color);
   }
@@ -401,6 +422,7 @@ export class CardsPage implements OnInit {
       OPEN: "Aberta",
       CLOSED: "Fechada",
       PAID: "Paga",
+      OVERDUE: "Atrasada",
     };
 
     return labels[status];
@@ -446,23 +468,7 @@ export class CardsPage implements OnInit {
   }
 
   formatInvoiceOpeningDate(invoice: CardInvoice): string {
-    const closingDate = this.parseDateForDisplay(invoice.closingDate);
-
-    if (Number.isNaN(closingDate.getTime())) {
-      return "--";
-    }
-
-    const openingDate = new Date(
-      closingDate.getFullYear(),
-      closingDate.getMonth() - 1,
-      closingDate.getDate() + 1
-    );
-
-    return new Intl.DateTimeFormat("pt-BR", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    }).format(openingDate);
+    return this.formatDate(invoice.openingDate);
   }
 
   visibleCardTransactions(): Transaction[] {
@@ -470,7 +476,7 @@ export class CardsPage implements OnInit {
   }
 
   visibleInvoices(): CardInvoice[] {
-    return this.selectedInvoices().slice(0, this.invoicesLimit());
+    return this.filteredInvoices().slice(0, this.invoicesLimit());
   }
 
   visibleInstallmentTransactions(): Transaction[] {
@@ -486,7 +492,7 @@ export class CardsPage implements OnInit {
   }
 
   canShowMoreInvoices(): boolean {
-    return this.selectedInvoices().length > this.invoicesLimit();
+    return this.filteredInvoices().length > this.invoicesLimit();
   }
 
   canShowMoreInstallments(): boolean {
@@ -521,6 +527,46 @@ export class CardsPage implements OnInit {
   getInvoicePeriodById(invoiceId: string): string {
     const invoice = this.selectedInvoices().find((item) => item.id === invoiceId);
     return invoice ? this.formatInvoicePeriod(invoice) : "--";
+  }
+
+  selectedPaymentAccount(): Account | null {
+    const accountId = this.paymentForm.controls.accountId.value;
+    return this.accounts().find((account) => account.id === accountId) ?? null;
+  }
+
+  canPaySelectedInvoice(): boolean {
+    const invoice = this.invoiceToPay();
+    const account = this.selectedPaymentAccount();
+
+    if (!invoice || !account) {
+      return false;
+    }
+
+    return this.toNumber(account.currentBalance) >= this.toNumber(invoice.totalAmount);
+  }
+
+  filteredInvoices(): CardInvoice[] {
+    const today = this.startOfLocalDay(new Date());
+
+    return this.selectedInvoices().filter((invoice) => {
+      const openingDate = this.startOfLocalDay(this.parseDateForDisplay(invoice.openingDate));
+      const closingDate = this.startOfLocalDay(this.parseDateForDisplay(invoice.closingDate));
+
+      switch (this.invoiceFilter()) {
+        case "CURRENT":
+          return invoice.status === "OPEN" && openingDate <= today && today <= closingDate;
+        case "PREVIOUS":
+          return closingDate < today;
+        case "FUTURE":
+          return openingDate > today;
+        case "PAID":
+          return invoice.status === "PAID";
+        case "OPEN":
+          return invoice.status === "OPEN";
+        case "OVERDUE":
+          return invoice.status === "OVERDUE";
+      }
+    });
   }
 
   private createCard(): void {
@@ -660,5 +706,9 @@ export class CardsPage implements OnInit {
     }
 
     return new Date(date);
+  }
+
+  private startOfLocalDay(date: Date): Date {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
   }
 }

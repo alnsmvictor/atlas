@@ -1,6 +1,6 @@
 export type CardBrand = "VISA" | "MASTERCARD" | "ELO" | "AMEX" | "HIPERCARD" | "OTHER";
 export type CardStatus = "ACTIVE" | "INACTIVE" | "BLOCKED";
-export type CardInvoiceStatus = "OPEN" | "CLOSED" | "PAID";
+export type CardInvoiceStatus = "OPEN" | "CLOSED" | "PAID" | "OVERDUE";
 
 export interface CardInvoiceInstallment {
   id: string;
@@ -27,6 +27,7 @@ export interface CardInvoice {
   cardId: string;
   referenceMonth: number;
   referenceYear: number;
+  openingDate: string;
   closingDate: string;
   dueDate: string;
   totalAmount: string;

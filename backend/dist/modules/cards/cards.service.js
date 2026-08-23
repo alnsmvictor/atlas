@@ -28,6 +28,7 @@ class CardsService {
         });
     }
     async findAll(workspaceId) {
+        await card_invoices_service_1.cardInvoicesService.refreshInvoiceStatuses(workspaceId);
         return cards_repository_1.cardsRepository.findAllByWorkspace(workspaceId);
     }
     async update(id, workspaceId, data) {
@@ -76,6 +77,7 @@ class CardsService {
             }
             const closingDate = card_invoices_service_1.cardInvoicesService.buildInvoiceClosingDate(invoice.referenceYear, invoice.referenceMonth, closingDay);
             await card_invoices_repository_1.cardInvoicesRepository.updateDates(invoice.id, {
+                openingDate: card_invoices_service_1.cardInvoicesService.buildInvoiceOpeningDate(closingDate),
                 closingDate,
                 dueDate: card_invoices_service_1.cardInvoicesService.buildInvoiceDueDate(closingDate, dueDay),
             });
