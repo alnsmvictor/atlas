@@ -69,10 +69,14 @@ export class DashboardService {
       amount: Number(item._sum.amount ?? 0),
       transactions: item._count.id,
     }));
-    const invoiceCategoryExpenses = await this.getInvoiceCategoryExpenses(workspaceId, cardInvoices);
+    const cardCategoryExpenses = await this.getCardCategoryExpenses(
+      workspaceId,
+      requestedPeriod.startDate,
+      requestedPeriod.endDate
+    );
     const predictedCategoryExpenses = this.mergeCategoryExpenses([
       ...realizedCategoryExpenses,
-      ...invoiceCategoryExpenses,
+      ...cardCategoryExpenses,
     ]);
 
     const categoryIds = [...realizedCategoryExpenses, ...predictedCategoryExpenses]
@@ -345,6 +349,26 @@ export class DashboardService {
 
   private addDays(date: Date, days: number) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+  }
+
+  private async getCardCategoryExpenses(workspaceId: string, startDate: Date, endDate: Date) {
+    const cardExpenses = await dashboardRepository.getCardExpensesForCategoryPeriod(
+      workspaceId,
+      startDate,
+      endDate
+    );
+
+    return this.mergeCategoryExpenses(
+      cardExpenses.map((transaction) => {
+        const totalInstallments = Math.max(1, Number(transaction.installments[0]?.totalInstallments ?? 1));
+
+        return {
+          categoryId: transaction.categoryId,
+          amount: Number(transaction.amount ?? 0) / totalInstallments,
+          transactions: 1,
+        };
+      })
+    );
   }
 }
 

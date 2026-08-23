@@ -337,6 +337,41 @@ export class DashboardRepository {
     });
   }
 
+  async getCardExpensesForCategoryPeriod(workspaceId: string, startDate: Date, endDate: Date) {
+    return prisma.transaction.findMany({
+      where: {
+        workspaceId,
+        type: "EXPENSE",
+        cardId: {
+          not: null,
+        },
+        status: {
+          not: "CANCELED",
+        },
+        kind: {
+          in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
+        },
+        transactionDate: {
+          gte: startDate,
+          lt: endDate,
+        },
+      },
+      select: {
+        categoryId: true,
+        amount: true,
+        installments: {
+          take: 1,
+          select: {
+            totalInstallments: true,
+          },
+          orderBy: {
+            installmentNumber: "asc",
+          },
+        },
+      },
+    });
+  }
+
 }
 
 export const dashboardRepository = new DashboardRepository();
