@@ -28,7 +28,6 @@ class DashboardService {
         const summary = await this.summary(workspaceId, requestedPeriod);
         const { month: referenceMonth, year: referenceYear } = this.getPeriodReference(requestedPeriod.monthKey);
         const cardInvoices = await dashboard_repository_1.dashboardRepository.getCardInvoicesForPeriod(workspaceId, requestedPeriod.startDate, requestedPeriod.endDate, referenceMonth, referenceYear);
-        const cardExpenseTotal = await dashboard_repository_1.dashboardRepository.getCardExpenseTotal(workspaceId, requestedPeriod.startDate, requestedPeriod.endDate);
         const expenseSummaryTransactions = await dashboard_repository_1.dashboardRepository.getExpenseSummaryTransactions(workspaceId, requestedPeriod.startDate, requestedPeriod.endDate);
         const expensesByCategoryRaw = await dashboard_repository_1.dashboardRepository.getExpensesByCategory(workspaceId, requestedPeriod.startDate, requestedPeriod.endDate);
         const realizedCategoryExpenses = expensesByCategoryRaw.map((item) => ({
@@ -72,17 +71,19 @@ class DashboardService {
             monthlyMap.set(month, current);
         });
         const dashboardMonthKey = requestedPeriod.monthKey;
-        const currentMonthExpense = Math.max(0, Number(expenseSummaryTransactions.realized));
         const currentMonthAccountExpense = Math.max(0, Number(expenseSummaryTransactions.accountExpenses));
-        const openInvoiceTotal = Math.max(0, cardInvoices.reduce((total, invoice) => total + this.getInvoiceDisplayTotal(invoice), 0));
-        const cardInvoiceExpense = openInvoiceTotal > 0 ? openInvoiceTotal : Math.max(0, Number(cardExpenseTotal._sum.amount ?? 0));
-        const predictedExpense = currentMonthExpense + cardInvoiceExpense;
+        const cardInvoiceExpense = Math.max(0, cardInvoices.reduce((total, invoice) => total + this.getInvoiceDisplayTotal(invoice), 0));
+        const predictedExpense = currentMonthAccountExpense + cardInvoiceExpense;
         const expenseSummary = {
-            realized: currentMonthExpense,
+            realized: currentMonthAccountExpense,
             predicted: predictedExpense,
         };
+        const normalizedSummary = {
+            ...summary,
+            expense: predictedExpense,
+        };
         return {
-            summary,
+            summary: normalizedSummary,
             expensesByCategory,
             predictedExpensesByCategory,
             monthlyCashFlow: Array.from(monthlyMap.values()).map(({ month, income, expense }) => ({
@@ -93,7 +94,7 @@ class DashboardService {
             recentTransactions,
             balancesByAccount,
             expenseSummary,
-            currentMonthExpense,
+            currentMonthExpense: currentMonthAccountExpense,
             currentMonthAccountExpense,
             openInvoiceExpense: predictedExpense,
             cardInvoiceExpense,

@@ -47,6 +47,10 @@ export class DashboardRepository {
       where: {
         workspaceId,
         type: "EXPENSE",
+        cardId: null,
+        sourceAccountId: {
+          not: null,
+        },
         transactionDate: startDate && endDate ? {
           gte: startDate,
           lt: endDate,
@@ -146,9 +150,18 @@ export class DashboardRepository {
         kind: {
           in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
         },
-        type: {
-          in: ["INCOME", "EXPENSE"],
-        },
+        OR: [
+          {
+            type: "INCOME",
+          },
+          {
+            type: "EXPENSE",
+            cardId: null,
+            sourceAccountId: {
+              not: null,
+            },
+          },
+        ],
       },
       select: {
         type: true,
@@ -163,53 +176,32 @@ export class DashboardRepository {
   }
 
   async getExpenseSummaryTransactions(workspaceId: string, startDate: Date, endDate: Date) {
-    const [allExpenses, accountExpenses] = await Promise.all([
-      prisma.transaction.aggregate({
-        where: {
-          workspaceId,
-          type: "EXPENSE",
-          status: {
-            not: "CANCELED",
-          },
-          kind: {
-            in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
-          },
-          transactionDate: {
-            gte: startDate,
-            lt: endDate,
-          },
+    const accountExpenses = await prisma.transaction.aggregate({
+      where: {
+        workspaceId,
+        type: "EXPENSE",
+        cardId: null,
+        sourceAccountId: {
+          not: null,
         },
-        _sum: {
-          amount: true,
+        status: {
+          not: "CANCELED",
         },
-      }),
-      prisma.transaction.aggregate({
-        where: {
-          workspaceId,
-          type: "EXPENSE",
-          cardId: null,
-          sourceAccountId: {
-            not: null,
-          },
-          status: {
-            not: "CANCELED",
-          },
-          kind: {
-            in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
-          },
-          transactionDate: {
-            gte: startDate,
-            lt: endDate,
-          },
+        kind: {
+          in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
         },
-        _sum: {
-          amount: true,
+        transactionDate: {
+          gte: startDate,
+          lt: endDate,
         },
-      }),
-    ]);
+      },
+      _sum: {
+        amount: true,
+      },
+    });
 
     return {
-      realized: allExpenses._sum.amount ?? 0,
+      realized: accountExpenses._sum.amount ?? 0,
       accountExpenses: accountExpenses._sum.amount ?? 0,
     };
   }
@@ -240,9 +232,6 @@ export class DashboardRepository {
           status: {
             not: "INACTIVE",
           },
-        },
-        status: {
-          not: "PAID",
         },
       },
       select: {

@@ -47,6 +47,10 @@ class DashboardRepository {
             where: {
                 workspaceId,
                 type: "EXPENSE",
+                cardId: null,
+                sourceAccountId: {
+                    not: null,
+                },
                 transactionDate: startDate && endDate ? {
                     gte: startDate,
                     lt: endDate,
@@ -142,9 +146,18 @@ class DashboardRepository {
                 kind: {
                     in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
                 },
-                type: {
-                    in: ["INCOME", "EXPENSE"],
-                },
+                OR: [
+                    {
+                        type: "INCOME",
+                    },
+                    {
+                        type: "EXPENSE",
+                        cardId: null,
+                        sourceAccountId: {
+                            not: null,
+                        },
+                    },
+                ],
             },
             select: {
                 type: true,
@@ -158,52 +171,31 @@ class DashboardRepository {
         });
     }
     async getExpenseSummaryTransactions(workspaceId, startDate, endDate) {
-        const [allExpenses, accountExpenses] = await Promise.all([
-            prisma_1.prisma.transaction.aggregate({
-                where: {
-                    workspaceId,
-                    type: "EXPENSE",
-                    status: {
-                        not: "CANCELED",
-                    },
-                    kind: {
-                        in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
-                    },
-                    transactionDate: {
-                        gte: startDate,
-                        lt: endDate,
-                    },
+        const accountExpenses = await prisma_1.prisma.transaction.aggregate({
+            where: {
+                workspaceId,
+                type: "EXPENSE",
+                cardId: null,
+                sourceAccountId: {
+                    not: null,
                 },
-                _sum: {
-                    amount: true,
+                status: {
+                    not: "CANCELED",
                 },
-            }),
-            prisma_1.prisma.transaction.aggregate({
-                where: {
-                    workspaceId,
-                    type: "EXPENSE",
-                    cardId: null,
-                    sourceAccountId: {
-                        not: null,
-                    },
-                    status: {
-                        not: "CANCELED",
-                    },
-                    kind: {
-                        in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
-                    },
-                    transactionDate: {
-                        gte: startDate,
-                        lt: endDate,
-                    },
+                kind: {
+                    in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
                 },
-                _sum: {
-                    amount: true,
+                transactionDate: {
+                    gte: startDate,
+                    lt: endDate,
                 },
-            }),
-        ]);
+            },
+            _sum: {
+                amount: true,
+            },
+        });
         return {
-            realized: allExpenses._sum.amount ?? 0,
+            realized: accountExpenses._sum.amount ?? 0,
             accountExpenses: accountExpenses._sum.amount ?? 0,
         };
     }
@@ -227,9 +219,6 @@ class DashboardRepository {
                     status: {
                         not: "INACTIVE",
                     },
-                },
-                status: {
-                    not: "PAID",
                 },
             },
             select: {

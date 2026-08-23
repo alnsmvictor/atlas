@@ -314,7 +314,7 @@
           <ng-container *ngIf="getCurrentInvoice(card) as invoice; else noInvoice">
             <div class="invoice-mini">
               <span>Fatura {{ getInvoiceStatusLabel(invoice.status) }}</span>
-              <strong>{{ formatCurrency(invoice.totalAmount) }}</strong>
+              <strong>{{ formatCurrency(getInvoiceTotal(invoice)) }}</strong>
               <small *ngIf="invoice.dueDate">Vence {{ formatDate(invoice.dueDate) }}</small>
             </div>
           </ng-container>

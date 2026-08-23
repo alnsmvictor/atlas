@@ -377,7 +377,20 @@ export class DashboardPage implements OnInit, OnDestroy {
   }
 
   getCurrentInvoice(card: Card): CardInvoice | null {
-    return card.currentInvoice ?? card.invoices?.find((invoice) => invoice.status === "OPEN") ?? null;
+    const [year, month] = this.selectedMonth().split("-").map(Number);
+    const periodInvoice = card.invoices?.find((invoice) => {
+      return invoice.referenceYear === year && invoice.referenceMonth === month;
+    });
+
+    return periodInvoice ?? card.currentInvoice ?? card.invoices?.find((invoice) => invoice.status === "OPEN") ?? null;
+  }
+
+  getInvoiceTotal(invoice: CardInvoice): number {
+    const installmentsTotal = (invoice.installments ?? []).reduce((sum, installment) => {
+      return sum + this.toNumber(installment.amount);
+    }, 0);
+
+    return installmentsTotal > 0 ? installmentsTotal : Math.max(0, this.toNumber(invoice.totalAmount));
   }
 
   getInvoiceStatusLabel(status: string | undefined): string {
@@ -606,11 +619,7 @@ export class DashboardPage implements OnInit, OnDestroy {
       return 0;
     }
 
-    const installmentsTotal = (invoice.installments ?? []).reduce((sum, installment) => {
-      return sum + this.toNumber(installment.amount);
-    }, 0);
-
-    return Math.max(0, this.toNumber(invoice.totalAmount), installmentsTotal);
+    return this.getInvoiceTotal(invoice);
   }
 
   private getSelectedExpenseAmount(): number {
