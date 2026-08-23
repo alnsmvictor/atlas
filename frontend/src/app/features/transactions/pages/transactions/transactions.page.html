@@ -179,7 +179,7 @@
 
             <div class="ledger-row__description">
               <strong>{{ transaction.description }}</strong>
-              <span>{{ transaction.notes || getTypeLabel(transaction.type) + ' as ' + formatTime(transaction.transactionDate) }}</span>
+              <span>{{ transaction.notes || getTypeLabel(transaction.type) }}</span>
               <small class="installment-tag" *ngIf="isInstallmentTransaction(transaction)">
                 Parcelado em {{ transaction.installmentsCount }}x
               </small>
