@@ -69,6 +69,73 @@
 
     <section class="cards-detail" *ngIf="selectedCard() as card">
       <main class="cards-detail__main">
+        <section class="invoice-panel invoice-panel--featured" *ngIf="activeTab() === 'invoice'">
+          <header>
+            <div>
+              <h2>Fatura atual</h2>
+              <p>{{ card.name }} {{ card.institution ? '- ' + card.institution : '' }}</p>
+            </div>
+            <div class="invoice-panel__actions">
+              <span *ngIf="isInvoicesLoading()">Carregando...</span>
+              <button type="button" aria-label="Editar cartao" title="Editar cartao" (click)="openEditModal(card)">
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+              </button>
+              <button class="invoice-panel__danger-action" type="button" aria-label="Excluir cartao" title="Excluir cartao" (click)="openDeleteConfirmation(card)">
+                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="invoice-summary" *ngIf="currentInvoice() as invoice; else noOpenInvoice">
+            <article class="invoice-summary__total">
+              <span>Total</span>
+              <strong>{{ formatCurrency(getInvoiceTotal(invoice)) }}</strong>
+            </article>
+            <article>
+              <span>Abertura</span>
+              <strong>{{ formatInvoiceOpeningDate(invoice) }}</strong>
+            </article>
+            <article>
+              <span>Vencimento / limite</span>
+              <strong>{{ formatDate(invoice.dueDate) }}</strong>
+            </article>
+            <article>
+              <span>Fechamento</span>
+              <strong>{{ formatDate(invoice.closingDate) }}</strong>
+            </article>
+            <article class="invoice-summary__status">
+              <span>Status</span>
+              <strong>{{ getInvoiceStatusLabel(invoice.status) }}</strong>
+            </article>
+          </div>
+
+          <button
+            class="invoice-pay-button"
+            type="button"
+            *ngIf="currentInvoice() as invoice"
+            [disabled]="invoice.status === 'PAID'"
+            (click)="openPayInvoiceModal(invoice)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">payments</span>
+            <span>{{ invoice.status === 'PAID' ? 'Fatura paga' : 'Pagar fatura' }}</span>
+          </button>
+
+          <div class="invoice-list" *ngIf="selectedCardTransactions().length > 0; else noCardTransactions">
+            <article *ngFor="let transaction of visibleCardTransactions()">
+              <div>
+                <strong>{{ transaction.description }}</strong>
+                <span>{{ formatDate(transaction.transactionDate) }} · {{ getInstallmentsLabel(transaction) }}</span>
+              </div>
+              <p>{{ transaction.status }}</p>
+              <strong>{{ formatCurrency(transaction.amount) }}</strong>
+            </article>
+            <button class="invoice-list__more" type="button" *ngIf="canShowMoreCardTransactions()" (click)="showMoreCardTransactions()">
+              Ver mais compras
+            </button>
+          </div>
+
+        </section>
+
         <section class="card-utilization">
           <div class="card-utilization__header">
             <div>
@@ -124,61 +191,6 @@
           </button>
         </nav>
 
-        <section class="invoice-panel" *ngIf="activeTab() === 'invoice'">
-          <header>
-            <h2>Fatura atual</h2>
-            <span *ngIf="isInvoicesLoading()">Carregando...</span>
-          </header>
-
-          <div class="invoice-summary" *ngIf="currentInvoice() as invoice; else noOpenInvoice">
-            <article>
-              <span>Total</span>
-              <strong>{{ formatCurrency(invoice.totalAmount) }}</strong>
-            </article>
-            <article>
-              <span>Abertura</span>
-              <strong>{{ formatInvoiceOpeningDate(invoice) }}</strong>
-            </article>
-            <article>
-              <span>Vencimento / limite</span>
-              <strong>{{ formatDate(invoice.dueDate) }}</strong>
-            </article>
-            <article>
-              <span>Fechamento</span>
-              <strong>{{ formatDate(invoice.closingDate) }}</strong>
-            </article>
-            <article class="invoice-summary__status">
-              <span>Status</span>
-              <strong>{{ getInvoiceStatusLabel(invoice.status) }}</strong>
-            </article>
-          </div>
-
-          <button
-            class="invoice-pay-button"
-            type="button"
-            *ngIf="currentInvoice() as invoice"
-            [disabled]="invoice.status === 'PAID'"
-            (click)="openPayInvoiceModal(invoice)"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">payments</span>
-            <span>{{ invoice.status === 'PAID' ? 'Fatura paga' : 'Pagar fatura' }}</span>
-          </button>
-
-          <div class="invoice-list" *ngIf="selectedCardTransactions().length > 0; else noCardTransactions">
-            <article *ngFor="let transaction of visibleCardTransactions()">
-              <div>
-                <strong>{{ transaction.description }}</strong>
-                <span>{{ formatDate(transaction.transactionDate) }} · {{ getInstallmentsLabel(transaction) }}</span>
-              </div>
-              <p>{{ transaction.status }}</p>
-              <strong>{{ formatCurrency(transaction.amount) }}</strong>
-            </article>
-            <button class="invoice-list__more" type="button" *ngIf="canShowMoreCardTransactions()" (click)="showMoreCardTransactions()">
-              Ver mais compras
-            </button>
-          </div>
-        </section>
-
         <section class="invoice-panel" *ngIf="activeTab() === 'history'">
           <header>
             <h2>Histórico de faturas</h2>
@@ -203,7 +215,7 @@
                 <span>{{ formatDate(invoice.openingDate) }} ate {{ formatDate(invoice.closingDate) }} · Limite {{ formatDate(invoice.dueDate) }}</span>
               </div>
               <p>{{ getInvoiceStatusLabel(invoice.status) }}</p>
-              <strong>{{ formatCurrency(invoice.totalAmount) }}</strong>
+              <strong>{{ formatCurrency(getInvoiceTotal(invoice)) }}</strong>
             </article>
             <button class="invoice-list__more" type="button" *ngIf="canShowMoreInvoices()" (click)="showMoreInvoices()">
               Ver mais faturas
@@ -228,31 +240,6 @@
         </section>
       </main>
 
-      <aside class="cards-side-panel">
-        <section class="card-controls">
-          <h2>Controles</h2>
-          <div>
-            <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-            <p>Bloqueio e segurança ainda em breve.</p>
-          </div>
-          <div>
-            <span class="material-symbols-outlined" aria-hidden="true">contactless</span>
-            <p>Preferências de uso em breve.</p>
-          </div>
-        </section>
-
-        <section class="card-actions-panel">
-          <h2>Ações</h2>
-          <button type="button" (click)="openEditModal(card)">
-            <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-            <span>Editar cartão</span>
-          </button>
-          <button class="card-actions-panel__danger" type="button" (click)="openDeleteConfirmation(card)">
-            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-            <span>Excluir cartão</span>
-          </button>
-        </section>
-      </aside>
     </section>
   </ng-container>
 
@@ -435,7 +422,7 @@
         <div class="payment-summary" *ngIf="invoiceToPay() as invoice">
           <span>Fatura {{ formatInvoicePeriod(invoice) }} · {{ selectedCard()?.name }}</span>
           <span>Valor da fatura</span>
-          <strong>{{ formatCurrency(invoice.totalAmount) }}</strong>
+          <strong>{{ formatCurrency(getInvoiceTotal(invoice)) }}</strong>
           <small>Vencimento / limite {{ formatDate(invoice.dueDate) }}</small>
         </div>
 

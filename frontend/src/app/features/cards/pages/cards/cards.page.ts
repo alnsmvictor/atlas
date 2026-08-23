@@ -91,7 +91,22 @@ export class CardsPage implements OnInit {
 
   readonly currentInvoice = computed(() => {
     const card = this.selectedCard();
-    return this.selectedInvoices().find((invoice) => invoice.status === "OPEN") ?? card?.currentInvoice ?? null;
+    const invoices = this.selectedInvoices().filter((invoice) => invoice.status !== "PAID");
+    const today = this.startOfLocalDay(new Date());
+
+    const nextPayableInvoice = [...invoices]
+      .filter((invoice) => this.startOfLocalDay(this.parseDateForDisplay(invoice.dueDate)) >= today)
+      .sort((first, second) => this.compareInvoiceDueDate(first, second))[0];
+
+    if (nextPayableInvoice) {
+      return nextPayableInvoice;
+    }
+
+    const latestOverdueInvoice = [...invoices]
+      .filter((invoice) => this.startOfLocalDay(this.parseDateForDisplay(invoice.dueDate)) < today)
+      .sort((first, second) => this.compareInvoiceDueDate(second, first))[0];
+
+    return latestOverdueInvoice ?? card?.currentInvoice ?? null;
   });
 
   readonly selectedCardTransactions = computed(() => {
@@ -471,6 +486,15 @@ export class CardsPage implements OnInit {
     return this.formatDate(invoice.openingDate);
   }
 
+  getInvoiceTotal(invoice: CardInvoice): number {
+    const installmentsTotal = invoice.installments?.reduce(
+      (total, installment) => total + this.toNumber(installment.amount),
+      0
+    ) ?? 0;
+
+    return Math.max(this.toNumber(invoice.totalAmount), installmentsTotal);
+  }
+
   visibleCardTransactions(): Transaction[] {
     return this.selectedCardTransactions().slice(0, this.cardTransactionsLimit());
   }
@@ -542,7 +566,7 @@ export class CardsPage implements OnInit {
       return false;
     }
 
-    return this.toNumber(account.currentBalance) >= this.toNumber(invoice.totalAmount);
+    return this.toNumber(account.currentBalance) >= this.getInvoiceTotal(invoice);
   }
 
   filteredInvoices(): CardInvoice[] {
@@ -710,5 +734,10 @@ export class CardsPage implements OnInit {
 
   private startOfLocalDay(date: Date): Date {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  }
+
+  private compareInvoiceDueDate(first: CardInvoice, second: CardInvoice): number {
+    return this.startOfLocalDay(this.parseDateForDisplay(first.dueDate)).getTime()
+      - this.startOfLocalDay(this.parseDateForDisplay(second.dueDate)).getTime();
   }
 }

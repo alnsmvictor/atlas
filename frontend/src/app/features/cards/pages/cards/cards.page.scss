@@ -4,7 +4,8 @@
 
 .cards-page {
   display: grid;
-  width: min(100%, 1440px);
+  width: 100%;
+  max-width: none;
   gap: 28px;
   color: var(--atlas-text);
 }
@@ -204,7 +205,7 @@
 
 .cards-detail {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
@@ -365,9 +366,73 @@
 
 .invoice-panel header {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 18px;
   margin-bottom: 20px;
+}
+
+.invoice-panel--featured {
+  min-height: 0;
+  border-color: rgba(34, 197, 94, 0.22);
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+}
+
+.invoice-panel--featured h2 {
+  font-size: 26px;
+  line-height: 32px;
+}
+
+.invoice-panel--featured p {
+  margin-top: 4px;
+  color: var(--atlas-text-muted);
+  font-size: 13px;
+}
+
+.invoice-panel__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.invoice-panel__actions button {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  color: var(--atlas-primary-dark);
+  cursor: pointer;
+  background: var(--atlas-primary-soft);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  border-radius: 14px;
+}
+
+.invoice-panel__danger-action {
+  color: var(--atlas-error) !important;
+  background: rgba(186, 26, 26, 0.08) !important;
+  border-color: rgba(186, 26, 26, 0.14) !important;
+}
+
+.invoice-panel__actions .material-symbols-outlined {
+  color: currentColor;
+  font-size: 21px;
+}
+
+.invoice-summary__total {
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--atlas-primary-dark), var(--atlas-primary)) !important;
+}
+
+.invoice-summary__total span,
+.invoice-summary__total strong {
+  color: #ffffff;
+}
+
+.invoice-summary__total strong {
+  font-size: 24px;
+  line-height: 30px;
 }
 
 .invoice-summary__status {
