@@ -483,26 +483,29 @@
 
 .category-chart {
   display: grid;
-  grid-template-columns: minmax(112px, 140px) minmax(220px, 1fr);
+  grid-template-columns: minmax(132px, 156px) minmax(220px, 1fr);
   align-items: center;
-  gap: 20px;
-  height: 184px;
-  min-height: 184px;
-  max-height: 184px;
-  overflow: hidden;
+  gap: 24px;
+  min-height: 176px;
+  overflow: visible;
 }
 
 .donut {
   position: relative;
-  width: min(100%, 140px);
-  max-width: 140px;
+  width: min(100%, 152px);
+  max-width: 152px;
   aspect-ratio: 1;
   justify-self: center;
+  overflow: visible;
+  background: transparent;
 }
 
 .donut svg {
+  display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
+  background: transparent;
   transform: rotate(-90deg);
 }
 
@@ -551,7 +554,7 @@
   align-self: stretch;
   align-content: start;
   gap: 10px;
-  max-height: 100%;
+  max-height: 184px;
   width: min(100%, 360px);
   min-width: 0;
   overflow-y: auto;
@@ -1305,7 +1308,7 @@
 
   .donut {
     align-self: center;
-    width: min(100%, 148px);
+    width: min(100%, 156px);
   }
 
   .bar-chart {
