@@ -197,7 +197,7 @@ class DashboardService {
                 invoice.installments.forEach((installment) => {
                     expenses.push({
                         categoryId: installment.transaction?.categoryId ?? null,
-                        amount: this.getInstallmentCategoryAmount(installment),
+                        amount: this.getInstallmentCategoryAmount(installment, invoice.totalAmount),
                         transactions: 1,
                     });
                 });
@@ -207,23 +207,23 @@ class DashboardService {
             const cycleEnd = this.addDays(invoice.closingDate, 1);
             const cycleExpenses = await dashboard_repository_1.dashboardRepository.getCardExpensesForInvoiceCycle(workspaceId, invoice.cardId, cycleStart, cycleEnd);
             cycleExpenses.forEach((transaction) => {
-                const installmentsCount = Math.max(1, Number(transaction.installmentsCount ?? 1));
                 expenses.push({
                     categoryId: transaction.categoryId,
-                    amount: Number(transaction.amount ?? 0) / installmentsCount,
+                    amount: Number(transaction.amount ?? 0),
                     transactions: 1,
                 });
             });
         }
         return this.mergeCategoryExpenses(expenses);
     }
-    getInstallmentCategoryAmount(installment) {
-        const transactionAmount = Number(installment.transaction?.amount ?? 0);
-        const installmentsCount = Math.max(1, Number(installment.transaction?.installmentsCount ?? installment.totalInstallments ?? 1));
-        if (transactionAmount > 0 && installmentsCount > 1) {
-            return transactionAmount / installmentsCount;
+    getInstallmentCategoryAmount(installment, invoiceTotal) {
+        const amount = Number(installment.amount ?? 0);
+        const totalInstallments = Math.max(1, Number(installment.totalInstallments ?? 1));
+        const invoiceAmount = Number(invoiceTotal ?? 0);
+        if (totalInstallments > 1 && invoiceAmount > 0 && amount > invoiceAmount) {
+            return amount / totalInstallments;
         }
-        return Number(installment.amount ?? 0);
+        return amount;
     }
     getInvoiceCycleStart(closingDate) {
         return new Date(closingDate.getFullYear(), closingDate.getMonth() - 1, closingDate.getDate() + 1);

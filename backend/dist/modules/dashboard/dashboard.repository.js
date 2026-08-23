@@ -237,8 +237,6 @@ class DashboardRepository {
                         transaction: {
                             select: {
                                 categoryId: true,
-                                amount: true,
-                                installmentsCount: true,
                             },
                         },
                     },
@@ -319,7 +317,6 @@ class DashboardRepository {
             select: {
                 categoryId: true,
                 amount: true,
-                installmentsCount: true,
             },
         });
     }

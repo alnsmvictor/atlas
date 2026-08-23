@@ -281,8 +281,6 @@ export class DashboardService {
         totalInstallments?: number | null;
         transaction?: {
           categoryId: string | null;
-          amount?: unknown;
-          installmentsCount?: number | null;
         } | null;
       }[];
     }[]
@@ -294,7 +292,7 @@ export class DashboardService {
         invoice.installments.forEach((installment) => {
           expenses.push({
             categoryId: installment.transaction?.categoryId ?? null,
-            amount: this.getInstallmentCategoryAmount(installment),
+            amount: this.getInstallmentCategoryAmount(installment, invoice.totalAmount),
             transactions: 1,
           });
         });
@@ -311,11 +309,9 @@ export class DashboardService {
       );
 
       cycleExpenses.forEach((transaction) => {
-        const installmentsCount = Math.max(1, Number(transaction.installmentsCount ?? 1));
-
         expenses.push({
           categoryId: transaction.categoryId,
-          amount: Number(transaction.amount ?? 0) / installmentsCount,
+          amount: Number(transaction.amount ?? 0),
           transactions: 1,
         });
       });
@@ -327,22 +323,16 @@ export class DashboardService {
   private getInstallmentCategoryAmount(installment: {
     amount: unknown;
     totalInstallments?: number | null;
-    transaction?: {
-      amount?: unknown;
-      installmentsCount?: number | null;
-    } | null;
-  }) {
-    const transactionAmount = Number(installment.transaction?.amount ?? 0);
-    const installmentsCount = Math.max(
-      1,
-      Number(installment.transaction?.installmentsCount ?? installment.totalInstallments ?? 1)
-    );
+  }, invoiceTotal: unknown) {
+    const amount = Number(installment.amount ?? 0);
+    const totalInstallments = Math.max(1, Number(installment.totalInstallments ?? 1));
+    const invoiceAmount = Number(invoiceTotal ?? 0);
 
-    if (transactionAmount > 0 && installmentsCount > 1) {
-      return transactionAmount / installmentsCount;
+    if (totalInstallments > 1 && invoiceAmount > 0 && amount > invoiceAmount) {
+      return amount / totalInstallments;
     }
 
-    return Number(installment.amount ?? 0);
+    return amount;
   }
 
   private getInvoiceCycleStart(closingDate: Date) {
