@@ -665,7 +665,9 @@ export class CategorySpendingPage implements OnInit {
   }
 
   private isEssentialCategoryName(name: string): boolean {
-    return this.normalizeCategoryName(name).includes("essencial");
+    const normalizedName = this.normalizeCategoryName(name);
+
+    return normalizedName.includes("essencial") || normalizedName.includes("essencia");
   }
 
   private normalizeCategoryName(name: string): string {
