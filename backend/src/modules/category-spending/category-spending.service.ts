@@ -445,8 +445,7 @@ export class CategorySpendingService {
   }
 
   private findEssentialCategoryId(items: PlanItemWithCategory[]) {
-    const essentialNames = new Set(["essencial", "essenciais", "gasto essencial", "gastos essenciais"]);
-    const essentialItem = items.find((item) => essentialNames.has(this.normalizeCategoryName(item.category.name)));
+    const essentialItem = items.find((item) => this.normalizeCategoryName(item.category.name).includes("essencial"));
 
     return essentialItem?.categoryId ?? null;
   }
