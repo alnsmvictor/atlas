@@ -197,6 +197,49 @@ export class CategorySpendingRepository {
     });
   }
 
+  async findTransferTransactions(
+    workspaceId: string,
+    startDate: Date,
+    endDate: Date
+  ) {
+    return prisma.transaction.findMany({
+      where: {
+        workspaceId,
+        type: "TRANSFER",
+        status: {
+          not: "CANCELED",
+        },
+        kind: "STANDARD",
+        sourceAccountId: {
+          not: null,
+        },
+        destinationAccountId: {
+          not: null,
+        },
+        transactionDate: {
+          gte: startDate,
+          lt: endDate,
+        },
+      },
+      select: {
+        id: true,
+        categoryId: true,
+        amount: true,
+        description: true,
+        transactionDate: true,
+        type: true,
+        status: true,
+        kind: true,
+        card: true,
+        sourceAccount: true,
+        destinationAccount: true,
+      },
+      orderBy: {
+        transactionDate: "desc",
+      },
+    });
+  }
+
   async findCardInstallmentsByCategories(
     workspaceId: string,
     categoryIds: string[],

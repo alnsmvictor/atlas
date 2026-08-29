@@ -87,7 +87,8 @@ class CategorySpendingService {
         }
         const period = this.getPeriodRange(plan.referenceMonth, plan.referenceYear);
         const essentialCategoryId = this.findEssentialCategoryId(plan.items);
-        const expenses = await this.getExpensesForCategories(workspaceId, [categoryId], plan.referenceMonth, plan.referenceYear, period.startDate, period.endDate, essentialCategoryId);
+        const emergencyReserveCategoryId = this.findEmergencyReserveCategoryId(plan.items);
+        const expenses = await this.getExpensesForCategories(workspaceId, [categoryId], plan.referenceMonth, plan.referenceYear, period.startDate, period.endDate, essentialCategoryId, emergencyReserveCategoryId);
         const spentAmount = expenses.reduce((total, expense) => total + expense.amount, 0);
         const result = this.buildItemResult(plan, item, spentAmount);
         const amounts = expenses.map((expense) => expense.amount);
@@ -114,7 +115,8 @@ class CategorySpendingService {
         const categoryIds = plan.items.map((item) => item.categoryId);
         const period = this.getPeriodRange(plan.referenceMonth, plan.referenceYear);
         const essentialCategoryId = this.findEssentialCategoryId(plan.items);
-        const expenses = await this.getExpensesForCategories(workspaceId, categoryIds, plan.referenceMonth, plan.referenceYear, period.startDate, period.endDate, essentialCategoryId);
+        const emergencyReserveCategoryId = this.findEmergencyReserveCategoryId(plan.items);
+        const expenses = await this.getExpensesForCategories(workspaceId, categoryIds, plan.referenceMonth, plan.referenceYear, period.startDate, period.endDate, essentialCategoryId, emergencyReserveCategoryId);
         const spentByCategory = this.groupExpensesByCategory(expenses);
         const items = plan.items.map((item) => this.buildItemResult(plan, item, spentByCategory.get(item.categoryId) ?? 0));
         const allocatedPercentage = items.reduce((total, item) => total + item.percentage, 0);
@@ -123,7 +125,7 @@ class CategorySpendingService {
         const spentAmount = items.reduce((total, item) => total + item.spentAmount, 0);
         const remainingAmount = plannedAmount - spentAmount;
         const usagePercentage = plannedAmount > 0 ? (spentAmount / plannedAmount) * 100 : 0;
-        const unplannedSpentAmount = await this.getUnplannedSpentAmount(workspaceId, categoryIds, plan.referenceMonth, plan.referenceYear, period.startDate, period.endDate, essentialCategoryId);
+        const unplannedSpentAmount = await this.getUnplannedSpentAmount(workspaceId, categoryIds, plan.referenceMonth, plan.referenceYear, period.startDate, period.endDate, essentialCategoryId, emergencyReserveCategoryId);
         return {
             plan: {
                 id: plan.id,
@@ -173,14 +175,15 @@ class CategorySpendingService {
             status: this.getStatus(usagePercentage),
         };
     }
-    async getExpensesForCategories(workspaceId, categoryIds, referenceMonth, referenceYear, startDate, endDate, essentialCategoryId) {
+    async getExpensesForCategories(workspaceId, categoryIds, referenceMonth, referenceYear, startDate, endDate, essentialCategoryId, emergencyReserveCategoryId) {
         if (categoryIds.length === 0) {
             return [];
         }
-        const [transactions, cardTransactions, cardInstallments] = await Promise.all([
+        const [transactions, cardTransactions, cardInstallments, transferTransactions] = await Promise.all([
             category_spending_repository_1.categorySpendingRepository.findExpenseTransactionsByCategories(workspaceId, categoryIds, startDate, endDate),
             category_spending_repository_1.categorySpendingRepository.findCardExpenseTransactions(workspaceId, startDate, endDate),
             category_spending_repository_1.categorySpendingRepository.findCardInstallments(workspaceId, referenceMonth, referenceYear),
+            category_spending_repository_1.categorySpendingRepository.findTransferTransactions(workspaceId, startDate, endDate),
         ]);
         const expenses = [
             ...transactions.map((transaction) => ({
@@ -225,11 +228,25 @@ class CategorySpendingService {
                 sourceAccount: installment.transaction.sourceAccount,
                 destinationAccount: installment.transaction.destinationAccount,
             })),
+            ...transferTransactions.map((transaction) => ({
+                id: transaction.id,
+                categoryId: transaction.categoryId,
+                budgetCategoryId: emergencyReserveCategoryId ?? transaction.categoryId,
+                amount: Number(transaction.amount),
+                description: transaction.description,
+                transactionDate: transaction.transactionDate,
+                type: transaction.type,
+                status: transaction.status,
+                kind: transaction.kind,
+                card: transaction.card,
+                sourceAccount: transaction.sourceAccount,
+                destinationAccount: transaction.destinationAccount,
+            })),
         ];
         return expenses.filter((expense) => expense.budgetCategoryId && categoryIds.includes(expense.budgetCategoryId));
     }
-    async getUnplannedSpentAmount(workspaceId, categoryIds, referenceMonth, referenceYear, startDate, endDate, essentialCategoryId) {
-        const [transactions, cardTransactions, cardInstallments] = await Promise.all([
+    async getUnplannedSpentAmount(workspaceId, categoryIds, referenceMonth, referenceYear, startDate, endDate, essentialCategoryId, emergencyReserveCategoryId) {
+        const [transactions, cardTransactions, cardInstallments, transferTransactions] = await Promise.all([
             category_spending_repository_1.categorySpendingRepository.findUnplannedExpenseTransactions(workspaceId, categoryIds, startDate, endDate),
             essentialCategoryId
                 ? Promise.resolve([])
@@ -237,6 +254,9 @@ class CategorySpendingService {
             essentialCategoryId
                 ? Promise.resolve([])
                 : category_spending_repository_1.categorySpendingRepository.findUnplannedCardInstallments(workspaceId, categoryIds, referenceMonth, referenceYear),
+            emergencyReserveCategoryId
+                ? Promise.resolve([])
+                : category_spending_repository_1.categorySpendingRepository.findTransferTransactions(workspaceId, startDate, endDate),
         ]);
         return transactions.reduce((total, transaction) => total + Number(transaction.amount), 0)
             + cardTransactions.reduce((total, transaction) => {
@@ -245,7 +265,13 @@ class CategorySpendingService {
                 }
                 return total + Number(transaction.amount);
             }, 0)
-            + cardInstallments.reduce((total, installment) => total + Number(installment.amount), 0);
+            + cardInstallments.reduce((total, installment) => total + Number(installment.amount), 0)
+            + transferTransactions.reduce((total, transaction) => {
+                if (!this.isUnplannedCategory(transaction.categoryId, categoryIds)) {
+                    return total;
+                }
+                return total + Number(transaction.amount);
+            }, 0);
     }
     groupExpensesByCategory(expenses) {
         const result = new Map();
@@ -261,6 +287,16 @@ class CategorySpendingService {
         const essentialNames = new Set(["essencial", "essenciais", "gasto essencial", "gastos essenciais"]);
         const essentialItem = items.find((item) => essentialNames.has(this.normalizeCategoryName(item.category.name)));
         return essentialItem?.categoryId ?? null;
+    }
+    findEmergencyReserveCategoryId(items) {
+        const reserveNames = new Set([
+            "reserva",
+            "reserva emergencia",
+            "reserva de emergencia",
+            "reserva emergencial",
+        ]);
+        const reserveItem = items.find((item) => reserveNames.has(this.normalizeCategoryName(item.category.name)));
+        return reserveItem?.categoryId ?? null;
     }
     isUnplannedCategory(categoryId, plannedCategoryIds) {
         return !categoryId || !plannedCategoryIds.includes(categoryId);

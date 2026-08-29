@@ -173,6 +173,7 @@ export class CategorySpendingService {
 
     const period = this.getPeriodRange(plan.referenceMonth, plan.referenceYear);
     const essentialCategoryId = this.findEssentialCategoryId(plan.items);
+    const emergencyReserveCategoryId = this.findEmergencyReserveCategoryId(plan.items);
     const expenses = await this.getExpensesForCategories(
       workspaceId,
       [categoryId],
@@ -180,7 +181,8 @@ export class CategorySpendingService {
       plan.referenceYear,
       period.startDate,
       period.endDate,
-      essentialCategoryId
+      essentialCategoryId,
+      emergencyReserveCategoryId
     );
     const spentAmount = expenses.reduce((total, expense) => total + expense.amount, 0);
     const result = this.buildItemResult(plan, item, spentAmount);
@@ -222,6 +224,7 @@ export class CategorySpendingService {
     const categoryIds = plan.items.map((item) => item.categoryId);
     const period = this.getPeriodRange(plan.referenceMonth, plan.referenceYear);
     const essentialCategoryId = this.findEssentialCategoryId(plan.items);
+    const emergencyReserveCategoryId = this.findEmergencyReserveCategoryId(plan.items);
     const expenses = await this.getExpensesForCategories(
       workspaceId,
       categoryIds,
@@ -229,7 +232,8 @@ export class CategorySpendingService {
       plan.referenceYear,
       period.startDate,
       period.endDate,
-      essentialCategoryId
+      essentialCategoryId,
+      emergencyReserveCategoryId
     );
     const spentByCategory = this.groupExpensesByCategory(expenses);
     const items = plan.items.map((item) => this.buildItemResult(plan, item, spentByCategory.get(item.categoryId) ?? 0));
@@ -246,7 +250,8 @@ export class CategorySpendingService {
       plan.referenceYear,
       period.startDate,
       period.endDate,
-      essentialCategoryId
+      essentialCategoryId,
+      emergencyReserveCategoryId
     );
 
     return {
@@ -308,16 +313,18 @@ export class CategorySpendingService {
     referenceYear: number,
     startDate: Date,
     endDate: Date,
-    essentialCategoryId: string | null
+    essentialCategoryId: string | null,
+    emergencyReserveCategoryId: string | null
   ): Promise<EffectiveExpense[]> {
     if (categoryIds.length === 0) {
       return [];
     }
 
-    const [transactions, cardTransactions, cardInstallments] = await Promise.all([
+    const [transactions, cardTransactions, cardInstallments, transferTransactions] = await Promise.all([
       categorySpendingRepository.findExpenseTransactionsByCategories(workspaceId, categoryIds, startDate, endDate),
       categorySpendingRepository.findCardExpenseTransactions(workspaceId, startDate, endDate),
       categorySpendingRepository.findCardInstallments(workspaceId, referenceMonth, referenceYear),
+      categorySpendingRepository.findTransferTransactions(workspaceId, startDate, endDate),
     ]);
 
     const expenses = [
@@ -363,6 +370,20 @@ export class CategorySpendingService {
         sourceAccount: installment.transaction.sourceAccount,
         destinationAccount: installment.transaction.destinationAccount,
       })),
+      ...transferTransactions.map((transaction) => ({
+        id: transaction.id,
+        categoryId: transaction.categoryId,
+        budgetCategoryId: emergencyReserveCategoryId ?? transaction.categoryId,
+        amount: Number(transaction.amount),
+        description: transaction.description,
+        transactionDate: transaction.transactionDate,
+        type: transaction.type,
+        status: transaction.status,
+        kind: transaction.kind,
+        card: transaction.card,
+        sourceAccount: transaction.sourceAccount,
+        destinationAccount: transaction.destinationAccount,
+      })),
     ];
 
     return expenses.filter((expense) => expense.budgetCategoryId && categoryIds.includes(expense.budgetCategoryId));
@@ -375,9 +396,10 @@ export class CategorySpendingService {
     referenceYear: number,
     startDate: Date,
     endDate: Date,
-    essentialCategoryId: string | null
+    essentialCategoryId: string | null,
+    emergencyReserveCategoryId: string | null
   ) {
-    const [transactions, cardTransactions, cardInstallments] = await Promise.all([
+    const [transactions, cardTransactions, cardInstallments, transferTransactions] = await Promise.all([
       categorySpendingRepository.findUnplannedExpenseTransactions(workspaceId, categoryIds, startDate, endDate),
       essentialCategoryId
         ? Promise.resolve([])
@@ -385,6 +407,9 @@ export class CategorySpendingService {
       essentialCategoryId
         ? Promise.resolve([])
         : categorySpendingRepository.findUnplannedCardInstallments(workspaceId, categoryIds, referenceMonth, referenceYear),
+      emergencyReserveCategoryId
+        ? Promise.resolve([])
+        : categorySpendingRepository.findTransferTransactions(workspaceId, startDate, endDate),
     ]);
 
     return transactions.reduce((total, transaction) => total + Number(transaction.amount), 0)
@@ -395,7 +420,14 @@ export class CategorySpendingService {
 
         return total + Number(transaction.amount);
       }, 0)
-      + cardInstallments.reduce((total, installment) => total + Number(installment.amount), 0);
+      + cardInstallments.reduce((total, installment) => total + Number(installment.amount), 0)
+      + transferTransactions.reduce((total, transaction) => {
+        if (!this.isUnplannedCategory(transaction.categoryId, categoryIds)) {
+          return total;
+        }
+
+        return total + Number(transaction.amount);
+      }, 0);
   }
 
   private groupExpensesByCategory(expenses: EffectiveExpense[]) {
@@ -417,6 +449,18 @@ export class CategorySpendingService {
     const essentialItem = items.find((item) => essentialNames.has(this.normalizeCategoryName(item.category.name)));
 
     return essentialItem?.categoryId ?? null;
+  }
+
+  private findEmergencyReserveCategoryId(items: PlanItemWithCategory[]) {
+    const reserveNames = new Set([
+      "reserva",
+      "reserva emergencia",
+      "reserva de emergencia",
+      "reserva emergencial",
+    ]);
+    const reserveItem = items.find((item) => reserveNames.has(this.normalizeCategoryName(item.category.name)));
+
+    return reserveItem?.categoryId ?? null;
   }
 
   private isUnplannedCategory(categoryId: string | null, plannedCategoryIds: string[]) {
