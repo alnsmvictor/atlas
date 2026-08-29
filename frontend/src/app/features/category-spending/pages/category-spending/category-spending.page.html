@@ -1,0 +1,346 @@
+<div class="category-spending-page">
+  <header class="category-spending-hero">
+    <div>
+      <span class="category-spending-hero__eyebrow">Planejamento mensal</span>
+      <h1>Gastos por Categoria</h1>
+      <p>Distribua seu orcamento entre categorias e acompanhe quanto ainda pode gastar no mes.</p>
+    </div>
+
+    <div class="category-spending-hero__actions">
+      <div class="month-filter" aria-label="Mes selecionado">
+        <button type="button" aria-label="Mes anterior" (click)="previousMonth()">
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+        </button>
+        <strong>{{ selectedMonth() }}</strong>
+        <button type="button" aria-label="Proximo mes" (click)="nextMonth()">
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+
+      <button class="category-spending-primary-action" type="button" *ngIf="hasPlan()" (click)="openSetup('base')">
+        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+        <span>Editar orcamento-base</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="category-state" *ngIf="isLoading()">
+    <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
+    <p>Carregando planejamento...</p>
+  </section>
+
+  <section class="category-alert" *ngIf="!isLoading() && errorMessage()" role="alert">
+    <span class="material-symbols-outlined" aria-hidden="true">error</span>
+    <p>{{ errorMessage() }}</p>
+  </section>
+
+  <ng-container *ngIf="!isLoading() && !errorMessage() && hasPlan(); else emptyState">
+    <section class="budget-summary" aria-label="Resumo do planejamento">
+      <article class="budget-summary-card budget-summary-card--main">
+        <span>Valor base</span>
+        <strong>{{ formatCurrency(baseAmount()) }}</strong>
+        <p>100% disponivel para distribuicao</p>
+      </article>
+      <article class="budget-summary-card">
+        <span>Distribuido</span>
+        <strong>{{ formatCurrency(plannedAmount()) }}</strong>
+        <p>{{ configuredPercent() }}% entre categorias</p>
+      </article>
+      <article class="budget-summary-card">
+        <span>Gasto planejado</span>
+        <strong>{{ formatCurrency(spentAmount()) }}</strong>
+        <p>{{ formatPercent(usagePercent()) }} do planejado</p>
+      </article>
+      <article class="budget-summary-card">
+        <span>Ainda disponivel</span>
+        <strong>{{ formatCurrency(availableAmount()) }}</strong>
+        <p>Dentro das categorias configuradas</p>
+      </article>
+    </section>
+
+    <section class="budget-overview">
+      <article class="budget-usage-card">
+        <header>
+          <div>
+            <h2>Uso do orcamento</h2>
+            <p>{{ formatCurrency(spentAmount()) }} de {{ formatCurrency(plannedAmount()) }} planejados</p>
+          </div>
+          <strong>{{ formatPercent(usagePercent()) }}</strong>
+        </header>
+        <div class="usage-bar">
+          <span [style.width.%]="usagePercent() > 100 ? 100 : usagePercent()"></span>
+        </div>
+      </article>
+
+      <article class="outside-card">
+        <span>Gastos fora do planejamento</span>
+        <strong>{{ formatCurrency(unplannedAmount()) }}</strong>
+        <p>Transacoes em categorias nao configuradas.</p>
+      </article>
+    </section>
+
+    <section class="category-spending-section">
+      <div class="category-spending-section__header">
+        <div>
+          <h2>Categorias planejadas</h2>
+          <p>{{ categories().length }} categorias acompanhadas neste mes</p>
+        </div>
+
+        <div class="category-actions">
+          <label class="sort-field">
+            <span>Ordenar</span>
+            <select [value]="selectedSort()" (change)="setSortFromEvent($event)">
+              <option value="all">Todas</option>
+              <option value="spent">Maior gasto</option>
+              <option value="usage">Maior utilizacao</option>
+              <option value="near-limit">Mais proximo do limite</option>
+            </select>
+          </label>
+
+          <button class="category-spending-secondary-action" type="button" (click)="openSetup('categories')">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            <span>Adicionar categoria</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="category-grid">
+        <article
+          class="category-budget-card"
+          *ngFor="let category of categoriesView()"
+          [class]="'category-budget-card category-budget-card--' + getStatus(category)"
+          (click)="openCategory(category)"
+        >
+          <header>
+            <div class="category-budget-card__identity">
+              <span class="category-budget-card__icon" [style.background]="category.color">
+                <span class="material-symbols-outlined" aria-hidden="true">{{ category.icon }}</span>
+              </span>
+              <div>
+                <h3>{{ category.name }}</h3>
+                <p>{{ category.percent }}% do orcamento-base</p>
+              </div>
+            </div>
+            <span class="status-pill">{{ getStatusLabel(category) }}</span>
+          </header>
+
+          <div class="category-budget-card__amounts">
+            <div>
+              <span>Gasto</span>
+              <strong>{{ formatCurrencyExact(category.spent) }}</strong>
+            </div>
+            <div>
+              <span>Limite</span>
+              <strong>{{ formatCurrencyExact(getLimit(category)) }}</strong>
+            </div>
+          </div>
+
+          <div class="category-progress">
+            <div>
+              <span [style.width.%]="getUsage(category) > 100 ? 100 : getUsage(category)"></span>
+            </div>
+            <strong>{{ formatPercent(getUsage(category)) }}</strong>
+          </div>
+
+          <footer>
+            <span *ngIf="getAvailable(category) >= 0">{{ formatCurrencyExact(getAvailable(category)) }} disponiveis</span>
+            <span *ngIf="getAvailable(category) < 0">{{ formatCurrencyExact(getAvailable(category) * -1) }} acima do limite</span>
+            <small>{{ category.transactionCount || 0 }} transacoes</small>
+          </footer>
+        </article>
+      </div>
+    </section>
+
+    <section class="attention-panel" *ngIf="attentionCategories().length > 0">
+      <div>
+        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+      </div>
+      <div>
+        <h2>Voce esta proximo do limite em {{ attentionCategories().length }} categorias.</h2>
+        <p>
+          <ng-container *ngFor="let category of attentionCategories(); let last = last">
+            {{ category.name }} - {{ formatPercent(getUsage(category)) }}<ng-container *ngIf="!last">, </ng-container>
+          </ng-container>
+        </p>
+      </div>
+      <button class="category-spending-secondary-action" type="button">Ver categorias</button>
+    </section>
+  </ng-container>
+
+  <ng-template #emptyState>
+    <section class="category-empty-state" *ngIf="!isLoading() && !errorMessage()">
+      <div>
+        <span class="material-symbols-outlined" aria-hidden="true">donut_large</span>
+      </div>
+      <h2>Organize seus gastos por categoria</h2>
+      <p>Defina quanto do seu orcamento pode ser utilizado em cada categoria e acompanhe seus gastos ao longo do mes.</p>
+      <button class="category-spending-primary-action" type="button" (click)="openSetup('base')">
+        <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+        <span>Configurar gastos por categoria</span>
+      </button>
+    </section>
+  </ng-template>
+
+  <div class="category-modal" *ngIf="isSetupOpen()" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <button class="category-modal__backdrop" type="button" aria-label="Fechar" (click)="closeSetup()"></button>
+    <section class="category-modal__sheet">
+      <header class="category-modal__header">
+        <div>
+          <span>Gastos por Categoria</span>
+          <h2 id="setup-title" *ngIf="setupStep() === 'base'">Defina seu orcamento-base</h2>
+          <h2 id="setup-title" *ngIf="setupStep() === 'categories'">Escolha suas categorias</h2>
+          <h2 id="setup-title" *ngIf="setupStep() === 'percentages'">Distribua os percentuais</h2>
+          <p *ngIf="setupStep() === 'base'">Este valor representara 100% do orcamento que sera distribuido entre suas categorias.</p>
+          <p *ngIf="setupStep() === 'categories'">Selecione as categorias que farao parte do planejamento mensal.</p>
+          <p *ngIf="setupStep() === 'percentages'">Defina quanto cada categoria pode consumir do valor-base.</p>
+        </div>
+        <button type="button" aria-label="Fechar" (click)="closeSetup()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div class="setup-content" *ngIf="setupStep() === 'base'">
+        <label class="budget-field">
+          <span>Valor base</span>
+          <input type="text" [value]="formatCurrencyExact(baseAmountInput())" (input)="setBaseAmountFromEvent($event)" />
+          <small>Voce podera alterar esse valor posteriormente.</small>
+        </label>
+      </div>
+
+      <div class="setup-content" *ngIf="setupStep() === 'categories'">
+        <div class="category-alert" *ngIf="setupErrorMessage()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ setupErrorMessage() }}</p>
+        </div>
+
+        <button class="select-all-button" type="button" (click)="selectAllCategories()">
+          <span class="material-symbols-outlined" aria-hidden="true">done_all</span>
+          <span>Selecionar todas</span>
+        </button>
+
+        <div class="setup-category-list">
+          <label *ngFor="let category of setupCategories()">
+            <input type="checkbox" [checked]="category.checked" (change)="toggleSetupCategory(category.id)" />
+            <span class="setup-category-list__icon" [style.background]="category.color">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ category.icon }}</span>
+            </span>
+            <strong>{{ category.name }}</strong>
+          </label>
+        </div>
+      </div>
+
+      <div class="setup-content" *ngIf="setupStep() === 'percentages'">
+        <div class="category-alert" *ngIf="setupErrorMessage()" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <p>{{ setupErrorMessage() }}</p>
+        </div>
+
+        <div class="distribution-status">
+          <div>
+            <span>Distribuido</span>
+            <strong>{{ getSetupAllocatedPercentage() }}%</strong>
+          </div>
+          <div>
+            <span>Disponivel</span>
+            <strong>{{ getSetupAvailablePercentage() }}%</strong>
+          </div>
+          <div class="distribution-status__bar">
+            <span [style.width.%]="getSetupAllocatedPercentage() > 100 ? 100 : getSetupAllocatedPercentage()"></span>
+          </div>
+        </div>
+
+        <div class="percentage-list">
+          <article *ngFor="let category of setupPercentages()">
+            <div>
+              <span class="setup-category-list__icon" [style.background]="category.color">
+                <span class="material-symbols-outlined" aria-hidden="true">{{ category.icon }}</span>
+              </span>
+              <strong>{{ category.name }}</strong>
+            </div>
+            <label>
+              <input type="number" [value]="category.percent" min="0" max="100" (input)="setPercentageFromEvent(category.id, $event)" />
+              <span>%</span>
+            </label>
+            <strong>{{ getCorrespondingAmount(category.percent) }}</strong>
+          </article>
+        </div>
+      </div>
+
+      <footer class="category-modal__footer">
+        <button
+          class="category-spending-danger-action"
+          type="button"
+          *ngIf="hasPlan()"
+          (click)="deletePlan()"
+          [disabled]="isSaving()"
+        >
+          Excluir planejamento
+        </button>
+        <button class="category-spending-secondary-action" type="button" (click)="closeSetup()">Cancelar</button>
+        <button class="category-spending-primary-action" type="button" (click)="nextSetupStep()" [disabled]="isSaving()">
+          <span>{{ isSaving() ? 'Salvando...' : setupStep() === 'percentages' ? 'Salvar planejamento' : 'Continuar' }}</span>
+        </button>
+      </footer>
+    </section>
+  </div>
+
+  <div class="category-drawer" *ngIf="selectedCategory() as category" role="dialog" aria-modal="true" aria-labelledby="category-detail-title">
+    <button class="category-drawer__backdrop" type="button" aria-label="Fechar detalhes" (click)="closeCategory()"></button>
+    <aside class="category-drawer__panel">
+      <header>
+        <span class="category-budget-card__icon" [style.background]="category.color">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ category.icon }}</span>
+        </span>
+        <div>
+          <span>{{ category.percent }}% do orcamento-base</span>
+          <h2 id="category-detail-title">{{ category.name }}</h2>
+          <p>{{ formatCurrencyExact(getLimit(category)) }} planejados</p>
+        </div>
+        <button type="button" aria-label="Fechar" (click)="closeCategory()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <section class="drawer-summary">
+        <article><span>Gasto</span><strong>{{ formatCurrencyExact(category.spent) }}</strong></article>
+        <article><span>Disponivel</span><strong>{{ formatCurrencyExact(getAvailable(category)) }}</strong></article>
+        <article><span>Uso</span><strong>{{ formatPercent(getUsage(category)) }}</strong></article>
+      </section>
+
+      <section class="drawer-progress">
+        <div><span [style.width.%]="getUsage(category) > 100 ? 100 : getUsage(category)"></span></div>
+      </section>
+
+      <section class="drawer-stats">
+        <article><span>Total de transacoes</span><strong>{{ category.transactionCount }}</strong></article>
+        <article><span>Media por transacao</span><strong>{{ getAverageTransaction(category) }}</strong></article>
+        <article><span>Maior gasto</span><strong>{{ getBiggestTransaction(category) }}</strong></article>
+      </section>
+
+      <section class="drawer-transactions">
+        <h3>Transacoes relacionadas</h3>
+        <article *ngFor="let transaction of category.transactions.slice(0, 5)">
+          <div>
+            <strong>{{ transaction.description }}</strong>
+            <span>{{ transaction.date }} - {{ transaction.source }}</span>
+          </div>
+          <strong>- {{ formatCurrencyExact(transaction.amount) }}</strong>
+        </article>
+
+        <div class="drawer-empty" *ngIf="category.transactions.length === 0">
+          <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+          <p>Nenhum gasto nesta categoria neste mes</p>
+        </div>
+
+        <button class="category-spending-secondary-action" type="button" *ngIf="category.transactions.length > 5">
+          Ver todas as transacoes
+        </button>
+      </section>
+
+      <section class="drawer-actions">
+        <button type="button"><span class="material-symbols-outlined" aria-hidden="true">edit</span>Editar categoria</button>
+        <button type="button"><span class="material-symbols-outlined" aria-hidden="true">remove_circle</span>Remover do planejamento</button>
+      </section>
+    </aside>
+  </div>
+</div>

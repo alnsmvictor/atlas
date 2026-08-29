@@ -1,0 +1,391 @@
+import { prisma } from "../../shared/database/prisma";
+import { AppError } from "../../shared/errors/AppError";
+import { CategorySpendingPlanDTO, CategorySpendingStatus } from "./category-spending.types";
+import { categorySpendingRepository } from "./category-spending.repository";
+
+type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+interface PlanWithItems {
+  id: string;
+  workspaceId: string;
+  referenceMonth: number;
+  referenceYear: number;
+  baseAmount: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+  items: PlanItemWithCategory[];
+}
+
+interface PlanItemWithCategory {
+  id: string;
+  categoryId: string;
+  percentage: unknown;
+  category: {
+    id: string;
+    name: string;
+    color: string | null;
+    icon: string | null;
+  };
+}
+
+interface EffectiveExpense {
+  id: string;
+  categoryId: string | null;
+  amount: number;
+  description: string;
+  transactionDate: Date;
+  type: "INCOME" | "EXPENSE" | "TRANSFER";
+  status: "PENDING" | "PAID" | "CANCELED";
+  kind: "STANDARD" | "ACCOUNT_BALANCE_ADJUSTMENT" | "CARD_INVOICE_PAYMENT" | "SUBSCRIPTION_CHARGE";
+  card: { id: string; name: string; institution: string | null } | null;
+  sourceAccount: { id: string; name: string; institution: string | null } | null;
+  destinationAccount: { id: string; name: string; institution: string | null } | null;
+}
+
+const PRISMA_TRANSACTION_OPTIONS = {
+  maxWait: 10000,
+  timeout: 30000,
+};
+
+export class CategorySpendingService {
+  async create(workspaceId: string, data: CategorySpendingPlanDTO) {
+    await this.validateCategories(workspaceId, data.categories);
+
+    const existingPlan = await categorySpendingRepository.findByPeriod(
+      workspaceId,
+      data.referenceMonth,
+      data.referenceYear
+    );
+
+    if (existingPlan) {
+      throw new AppError("Ja existe um planejamento para este mes", 409);
+    }
+
+    const plan = await prisma.$transaction(async (tx) => {
+      const createdPlan = await categorySpendingRepository.create(
+        {
+          workspaceId,
+          referenceMonth: data.referenceMonth,
+          referenceYear: data.referenceYear,
+          baseAmount: data.baseAmount,
+        },
+        tx
+      );
+
+      await categorySpendingRepository.replaceItems(createdPlan.id, data.categories, tx);
+
+      const reloadedPlan = await categorySpendingRepository.findById(createdPlan.id, workspaceId, tx);
+
+      if (!reloadedPlan) {
+        throw new AppError("Nao foi possivel carregar o planejamento criado", 500);
+      }
+
+      return reloadedPlan;
+    }, PRISMA_TRANSACTION_OPTIONS);
+
+    return this.buildOverview(workspaceId, plan);
+  }
+
+  async findByPeriod(workspaceId: string, referenceMonth: number, referenceYear: number) {
+    const plan = await categorySpendingRepository.findByPeriod(workspaceId, referenceMonth, referenceYear);
+
+    if (!plan) {
+      return {
+        plan: null,
+        summary: null,
+      };
+    }
+
+    return this.buildOverview(workspaceId, plan);
+  }
+
+  async update(id: string, workspaceId: string, data: CategorySpendingPlanDTO) {
+    await this.validateCategories(workspaceId, data.categories);
+
+    const existingPlan = await categorySpendingRepository.findById(id, workspaceId);
+
+    if (!existingPlan) {
+      throw new AppError("Planejamento nao encontrado", 404);
+    }
+
+    const samePeriodPlan = await categorySpendingRepository.findByPeriod(
+      workspaceId,
+      data.referenceMonth,
+      data.referenceYear
+    );
+
+    if (samePeriodPlan && samePeriodPlan.id !== id) {
+      throw new AppError("Ja existe um planejamento para este mes", 409);
+    }
+
+    const plan = await prisma.$transaction(async (tx) => {
+      await categorySpendingRepository.update(
+        id,
+        {
+          baseAmount: data.baseAmount,
+          referenceMonth: data.referenceMonth,
+          referenceYear: data.referenceYear,
+        },
+        tx
+      );
+
+      await categorySpendingRepository.replaceItems(id, data.categories, tx);
+
+      const reloadedPlan = await categorySpendingRepository.findById(id, workspaceId, tx);
+
+      if (!reloadedPlan) {
+        throw new AppError("Planejamento nao encontrado", 404);
+      }
+
+      return reloadedPlan;
+    }, PRISMA_TRANSACTION_OPTIONS);
+
+    return this.buildOverview(workspaceId, plan);
+  }
+
+  async delete(id: string, workspaceId: string) {
+    const plan = await categorySpendingRepository.findById(id, workspaceId);
+
+    if (!plan) {
+      throw new AppError("Planejamento nao encontrado", 404);
+    }
+
+    await categorySpendingRepository.delete(id);
+
+    return {
+      message: "Planejamento removido com sucesso",
+    };
+  }
+
+  async getCategoryDetails(planId: string, categoryId: string, workspaceId: string) {
+    const plan = await categorySpendingRepository.findById(planId, workspaceId);
+
+    if (!plan) {
+      throw new AppError("Planejamento nao encontrado", 404);
+    }
+
+    const item = plan.items.find((planItem) => planItem.categoryId === categoryId);
+
+    if (!item) {
+      throw new AppError("Categoria nao encontrada no planejamento", 404);
+    }
+
+    const period = this.getPeriodRange(plan.referenceMonth, plan.referenceYear);
+    const expenses = await this.getExpensesForCategories(
+      workspaceId,
+      [categoryId],
+      plan.referenceMonth,
+      plan.referenceYear,
+      period.startDate,
+      period.endDate
+    );
+    const spentAmount = expenses.reduce((total, expense) => total + expense.amount, 0);
+    const result = this.buildItemResult(plan, item, spentAmount);
+    const amounts = expenses.map((expense) => expense.amount);
+
+    return {
+      ...result,
+      transactions: expenses.sort((first, second) => second.transactionDate.getTime() - first.transactionDate.getTime()),
+      transactionCount: expenses.length,
+      averageTransactionAmount: expenses.length > 0 ? spentAmount / expenses.length : 0,
+      largestTransactionAmount: Math.max(...amounts, 0),
+    };
+  }
+
+  private async validateCategories(
+    workspaceId: string,
+    categories: { categoryId: string; percentage: number }[],
+    tx?: PrismaTransaction
+  ) {
+    const categoryIds = categories.map((category) => category.categoryId);
+    const uniqueCategoryIds = new Set(categoryIds);
+
+    if (uniqueCategoryIds.size !== categoryIds.length) {
+      throw new AppError("Categoria duplicada no planejamento", 400);
+    }
+
+    const workspaceCategories = await categorySpendingRepository.findExpenseCategories(
+      workspaceId,
+      categoryIds,
+      tx
+    );
+
+    if (workspaceCategories.length !== categoryIds.length) {
+      throw new AppError("Use apenas categorias de despesa deste workspace", 400);
+    }
+  }
+
+  private async buildOverview(workspaceId: string, plan: PlanWithItems) {
+    const categoryIds = plan.items.map((item) => item.categoryId);
+    const period = this.getPeriodRange(plan.referenceMonth, plan.referenceYear);
+    const expenses = await this.getExpensesForCategories(
+      workspaceId,
+      categoryIds,
+      plan.referenceMonth,
+      plan.referenceYear,
+      period.startDate,
+      period.endDate
+    );
+    const spentByCategory = this.groupExpensesByCategory(expenses);
+    const items = plan.items.map((item) => this.buildItemResult(plan, item, spentByCategory.get(item.categoryId) ?? 0));
+    const allocatedPercentage = items.reduce((total, item) => total + item.percentage, 0);
+    const baseAmount = Number(plan.baseAmount);
+    const plannedAmount = baseAmount * (allocatedPercentage / 100);
+    const spentAmount = items.reduce((total, item) => total + item.spentAmount, 0);
+    const remainingAmount = plannedAmount - spentAmount;
+    const usagePercentage = plannedAmount > 0 ? (spentAmount / plannedAmount) * 100 : 0;
+    const unplannedSpentAmount = await this.getUnplannedSpentAmount(
+      workspaceId,
+      categoryIds,
+      plan.referenceMonth,
+      plan.referenceYear,
+      period.startDate,
+      period.endDate
+    );
+
+    return {
+      plan: {
+        id: plan.id,
+        workspaceId: plan.workspaceId,
+        referenceMonth: plan.referenceMonth,
+        referenceYear: plan.referenceYear,
+        baseAmount,
+        createdAt: plan.createdAt,
+        updatedAt: plan.updatedAt,
+        items,
+      },
+      summary: {
+        baseAmount,
+        allocatedPercentage,
+        unallocatedPercentage: 100 - allocatedPercentage,
+        plannedAmount,
+        spentAmount,
+        remainingAmount,
+        usagePercentage,
+        unplannedSpentAmount,
+        normalCount: items.filter((item) => item.status === "NORMAL").length,
+        warningCount: items.filter((item) => item.status === "WARNING").length,
+        criticalCount: items.filter((item) => item.status === "CRITICAL").length,
+        exceededCount: items.filter((item) => item.status === "EXCEEDED").length,
+      },
+    };
+  }
+
+  private buildItemResult(plan: PlanWithItems, item: PlanItemWithCategory, spentAmount: number) {
+    const baseAmount = Number(plan.baseAmount);
+    const percentage = Number(item.percentage);
+    const limitAmount = baseAmount * (percentage / 100);
+    const remainingAmount = limitAmount - spentAmount;
+    const usagePercentage = limitAmount > 0 ? (spentAmount / limitAmount) * 100 : 0;
+
+    return {
+      id: item.id,
+      category: {
+        id: item.category.id,
+        name: item.category.name,
+        color: item.category.color,
+        icon: item.category.icon,
+      },
+      percentage,
+      limitAmount,
+      spentAmount,
+      remainingAmount,
+      usagePercentage,
+      status: this.getStatus(usagePercentage),
+    };
+  }
+
+  private async getExpensesForCategories(
+    workspaceId: string,
+    categoryIds: string[],
+    referenceMonth: number,
+    referenceYear: number,
+    startDate: Date,
+    endDate: Date
+  ): Promise<EffectiveExpense[]> {
+    if (categoryIds.length === 0) {
+      return [];
+    }
+
+    const [transactions, installments] = await Promise.all([
+      categorySpendingRepository.findExpenseTransactionsByCategories(workspaceId, categoryIds, startDate, endDate),
+      categorySpendingRepository.findCardInstallmentsByCategories(workspaceId, categoryIds, referenceMonth, referenceYear),
+    ]);
+
+    return [
+      ...transactions.map((transaction) => ({
+        id: transaction.id,
+        categoryId: transaction.categoryId,
+        amount: Number(transaction.amount),
+        description: transaction.description,
+        transactionDate: transaction.transactionDate,
+        type: transaction.type,
+        status: transaction.status,
+        kind: transaction.kind,
+        card: transaction.card,
+        sourceAccount: transaction.sourceAccount,
+        destinationAccount: transaction.destinationAccount,
+      })),
+      ...installments.map((installment) => ({
+        id: installment.transaction.id,
+        categoryId: installment.transaction.categoryId,
+        amount: Number(installment.amount),
+        description: installment.transaction.description,
+        transactionDate: installment.transaction.transactionDate,
+        type: installment.transaction.type,
+        status: installment.transaction.status,
+        kind: installment.transaction.kind,
+        card: installment.transaction.card,
+        sourceAccount: installment.transaction.sourceAccount,
+        destinationAccount: installment.transaction.destinationAccount,
+      })),
+    ];
+  }
+
+  private async getUnplannedSpentAmount(
+    workspaceId: string,
+    categoryIds: string[],
+    referenceMonth: number,
+    referenceYear: number,
+    startDate: Date,
+    endDate: Date
+  ) {
+    const [transactions, installments] = await Promise.all([
+      categorySpendingRepository.findUnplannedExpenseTransactions(workspaceId, categoryIds, startDate, endDate),
+      categorySpendingRepository.findUnplannedCardInstallments(workspaceId, categoryIds, referenceMonth, referenceYear),
+    ]);
+
+    return transactions.reduce((total, transaction) => total + Number(transaction.amount), 0)
+      + installments.reduce((total, installment) => total + Number(installment.amount), 0);
+  }
+
+  private groupExpensesByCategory(expenses: EffectiveExpense[]) {
+    const result = new Map<string, number>();
+
+    expenses.forEach((expense) => {
+      if (!expense.categoryId) {
+        return;
+      }
+
+      result.set(expense.categoryId, (result.get(expense.categoryId) ?? 0) + expense.amount);
+    });
+
+    return result;
+  }
+
+  private getStatus(usagePercentage: number): CategorySpendingStatus {
+    if (usagePercentage >= 100) return "EXCEEDED";
+    if (usagePercentage >= 90) return "CRITICAL";
+    if (usagePercentage >= 70) return "WARNING";
+    return "NORMAL";
+  }
+
+  private getPeriodRange(referenceMonth: number, referenceYear: number) {
+    return {
+      startDate: new Date(referenceYear, referenceMonth - 1, 1),
+      endDate: new Date(referenceYear, referenceMonth, 1),
+    };
+  }
+}
+
+export const categorySpendingService = new CategorySpendingService();

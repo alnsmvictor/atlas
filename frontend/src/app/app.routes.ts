@@ -56,6 +56,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: "category-spending",
+        loadComponent: () =>
+          import("./features/category-spending/pages/category-spending/category-spending.page").then(
+            (m) => m.CategorySpendingPage,
+          ),
+      },
+      {
         path: "subscriptions",
         loadComponent: () =>
           import("./features/subscriptions/pages/subscriptions/subscriptions.page").then(

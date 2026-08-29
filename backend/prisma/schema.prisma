@@ -46,6 +46,7 @@ model Workspace {
   installments            Installment[]
   subscriptions           Subscription[]
   subscriptionCharges     SubscriptionCharge[]
+  categorySpendingPlans   CategorySpendingPlan[]
   investments             Investment[]
   investmentContributions InvestmentContribution[]
 
@@ -176,10 +177,51 @@ model Category {
 
   workspace Workspace @relation(fields: [workspaceId], references: [id])
 
-  transactions  Transaction[]
-  subscriptions Subscription[]
+  transactions      Transaction[]
+  subscriptions     Subscription[]
+  spendingPlanItems CategorySpendingPlanItem[]
 
   @@map("categories")
+}
+
+model CategorySpendingPlan {
+  id String @id @default(uuid())
+
+  workspaceId String @map("workspace_id")
+
+  referenceMonth Int @map("reference_month")
+  referenceYear  Int @map("reference_year")
+
+  baseAmount Decimal @map("base_amount")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace                  @relation(fields: [workspaceId], references: [id])
+  items     CategorySpendingPlanItem[]
+
+  @@unique([workspaceId, referenceYear, referenceMonth], map: "cat_spend_plan_period_key")
+  @@index([workspaceId, referenceYear, referenceMonth], map: "cat_spend_plan_period_idx")
+  @@map("category_spending_plans")
+}
+
+model CategorySpendingPlanItem {
+  id String @id @default(uuid())
+
+  planId     String @map("plan_id")
+  categoryId String @map("category_id")
+
+  percentage Decimal
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  plan     CategorySpendingPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  category Category             @relation(fields: [categoryId], references: [id])
+
+  @@unique([planId, categoryId], map: "cat_spend_item_plan_category_key")
+  @@index([categoryId], map: "cat_spend_item_category_idx")
+  @@map("category_spending_plan_items")
 }
 
 enum GoalStatus {

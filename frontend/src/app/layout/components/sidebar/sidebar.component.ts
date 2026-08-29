@@ -26,6 +26,7 @@ export class SidebarComponent {
     { icon: 'receipt_long', label: 'Transações', route: '/app/transactions' },
     { icon: 'event_repeat', label: 'Assinaturas', route: '/app/subscriptions' },
     { icon: 'track_changes', label: 'Metas', route: '/app/goals' },
+    { icon: 'donut_large', label: 'Gastos por Categoria', route: '/app/category-spending' },
     { icon: 'monitoring', label: 'Investimentos', route: '/app/investments' },
     // { icon: 'account_balance_wallet', label: 'Dívidas', route: '/app/debts' },
     // { icon: 'bar_chart', label: 'Relatórios', route: '/app/reports' },
