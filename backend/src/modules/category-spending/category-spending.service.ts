@@ -31,6 +31,7 @@ interface PlanItemWithCategory {
 interface EffectiveExpense {
   id: string;
   categoryId: string | null;
+  budgetCategoryId: string | null;
   amount: number;
   description: string;
   transactionDate: Date;
@@ -171,13 +172,15 @@ export class CategorySpendingService {
     }
 
     const period = this.getPeriodRange(plan.referenceMonth, plan.referenceYear);
+    const essentialCategoryId = this.findEssentialCategoryId(plan.items);
     const expenses = await this.getExpensesForCategories(
       workspaceId,
       [categoryId],
       plan.referenceMonth,
       plan.referenceYear,
       period.startDate,
-      period.endDate
+      period.endDate,
+      essentialCategoryId
     );
     const spentAmount = expenses.reduce((total, expense) => total + expense.amount, 0);
     const result = this.buildItemResult(plan, item, spentAmount);
@@ -218,13 +221,15 @@ export class CategorySpendingService {
   private async buildOverview(workspaceId: string, plan: PlanWithItems) {
     const categoryIds = plan.items.map((item) => item.categoryId);
     const period = this.getPeriodRange(plan.referenceMonth, plan.referenceYear);
+    const essentialCategoryId = this.findEssentialCategoryId(plan.items);
     const expenses = await this.getExpensesForCategories(
       workspaceId,
       categoryIds,
       plan.referenceMonth,
       plan.referenceYear,
       period.startDate,
-      period.endDate
+      period.endDate,
+      essentialCategoryId
     );
     const spentByCategory = this.groupExpensesByCategory(expenses);
     const items = plan.items.map((item) => this.buildItemResult(plan, item, spentByCategory.get(item.categoryId) ?? 0));
@@ -240,7 +245,8 @@ export class CategorySpendingService {
       plan.referenceMonth,
       plan.referenceYear,
       period.startDate,
-      period.endDate
+      period.endDate,
+      essentialCategoryId
     );
 
     return {
@@ -301,21 +307,24 @@ export class CategorySpendingService {
     referenceMonth: number,
     referenceYear: number,
     startDate: Date,
-    endDate: Date
+    endDate: Date,
+    essentialCategoryId: string | null
   ): Promise<EffectiveExpense[]> {
     if (categoryIds.length === 0) {
       return [];
     }
 
-    const [transactions, installments] = await Promise.all([
+    const [transactions, cardTransactions, cardInstallments] = await Promise.all([
       categorySpendingRepository.findExpenseTransactionsByCategories(workspaceId, categoryIds, startDate, endDate),
-      categorySpendingRepository.findCardInstallmentsByCategories(workspaceId, categoryIds, referenceMonth, referenceYear),
+      categorySpendingRepository.findCardExpenseTransactions(workspaceId, startDate, endDate),
+      categorySpendingRepository.findCardInstallments(workspaceId, referenceMonth, referenceYear),
     ]);
 
-    return [
+    const expenses = [
       ...transactions.map((transaction) => ({
         id: transaction.id,
         categoryId: transaction.categoryId,
+        budgetCategoryId: transaction.categoryId,
         amount: Number(transaction.amount),
         description: transaction.description,
         transactionDate: transaction.transactionDate,
@@ -326,9 +335,24 @@ export class CategorySpendingService {
         sourceAccount: transaction.sourceAccount,
         destinationAccount: transaction.destinationAccount,
       })),
-      ...installments.map((installment) => ({
+      ...cardTransactions.map((transaction) => ({
+        id: transaction.id,
+        categoryId: transaction.categoryId,
+        budgetCategoryId: essentialCategoryId ?? transaction.categoryId,
+        amount: Number(transaction.amount),
+        description: transaction.description,
+        transactionDate: transaction.transactionDate,
+        type: transaction.type,
+        status: transaction.status,
+        kind: transaction.kind,
+        card: transaction.card,
+        sourceAccount: transaction.sourceAccount,
+        destinationAccount: transaction.destinationAccount,
+      })),
+      ...cardInstallments.map((installment) => ({
         id: installment.transaction.id,
         categoryId: installment.transaction.categoryId,
+        budgetCategoryId: essentialCategoryId ?? installment.transaction.categoryId,
         amount: Number(installment.amount),
         description: installment.transaction.description,
         transactionDate: installment.transaction.transactionDate,
@@ -340,6 +364,8 @@ export class CategorySpendingService {
         destinationAccount: installment.transaction.destinationAccount,
       })),
     ];
+
+    return expenses.filter((expense) => expense.budgetCategoryId && categoryIds.includes(expense.budgetCategoryId));
   }
 
   private async getUnplannedSpentAmount(
@@ -348,29 +374,61 @@ export class CategorySpendingService {
     referenceMonth: number,
     referenceYear: number,
     startDate: Date,
-    endDate: Date
+    endDate: Date,
+    essentialCategoryId: string | null
   ) {
-    const [transactions, installments] = await Promise.all([
+    const [transactions, cardTransactions, cardInstallments] = await Promise.all([
       categorySpendingRepository.findUnplannedExpenseTransactions(workspaceId, categoryIds, startDate, endDate),
-      categorySpendingRepository.findUnplannedCardInstallments(workspaceId, categoryIds, referenceMonth, referenceYear),
+      essentialCategoryId
+        ? Promise.resolve([])
+        : categorySpendingRepository.findCardExpenseTransactions(workspaceId, startDate, endDate),
+      essentialCategoryId
+        ? Promise.resolve([])
+        : categorySpendingRepository.findUnplannedCardInstallments(workspaceId, categoryIds, referenceMonth, referenceYear),
     ]);
 
     return transactions.reduce((total, transaction) => total + Number(transaction.amount), 0)
-      + installments.reduce((total, installment) => total + Number(installment.amount), 0);
+      + cardTransactions.reduce((total, transaction) => {
+        if (!this.isUnplannedCategory(transaction.categoryId, categoryIds)) {
+          return total;
+        }
+
+        return total + Number(transaction.amount);
+      }, 0)
+      + cardInstallments.reduce((total, installment) => total + Number(installment.amount), 0);
   }
 
   private groupExpensesByCategory(expenses: EffectiveExpense[]) {
     const result = new Map<string, number>();
 
     expenses.forEach((expense) => {
-      if (!expense.categoryId) {
+      if (!expense.budgetCategoryId) {
         return;
       }
 
-      result.set(expense.categoryId, (result.get(expense.categoryId) ?? 0) + expense.amount);
+      result.set(expense.budgetCategoryId, (result.get(expense.budgetCategoryId) ?? 0) + expense.amount);
     });
 
     return result;
+  }
+
+  private findEssentialCategoryId(items: PlanItemWithCategory[]) {
+    const essentialNames = new Set(["essencial", "essenciais", "gasto essencial", "gastos essenciais"]);
+    const essentialItem = items.find((item) => essentialNames.has(this.normalizeCategoryName(item.category.name)));
+
+    return essentialItem?.categoryId ?? null;
+  }
+
+  private isUnplannedCategory(categoryId: string | null, plannedCategoryIds: string[]) {
+    return !categoryId || !plannedCategoryIds.includes(categoryId);
+  }
+
+  private normalizeCategoryName(name: string) {
+    return name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .toLowerCase();
   }
 
   private getStatus(usagePercentage: number): CategorySpendingStatus {

@@ -119,30 +119,64 @@ export class CategorySpendingRepository {
         categoryId: {
           in: categoryIds,
         },
-        OR: [
-          {
-            sourceAccountId: {
-              not: null,
-            },
-            cardId: null,
-            transactionDate: {
-              gte: startDate,
-              lt: endDate,
-            },
+        sourceAccountId: {
+          not: null,
+        },
+        cardId: null,
+        transactionDate: {
+          gte: startDate,
+          lt: endDate,
+        },
+      },
+      select: {
+        id: true,
+        categoryId: true,
+        amount: true,
+        description: true,
+        transactionDate: true,
+        type: true,
+        status: true,
+        kind: true,
+        card: true,
+        sourceAccount: true,
+        destinationAccount: true,
+      },
+      orderBy: {
+        transactionDate: "desc",
+      },
+    });
+  }
+
+  async findCardExpenseTransactions(
+    workspaceId: string,
+    startDate: Date,
+    endDate: Date
+  ) {
+    return prisma.transaction.findMany({
+      where: {
+        workspaceId,
+        type: "EXPENSE",
+        status: {
+          not: "CANCELED",
+        },
+        kind: {
+          in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
+        },
+        cardId: {
+          not: null,
+        },
+        installments: {
+          none: {},
+        },
+        transactionDate: {
+          gte: startDate,
+          lt: endDate,
+        },
+        card: {
+          status: {
+            not: "INACTIVE",
           },
-          {
-            cardId: {
-              not: null,
-            },
-            installments: {
-              none: {},
-            },
-            transactionDate: {
-              gte: startDate,
-              lt: endDate,
-            },
-          },
-        ],
+        },
       },
       select: {
         id: true,
@@ -195,6 +229,63 @@ export class CategorySpendingRepository {
           },
           categoryId: {
             in: categoryIds,
+          },
+        },
+      },
+      select: {
+        amount: true,
+        transaction: {
+          select: {
+            id: true,
+            categoryId: true,
+            amount: true,
+            description: true,
+            transactionDate: true,
+            type: true,
+            status: true,
+            kind: true,
+            card: true,
+            sourceAccount: true,
+            destinationAccount: true,
+          },
+        },
+      },
+      orderBy: {
+        transaction: {
+          transactionDate: "desc",
+        },
+      },
+    });
+  }
+
+  async findCardInstallments(
+    workspaceId: string,
+    referenceMonth: number,
+    referenceYear: number
+  ) {
+    return prisma.installment.findMany({
+      where: {
+        workspaceId,
+        invoice: {
+          referenceMonth,
+          referenceYear,
+          card: {
+            status: {
+              not: "INACTIVE",
+            },
+          },
+        },
+        transaction: {
+          workspaceId,
+          type: "EXPENSE",
+          status: {
+            not: "CANCELED",
+          },
+          kind: {
+            in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
+          },
+          cardId: {
+            not: null,
           },
         },
       },
