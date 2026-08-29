@@ -77,6 +77,7 @@ export class CategorySpendingPage implements OnInit {
   readonly selectedCategoryIds = signal<string[]>([]);
   readonly percentages = signal<Record<string, number>>({});
   readonly currentOpenCardInvoicesTotal = signal(0);
+  readonly essentialCardInvoiceAdjustment = signal(0);
 
   readonly hasPlan = computed(() => Boolean(this.overview().plan));
   readonly selectedMonth = computed(() => this.formatMonthLabel(this.selectedMonthDate()));
@@ -93,10 +94,20 @@ export class CategorySpendingPage implements OnInit {
       const itemSpentAmount = this.toNumber(item.spentAmount);
       const itemLimitAmount = this.toNumber(item.limitAmount);
       const spent = this.isEssentialCategoryName(item.category.name)
-        ? itemSpentAmount + this.currentOpenCardInvoicesTotal()
+        ? itemSpentAmount + this.essentialCardInvoiceAdjustment()
         : itemSpentAmount;
       const remainingAmount = itemLimitAmount - spent;
       const usagePercentage = itemLimitAmount > 0 ? (spent / itemLimitAmount) * 100 : 0;
+
+      if (this.isEssentialCategoryName(item.category.name)) {
+        console.log("[CategorySpending] Gastos Essenciais calculado", {
+          categoryName: item.category.name,
+          originalSpentAmount: itemSpentAmount,
+          currentOpenCardInvoicesTotal: this.currentOpenCardInvoicesTotal(),
+          essentialCardInvoiceAdjustment: this.essentialCardInvoiceAdjustment(),
+          finalSpentAmount: spent,
+        });
+      }
 
       return {
         id: item.id,
@@ -383,7 +394,7 @@ export class CategorySpendingPage implements OnInit {
       next: ({ categories, overview, cards }) => {
         this.expenseCategories.set(categories.filter((category) => category.type === "EXPENSE"));
         this.overview.set(overview);
-        this.currentOpenCardInvoicesTotal.set(this.getOpenCurrentInvoicesTotal(cards));
+        this.applyCardInvoiceAdjustment(cards);
         this.prepareSetupFromCurrentPlan();
       },
       error: () => {
@@ -405,7 +416,7 @@ export class CategorySpendingPage implements OnInit {
     ).subscribe({
       next: ({ overview, cards }) => {
         this.overview.set(overview);
-        this.currentOpenCardInvoicesTotal.set(this.getOpenCurrentInvoicesTotal(cards));
+        this.applyCardInvoiceAdjustment(cards);
         this.prepareSetupFromCurrentPlan();
       },
       error: () => this.errorMessage.set("Nao foi possivel carregar este mes."),
@@ -489,7 +500,7 @@ export class CategorySpendingPage implements OnInit {
     const detailsSpentAmount = this.toNumber(details.spentAmount);
     const detailsLimitAmount = this.toNumber(details.limitAmount);
     const spent = this.isEssentialCategoryName(details.category.name)
-      ? detailsSpentAmount + this.currentOpenCardInvoicesTotal()
+      ? detailsSpentAmount + this.essentialCardInvoiceAdjustment()
       : detailsSpentAmount;
     const remainingAmount = detailsLimitAmount - spent;
     const usagePercentage = detailsLimitAmount > 0 ? (spent / detailsLimitAmount) * 100 : 0;
@@ -571,6 +582,24 @@ export class CategorySpendingPage implements OnInit {
 
       return total + this.toNumber(openInvoice.totalAmount);
     }, 0);
+  }
+
+  private applyCardInvoiceAdjustment(cards: Card[]): void {
+    const cardInvoiceTotal = this.getOpenCurrentInvoicesTotal(cards);
+
+    this.currentOpenCardInvoicesTotal.set(cardInvoiceTotal);
+    this.essentialCardInvoiceAdjustment.set(cardInvoiceTotal);
+
+    console.log("[CategorySpending] Ajuste fatura cartao -> Gastos Essenciais", {
+      cards: cards.map((card) => ({
+        cardName: card.name,
+        currentInvoiceStatus: card.currentInvoice?.status ?? null,
+        currentInvoiceTotalAmount: card.currentInvoice?.totalAmount ?? null,
+        openInvoiceFromList: card.invoices?.find((invoice) => invoice.status === "OPEN")?.totalAmount ?? null,
+      })),
+      currentOpenCardInvoicesTotal: cardInvoiceTotal,
+      essentialCardInvoiceAdjustment: this.essentialCardInvoiceAdjustment(),
+    });
   }
 
   private isEssentialCategoryName(name: string): boolean {
