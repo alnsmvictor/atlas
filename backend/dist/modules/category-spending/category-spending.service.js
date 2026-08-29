@@ -182,7 +182,9 @@ class CategorySpendingService {
         }
         const [transactions, cardInvoices, transferTransactions] = await Promise.all([
             category_spending_repository_1.categorySpendingRepository.findExpenseTransactionsByCategories(workspaceId, categoryIds, startDate, endDate),
-            category_spending_repository_1.categorySpendingRepository.findCardInvoicesForPeriod(workspaceId, referenceMonth, referenceYear),
+            essentialCategoryId && categoryIds.includes(essentialCategoryId)
+                ? category_spending_repository_1.categorySpendingRepository.findCurrentCardInvoices(workspaceId)
+                : Promise.resolve([]),
             category_spending_repository_1.categorySpendingRepository.findTransferTransactions(workspaceId, startDate, endDate),
         ]);
         const expenses = [
@@ -236,7 +238,7 @@ class CategorySpendingService {
             category_spending_repository_1.categorySpendingRepository.findUnplannedExpenseTransactions(workspaceId, categoryIds, startDate, endDate),
             essentialCategoryId
                 ? Promise.resolve([])
-                : category_spending_repository_1.categorySpendingRepository.findCardInvoicesForPeriod(workspaceId, referenceMonth, referenceYear),
+                : category_spending_repository_1.categorySpendingRepository.findCurrentCardInvoices(workspaceId),
             emergencyReserveCategoryId
                 ? Promise.resolve([])
                 : category_spending_repository_1.categorySpendingRepository.findTransferTransactions(workspaceId, startDate, endDate),

@@ -201,6 +201,36 @@ class CategorySpendingRepository {
             },
         });
     }
+    async findCurrentCardInvoices(workspaceId) {
+        return prisma_1.prisma.cardInvoice.findMany({
+            where: {
+                workspaceId,
+                status: "OPEN",
+                card: {
+                    status: {
+                        not: "INACTIVE",
+                    },
+                },
+            },
+            select: {
+                id: true,
+                totalAmount: true,
+                dueDate: true,
+                referenceMonth: true,
+                referenceYear: true,
+                card: {
+                    select: {
+                        id: true,
+                        name: true,
+                        institution: true,
+                    },
+                },
+            },
+            orderBy: {
+                closingDate: "asc",
+            },
+        });
+    }
     async findTransferTransactions(workspaceId, startDate, endDate) {
         return prisma_1.prisma.transaction.findMany({
             where: {
