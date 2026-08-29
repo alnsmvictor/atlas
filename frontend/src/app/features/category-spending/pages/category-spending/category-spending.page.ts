@@ -1,6 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit, computed, inject, signal } from "@angular/core";
 import { finalize, forkJoin } from "rxjs";
+import { Card } from "../../../../core/models/card.model";
 import { Category } from "../../../../core/models/category.model";
 import {
   CategorySpendingDetails,
@@ -9,6 +10,7 @@ import {
   CategorySpendingStatus,
 } from "../../../../core/models/category-spending.model";
 import { CategoriesService } from "../../../../core/services/categories.service";
+import { CardsService } from "../../../../core/services/cards.service";
 import { CategorySpendingService } from "../../../../core/services/category-spending.service";
 
 type BudgetStatus = "safe" | "attention" | "warning" | "reached" | "over";
@@ -58,6 +60,7 @@ interface SetupCategoryView {
 export class CategorySpendingPage implements OnInit {
   private readonly categorySpendingService = inject(CategorySpendingService);
   private readonly categoriesService = inject(CategoriesService);
+  private readonly cardsService = inject(CardsService);
 
   readonly overview = signal<CategorySpendingOverview>({ plan: null, summary: null });
   readonly expenseCategories = signal<Category[]>([]);
@@ -73,35 +76,44 @@ export class CategorySpendingPage implements OnInit {
   readonly baseAmountInput = signal(3000);
   readonly selectedCategoryIds = signal<string[]>([]);
   readonly percentages = signal<Record<string, number>>({});
+  readonly currentOpenCardInvoicesTotal = signal(0);
 
   readonly hasPlan = computed(() => Boolean(this.overview().plan));
   readonly selectedMonth = computed(() => this.formatMonthLabel(this.selectedMonthDate()));
   readonly baseAmount = computed(() => this.overview().summary?.baseAmount ?? this.baseAmountInput());
   readonly configuredPercent = computed(() => this.overview().summary?.allocatedPercentage ?? this.getSetupAllocatedPercentage());
   readonly plannedAmount = computed(() => this.overview().summary?.plannedAmount ?? this.baseAmount() * (this.configuredPercent() / 100));
-  readonly spentAmount = computed(() => this.overview().summary?.spentAmount ?? 0);
-  readonly availableAmount = computed(() => this.overview().summary?.remainingAmount ?? 0);
-  readonly usagePercent = computed(() => this.overview().summary?.usagePercentage ?? 0);
+  readonly spentAmount = computed(() => this.categories().reduce((total, category) => total + category.spent, 0));
+  readonly availableAmount = computed(() => this.plannedAmount() - this.spentAmount());
+  readonly usagePercent = computed(() => this.plannedAmount() > 0 ? (this.spentAmount() / this.plannedAmount()) * 100 : 0);
   readonly unplannedAmount = computed(() => this.overview().summary?.unplannedSpentAmount ?? 0);
 
   readonly categories = computed<CategoryBudget[]>(() =>
-    (this.overview().plan?.items ?? []).map((item) => ({
-      id: item.id,
-      categoryId: item.category.id,
-      name: item.category.name,
-      icon: item.category.icon ?? "category",
-      color: item.category.color ?? "#22C55E",
-      percent: item.percentage,
-      spent: item.spentAmount,
-      limitAmount: item.limitAmount,
-      remainingAmount: item.remainingAmount,
-      usagePercentage: item.usagePercentage,
-      status: item.status,
-      transactions: [],
-      transactionCount: 0,
-      averageTransactionAmount: 0,
-      largestTransactionAmount: 0,
-    }))
+    (this.overview().plan?.items ?? []).map((item) => {
+      const spent = this.isEssentialCategoryName(item.category.name)
+        ? item.spentAmount + this.currentOpenCardInvoicesTotal()
+        : item.spentAmount;
+      const remainingAmount = item.limitAmount - spent;
+      const usagePercentage = item.limitAmount > 0 ? (spent / item.limitAmount) * 100 : 0;
+
+      return {
+        id: item.id,
+        categoryId: item.category.id,
+        name: item.category.name,
+        icon: item.category.icon ?? "category",
+        color: item.category.color ?? "#22C55E",
+        percent: item.percentage,
+        spent,
+        limitAmount: item.limitAmount,
+        remainingAmount,
+        usagePercentage,
+        status: this.resolveStatus(usagePercentage),
+        transactions: [],
+        transactionCount: 0,
+        averageTransactionAmount: 0,
+        largestTransactionAmount: 0,
+      };
+    })
   );
 
   readonly categoriesView = computed(() => {
@@ -362,12 +374,14 @@ export class CategorySpendingPage implements OnInit {
     forkJoin({
       categories: this.categoriesService.getAll(),
       overview: this.getCurrentOverviewRequest(),
+      cards: this.cardsService.getAll(),
     }).pipe(
       finalize(() => this.isLoading.set(false))
     ).subscribe({
-      next: ({ categories, overview }) => {
+      next: ({ categories, overview, cards }) => {
         this.expenseCategories.set(categories.filter((category) => category.type === "EXPENSE"));
         this.overview.set(overview);
+        this.currentOpenCardInvoicesTotal.set(this.getOpenCurrentInvoicesTotal(cards));
         this.prepareSetupFromCurrentPlan();
       },
       error: () => {
@@ -381,11 +395,15 @@ export class CategorySpendingPage implements OnInit {
     this.isLoading.set(true);
     this.errorMessage.set("");
 
-    this.getCurrentOverviewRequest().pipe(
+    forkJoin({
+      overview: this.getCurrentOverviewRequest(),
+      cards: this.cardsService.getAll(),
+    }).pipe(
       finalize(() => this.isLoading.set(false))
     ).subscribe({
-      next: (overview) => {
+      next: ({ overview, cards }) => {
         this.overview.set(overview);
+        this.currentOpenCardInvoicesTotal.set(this.getOpenCurrentInvoicesTotal(cards));
         this.prepareSetupFromCurrentPlan();
       },
       error: () => this.errorMessage.set("Nao foi possivel carregar este mes."),
@@ -466,6 +484,12 @@ export class CategorySpendingPage implements OnInit {
   }
 
   private mapDetailsToCategory(details: CategorySpendingDetails): CategoryBudget {
+    const spent = this.isEssentialCategoryName(details.category.name)
+      ? details.spentAmount + this.currentOpenCardInvoicesTotal()
+      : details.spentAmount;
+    const remainingAmount = details.limitAmount - spent;
+    const usagePercentage = details.limitAmount > 0 ? (spent / details.limitAmount) * 100 : 0;
+
     return {
       id: details.id,
       categoryId: details.category.id,
@@ -473,11 +497,11 @@ export class CategorySpendingPage implements OnInit {
       icon: details.category.icon ?? "category",
       color: details.category.color ?? "#22C55E",
       percent: details.percentage,
-      spent: details.spentAmount,
+      spent,
       limitAmount: details.limitAmount,
-      remainingAmount: details.remainingAmount,
-      usagePercentage: details.usagePercentage,
-      status: details.status,
+      remainingAmount,
+      usagePercentage,
+      status: this.resolveStatus(usagePercentage),
       transactions: details.transactions.map((transaction) => ({
         description: transaction.description,
         date: this.formatDate(transaction.transactionDate),
@@ -526,5 +550,35 @@ export class CategorySpendingPage implements OnInit {
 
   private isSortOption(value: string): value is SortOption {
     return ["all", "spent", "usage", "near-limit"].includes(value);
+  }
+
+  private getOpenCurrentInvoicesTotal(cards: Card[]): number {
+    return cards.reduce((total, card) => {
+      if (card.currentInvoice?.status !== "OPEN") {
+        return total;
+      }
+
+      return total + Number(card.currentInvoice.totalAmount);
+    }, 0);
+  }
+
+  private isEssentialCategoryName(name: string): boolean {
+    return this.normalizeCategoryName(name).includes("essencial");
+  }
+
+  private normalizeCategoryName(name: string): string {
+    return name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .toLowerCase();
+  }
+
+  private resolveStatus(usagePercentage: number): CategorySpendingStatus {
+    if (usagePercentage > 100) return "EXCEEDED";
+    if (Math.abs(usagePercentage - 100) < 0.000001) return "REACHED";
+    if (usagePercentage >= 90) return "CRITICAL";
+    if (usagePercentage >= 70) return "WARNING";
+    return "NORMAL";
   }
 }
