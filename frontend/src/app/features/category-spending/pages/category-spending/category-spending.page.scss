@@ -560,6 +560,10 @@
   box-shadow: 0 28px 80px rgba(15, 23, 42, 0.24);
 }
 
+.category-modal__sheet {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
 .category-modal__header {
   display: flex;
   align-items: flex-start;
@@ -597,6 +601,7 @@
   min-height: 0;
   padding: 24px 28px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .budget-field {
@@ -614,6 +619,14 @@
 .percentage-list {
   display: grid;
   gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-gutter: stable;
+}
+
+.setup-category-list {
+  max-height: min(430px, 48vh);
 }
 
 .setup-category-list label,
