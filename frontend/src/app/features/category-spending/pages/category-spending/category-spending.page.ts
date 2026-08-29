@@ -437,14 +437,8 @@ export class CategorySpendingPage implements OnInit {
     const plan = this.overview().plan;
 
     if (!plan) {
-      const firstCategories = this.expenseCategories().slice(0, 4);
-      this.selectedCategoryIds.set(firstCategories.map((category) => category.id));
-      this.percentages.set(
-        firstCategories.reduce<Record<string, number>>((result, category) => {
-          result[category.id] = 10;
-          return result;
-        }, {})
-      );
+      this.selectedCategoryIds.set([]);
+      this.percentages.set({});
       return;
     }
 
