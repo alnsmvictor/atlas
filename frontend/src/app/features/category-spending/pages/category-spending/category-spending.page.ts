@@ -100,11 +100,14 @@ export class CategorySpendingPage implements OnInit {
       const usagePercentage = itemLimitAmount > 0 ? (spent / itemLimitAmount) * 100 : 0;
 
       if (this.isEssentialCategoryName(item.category.name)) {
+        const invoiceAdjustment = this.essentialCardInvoiceAdjustment();
+
         console.log("[CategorySpending] Gastos Essenciais calculado", {
           categoryName: item.category.name,
           originalSpentAmount: itemSpentAmount,
           currentOpenCardInvoicesTotal: this.currentOpenCardInvoicesTotal(),
-          essentialCardInvoiceAdjustment: this.essentialCardInvoiceAdjustment(),
+          essentialCardInvoiceAdjustment: invoiceAdjustment,
+          sumExpression: `${itemSpentAmount} + ${invoiceAdjustment}`,
           finalSpentAmount: spent,
         });
       }
@@ -620,7 +623,10 @@ export class CategorySpendingPage implements OnInit {
       return Number.isFinite(value) ? value : 0;
     }
 
-    const normalizedValue = value.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
+    const cleanValue = value.replace(/[^\d,.-]/g, "");
+    const normalizedValue = cleanValue.includes(",")
+      ? cleanValue.replace(/\./g, "").replace(",", ".")
+      : cleanValue;
     const amount = Number(normalizedValue);
 
     return Number.isFinite(amount) ? amount : 0;
