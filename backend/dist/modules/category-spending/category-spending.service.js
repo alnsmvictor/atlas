@@ -89,7 +89,11 @@ class CategorySpendingService {
         const essentialCategoryId = this.findEssentialCategoryId(plan.items);
         const emergencyReserveCategoryId = this.findEmergencyReserveCategoryId(plan.items);
         const expenses = await this.getExpensesForCategories(workspaceId, [categoryId], plan.referenceMonth, plan.referenceYear, period.startDate, period.endDate, essentialCategoryId, emergencyReserveCategoryId);
-        const spentAmount = expenses.reduce((total, expense) => total + expense.amount, 0);
+        const baseSpentAmount = expenses.reduce((total, expense) => total + expense.amount, 0);
+        const currentCardInvoiceTotal = categoryId === essentialCategoryId
+            ? await this.getCurrentCardInvoiceTotal(workspaceId)
+            : 0;
+        const spentAmount = baseSpentAmount + currentCardInvoiceTotal;
         const result = this.buildItemResult(plan, item, spentAmount);
         const amounts = expenses.map((expense) => expense.amount);
         return {
@@ -118,7 +122,16 @@ class CategorySpendingService {
         const emergencyReserveCategoryId = this.findEmergencyReserveCategoryId(plan.items);
         const expenses = await this.getExpensesForCategories(workspaceId, categoryIds, plan.referenceMonth, plan.referenceYear, period.startDate, period.endDate, essentialCategoryId, emergencyReserveCategoryId);
         const spentByCategory = this.groupExpensesByCategory(expenses);
-        const items = plan.items.map((item) => this.buildItemResult(plan, item, spentByCategory.get(item.categoryId) ?? 0));
+        const currentCardInvoiceTotal = essentialCategoryId
+            ? await this.getCurrentCardInvoiceTotal(workspaceId)
+            : 0;
+        const items = plan.items.map((item) => {
+            const categorySpentAmount = spentByCategory.get(item.categoryId) ?? 0;
+            const spentAmount = item.categoryId === essentialCategoryId
+                ? categorySpentAmount + currentCardInvoiceTotal
+                : categorySpentAmount;
+            return this.buildItemResult(plan, item, spentAmount);
+        });
         const allocatedPercentage = items.reduce((total, item) => total + item.percentage, 0);
         const baseAmount = Number(plan.baseAmount);
         const plannedAmount = baseAmount * (allocatedPercentage / 100);
@@ -180,11 +193,8 @@ class CategorySpendingService {
         if (categoryIds.length === 0) {
             return [];
         }
-        const [transactions, cardInvoices, transferTransactions] = await Promise.all([
+        const [transactions, transferTransactions] = await Promise.all([
             category_spending_repository_1.categorySpendingRepository.findExpenseTransactionsByCategories(workspaceId, categoryIds, startDate, endDate),
-            essentialCategoryId && categoryIds.includes(essentialCategoryId)
-                ? category_spending_repository_1.categorySpendingRepository.findCurrentCardInvoices(workspaceId)
-                : Promise.resolve([]),
             category_spending_repository_1.categorySpendingRepository.findTransferTransactions(workspaceId, startDate, endDate),
         ]);
         const expenses = [
@@ -201,20 +211,6 @@ class CategorySpendingService {
                 card: transaction.card,
                 sourceAccount: transaction.sourceAccount,
                 destinationAccount: transaction.destinationAccount,
-            })),
-            ...cardInvoices.map((invoice) => ({
-                id: invoice.id,
-                categoryId: null,
-                budgetCategoryId: essentialCategoryId,
-                amount: Number(invoice.totalAmount),
-                description: `Fatura ${invoice.card.name}`,
-                transactionDate: invoice.dueDate,
-                type: "EXPENSE",
-                status: "PENDING",
-                kind: "STANDARD",
-                card: invoice.card,
-                sourceAccount: null,
-                destinationAccount: null,
             })),
             ...transferTransactions.map((transaction) => ({
                 id: transaction.id,
@@ -234,17 +230,13 @@ class CategorySpendingService {
         return expenses.filter((expense) => expense.budgetCategoryId && categoryIds.includes(expense.budgetCategoryId));
     }
     async getUnplannedSpentAmount(workspaceId, categoryIds, referenceMonth, referenceYear, startDate, endDate, essentialCategoryId, emergencyReserveCategoryId) {
-        const [transactions, cardInvoices, transferTransactions] = await Promise.all([
+        const [transactions, transferTransactions] = await Promise.all([
             category_spending_repository_1.categorySpendingRepository.findUnplannedExpenseTransactions(workspaceId, categoryIds, startDate, endDate),
-            essentialCategoryId
-                ? Promise.resolve([])
-                : category_spending_repository_1.categorySpendingRepository.findCurrentCardInvoices(workspaceId),
             emergencyReserveCategoryId
                 ? Promise.resolve([])
                 : category_spending_repository_1.categorySpendingRepository.findTransferTransactions(workspaceId, startDate, endDate),
         ]);
         return transactions.reduce((total, transaction) => total + Number(transaction.amount), 0)
-            + cardInvoices.reduce((total, invoice) => total + Number(invoice.totalAmount), 0)
             + transferTransactions.reduce((total, transaction) => {
                 if (!this.isUnplannedCategory(transaction.categoryId, categoryIds)) {
                     return total;
@@ -261,6 +253,10 @@ class CategorySpendingService {
             result.set(expense.budgetCategoryId, (result.get(expense.budgetCategoryId) ?? 0) + expense.amount);
         });
         return result;
+    }
+    async getCurrentCardInvoiceTotal(workspaceId) {
+        const invoices = await category_spending_repository_1.categorySpendingRepository.findCurrentCardInvoices(workspaceId);
+        return invoices.reduce((total, invoice) => total + Number(invoice.totalAmount), 0);
     }
     findEssentialCategoryId(items) {
         const essentialItem = items.find((item) => this.normalizeCategoryName(item.category.name).includes("essencial"));

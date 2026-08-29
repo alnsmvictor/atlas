@@ -202,34 +202,48 @@ class CategorySpendingRepository {
         });
     }
     async findCurrentCardInvoices(workspaceId) {
-        return prisma_1.prisma.cardInvoice.findMany({
+        const cards = await prisma_1.prisma.card.findMany({
             where: {
                 workspaceId,
-                status: "OPEN",
-                card: {
-                    status: {
-                        not: "INACTIVE",
-                    },
+                status: {
+                    not: "INACTIVE",
                 },
             },
             select: {
-                id: true,
-                totalAmount: true,
-                dueDate: true,
-                referenceMonth: true,
-                referenceYear: true,
-                card: {
+                invoices: {
+                    where: {
+                        status: {
+                            in: ["OPEN", "CLOSED", "OVERDUE"],
+                        },
+                        totalAmount: {
+                            gt: 0,
+                        },
+                    },
                     select: {
                         id: true,
-                        name: true,
-                        institution: true,
+                        totalAmount: true,
+                        dueDate: true,
+                        referenceMonth: true,
+                        referenceYear: true,
+                        card: {
+                            select: {
+                                id: true,
+                                name: true,
+                                institution: true,
+                            },
+                        },
                     },
+                    orderBy: {
+                        closingDate: "asc",
+                    },
+                    take: 1,
                 },
             },
             orderBy: {
-                closingDate: "asc",
+                createdAt: "desc",
             },
         });
+        return cards.flatMap((card) => card.invoices);
     }
     async findTransferTransactions(workspaceId, startDate, endDate) {
         return prisma_1.prisma.transaction.findMany({
