@@ -90,11 +90,13 @@ export class CategorySpendingPage implements OnInit {
 
   readonly categories = computed<CategoryBudget[]>(() =>
     (this.overview().plan?.items ?? []).map((item) => {
+      const itemSpentAmount = this.toNumber(item.spentAmount);
+      const itemLimitAmount = this.toNumber(item.limitAmount);
       const spent = this.isEssentialCategoryName(item.category.name)
-        ? item.spentAmount + this.currentOpenCardInvoicesTotal()
-        : item.spentAmount;
-      const remainingAmount = item.limitAmount - spent;
-      const usagePercentage = item.limitAmount > 0 ? (spent / item.limitAmount) * 100 : 0;
+        ? itemSpentAmount + this.currentOpenCardInvoicesTotal()
+        : itemSpentAmount;
+      const remainingAmount = itemLimitAmount - spent;
+      const usagePercentage = itemLimitAmount > 0 ? (spent / itemLimitAmount) * 100 : 0;
 
       return {
         id: item.id,
@@ -102,9 +104,9 @@ export class CategorySpendingPage implements OnInit {
         name: item.category.name,
         icon: item.category.icon ?? "category",
         color: item.category.color ?? "#22C55E",
-        percent: item.percentage,
+        percent: this.toNumber(item.percentage),
         spent,
-        limitAmount: item.limitAmount,
+        limitAmount: itemLimitAmount,
         remainingAmount,
         usagePercentage,
         status: this.resolveStatus(usagePercentage),
@@ -484,11 +486,13 @@ export class CategorySpendingPage implements OnInit {
   }
 
   private mapDetailsToCategory(details: CategorySpendingDetails): CategoryBudget {
+    const detailsSpentAmount = this.toNumber(details.spentAmount);
+    const detailsLimitAmount = this.toNumber(details.limitAmount);
     const spent = this.isEssentialCategoryName(details.category.name)
-      ? details.spentAmount + this.currentOpenCardInvoicesTotal()
-      : details.spentAmount;
-    const remainingAmount = details.limitAmount - spent;
-    const usagePercentage = details.limitAmount > 0 ? (spent / details.limitAmount) * 100 : 0;
+      ? detailsSpentAmount + this.currentOpenCardInvoicesTotal()
+      : detailsSpentAmount;
+    const remainingAmount = detailsLimitAmount - spent;
+    const usagePercentage = detailsLimitAmount > 0 ? (spent / detailsLimitAmount) * 100 : 0;
 
     return {
       id: details.id,
@@ -496,9 +500,9 @@ export class CategorySpendingPage implements OnInit {
       name: details.category.name,
       icon: details.category.icon ?? "category",
       color: details.category.color ?? "#22C55E",
-      percent: details.percentage,
+      percent: this.toNumber(details.percentage),
       spent,
-      limitAmount: details.limitAmount,
+      limitAmount: detailsLimitAmount,
       remainingAmount,
       usagePercentage,
       status: this.resolveStatus(usagePercentage),
@@ -542,7 +546,10 @@ export class CategorySpendingPage implements OnInit {
   }
 
   private parseCurrencyInput(value: string): number {
-    const normalizedValue = value.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
+    const cleanValue = value.replace(/[^\d,.-]/g, "");
+    const normalizedValue = cleanValue.includes(",")
+      ? cleanValue.replace(/\./g, "").replace(",", ".")
+      : cleanValue;
     const amount = Number(normalizedValue);
 
     return Number.isFinite(amount) ? amount : 0;
@@ -554,11 +561,15 @@ export class CategorySpendingPage implements OnInit {
 
   private getOpenCurrentInvoicesTotal(cards: Card[]): number {
     return cards.reduce((total, card) => {
-      if (card.currentInvoice?.status !== "OPEN") {
+      const openInvoice = card.currentInvoice?.status === "OPEN"
+        ? card.currentInvoice
+        : card.invoices?.find((invoice) => invoice.status === "OPEN");
+
+      if (!openInvoice) {
         return total;
       }
 
-      return total + Number(card.currentInvoice.totalAmount);
+      return total + this.toNumber(openInvoice.totalAmount);
     }, 0);
   }
 
@@ -570,8 +581,20 @@ export class CategorySpendingPage implements OnInit {
     return name
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ")
       .trim()
       .toLowerCase();
+  }
+
+  private toNumber(value: number | string): number {
+    if (typeof value === "number") {
+      return Number.isFinite(value) ? value : 0;
+    }
+
+    const normalizedValue = value.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
+    const amount = Number(normalizedValue);
+
+    return Number.isFinite(amount) ? amount : 0;
   }
 
   private resolveStatus(usagePercentage: number): CategorySpendingStatus {
