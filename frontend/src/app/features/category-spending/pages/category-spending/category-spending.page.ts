@@ -6,6 +6,7 @@ import { Category } from "../../../../core/models/category.model";
 import {
   CategorySpendingDetails,
   CategorySpendingOverview,
+  CategorySpendingPlanItem,
   CategorySpendingRequest,
   CategorySpendingStatus,
 } from "../../../../core/models/category-spending.model";
@@ -78,6 +79,7 @@ export class CategorySpendingPage implements OnInit {
   readonly percentages = signal<Record<string, number>>({});
   readonly currentOpenCardInvoicesTotal = signal(0);
   readonly essentialCardInvoiceAdjustment = signal(0);
+  readonly categories = signal<CategoryBudget[]>([]);
 
   readonly hasPlan = computed(() => Boolean(this.overview().plan));
   readonly selectedMonth = computed(() => this.formatMonthLabel(this.selectedMonthDate()));
@@ -88,49 +90,6 @@ export class CategorySpendingPage implements OnInit {
   readonly availableAmount = computed(() => this.plannedAmount() - this.spentAmount());
   readonly usagePercent = computed(() => this.plannedAmount() > 0 ? (this.spentAmount() / this.plannedAmount()) * 100 : 0);
   readonly unplannedAmount = computed(() => this.overview().summary?.unplannedSpentAmount ?? 0);
-
-  readonly categories = computed<CategoryBudget[]>(() =>
-    (this.overview().plan?.items ?? []).map((item) => {
-      const itemSpentAmount = this.toNumber(item.spentAmount);
-      const itemLimitAmount = this.toNumber(item.limitAmount);
-      const spent = this.isEssentialCategoryName(item.category.name)
-        ? itemSpentAmount + this.essentialCardInvoiceAdjustment()
-        : itemSpentAmount;
-      const remainingAmount = itemLimitAmount - spent;
-      const usagePercentage = itemLimitAmount > 0 ? (spent / itemLimitAmount) * 100 : 0;
-
-      if (this.isEssentialCategoryName(item.category.name)) {
-        const invoiceAdjustment = this.essentialCardInvoiceAdjustment();
-
-        console.log("[CategorySpending] Gastos Essenciais calculado", {
-          categoryName: item.category.name,
-          originalSpentAmount: itemSpentAmount,
-          currentOpenCardInvoicesTotal: this.currentOpenCardInvoicesTotal(),
-          essentialCardInvoiceAdjustment: invoiceAdjustment,
-          sumExpression: `${itemSpentAmount} + ${invoiceAdjustment}`,
-          finalSpentAmount: spent,
-        });
-      }
-
-      return {
-        id: item.id,
-        categoryId: item.category.id,
-        name: item.category.name,
-        icon: item.category.icon ?? "category",
-        color: item.category.color ?? "#22C55E",
-        percent: this.toNumber(item.percentage),
-        spent,
-        limitAmount: itemLimitAmount,
-        remainingAmount,
-        usagePercentage,
-        status: this.resolveStatus(usagePercentage),
-        transactions: [],
-        transactionCount: 0,
-        averageTransactionAmount: 0,
-        largestTransactionAmount: 0,
-      };
-    })
-  );
 
   readonly categoriesView = computed(() => {
     const categories = [...this.categories()];
@@ -226,6 +185,7 @@ export class CategorySpendingPage implements OnInit {
     ).subscribe({
       next: () => {
         this.overview.set({ plan: null, summary: null });
+        this.categories.set([]);
         this.closeSetup();
       },
       error: () => this.setupErrorMessage.set("Nao foi possivel excluir o planejamento."),
@@ -398,11 +358,13 @@ export class CategorySpendingPage implements OnInit {
         this.expenseCategories.set(categories.filter((category) => category.type === "EXPENSE"));
         this.overview.set(overview);
         this.applyCardInvoiceAdjustment(cards);
+        this.refreshCategoryBudgets("loadInitialData");
         this.prepareSetupFromCurrentPlan();
       },
       error: () => {
         this.errorMessage.set("Nao foi possivel carregar os gastos por categoria.");
         this.overview.set({ plan: null, summary: null });
+        this.categories.set([]);
       },
     });
   }
@@ -420,6 +382,7 @@ export class CategorySpendingPage implements OnInit {
       next: ({ overview, cards }) => {
         this.overview.set(overview);
         this.applyCardInvoiceAdjustment(cards);
+        this.refreshCategoryBudgets("loadOverview");
         this.prepareSetupFromCurrentPlan();
       },
       error: () => this.errorMessage.set("Nao foi possivel carregar este mes."),
@@ -448,6 +411,7 @@ export class CategorySpendingPage implements OnInit {
     ).subscribe({
       next: (overview) => {
         this.overview.set(overview);
+        this.refreshCategoryBudgets("submitPlan");
         this.closeSetup();
       },
       error: () => this.setupErrorMessage.set("Nao foi possivel salvar o planejamento."),
@@ -493,6 +457,87 @@ export class CategorySpendingPage implements OnInit {
     return this.categorySpendingService.getByPeriod(date.getMonth() + 1, date.getFullYear());
   }
 
+  private refreshCategoryBudgets(source: string): void {
+    const plan = this.overview().plan;
+
+    console.log("[CategorySpending] refreshCategoryBudgets iniciado", {
+      source,
+      hasPlan: Boolean(plan),
+      itemCount: plan?.items.length ?? 0,
+      essentialCardInvoiceAdjustment: this.essentialCardInvoiceAdjustment(),
+      rawItems: plan?.items.map((item) => ({
+        name: item.category.name,
+        normalizedName: this.normalizeCategoryName(item.category.name),
+        spentAmount: item.spentAmount,
+        limitAmount: item.limitAmount,
+        isEssential: this.isEssentialCategoryName(item.category.name),
+      })) ?? [],
+    });
+
+    if (!plan) {
+      this.categories.set([]);
+      return;
+    }
+
+    const categoryBudgets = plan.items.map((item) => this.mapPlanItemToCategoryBudget(item));
+
+    this.categories.set(categoryBudgets);
+
+    console.log("[CategorySpending] categories aplicadas no front", {
+      source,
+      categories: categoryBudgets.map((category) => ({
+        name: category.name,
+        spent: category.spent,
+        limitAmount: category.limitAmount,
+        remainingAmount: category.remainingAmount,
+        usagePercentage: category.usagePercentage,
+        status: category.status,
+      })),
+    });
+  }
+
+  private mapPlanItemToCategoryBudget(item: CategorySpendingPlanItem): CategoryBudget {
+    const normalizedName = this.normalizeCategoryName(item.category.name);
+    const isEssential = this.isEssentialCategoryName(item.category.name);
+    const itemSpentAmount = this.toNumber(item.spentAmount);
+    const itemLimitAmount = this.toNumber(item.limitAmount);
+    const invoiceAdjustment = isEssential ? this.essentialCardInvoiceAdjustment() : 0;
+    const spent = itemSpentAmount + invoiceAdjustment;
+    const remainingAmount = itemLimitAmount - spent;
+    const usagePercentage = itemLimitAmount > 0 ? (spent / itemLimitAmount) * 100 : 0;
+
+    console.log("[CategorySpending] categoria mapeada", {
+      categoryName: item.category.name,
+      normalizedName,
+      isEssential,
+      originalSpentAmount: itemSpentAmount,
+      invoiceAdjustment,
+      sumExpression: `${itemSpentAmount} + ${invoiceAdjustment}`,
+      finalSpentAmount: spent,
+      limitAmount: itemLimitAmount,
+      remainingAmount,
+      usagePercentage,
+    });
+
+    return {
+      id: item.id,
+      categoryId: item.category.id,
+      name: item.category.name,
+      icon: item.category.icon ?? "category",
+      color: item.category.color ?? "#22C55E",
+      percent: this.toNumber(item.percentage),
+      spent,
+      limitAmount: itemLimitAmount,
+      remainingAmount,
+      usagePercentage,
+      status: this.resolveStatus(usagePercentage),
+      transactions: [],
+      transactionCount: 0,
+      averageTransactionAmount: 0,
+      largestTransactionAmount: 0,
+    };
+  }
+
   getSetupAllocatedPercentage(): number {
     const percentages = this.percentages();
 
@@ -500,13 +545,27 @@ export class CategorySpendingPage implements OnInit {
   }
 
   private mapDetailsToCategory(details: CategorySpendingDetails): CategoryBudget {
+    const normalizedName = this.normalizeCategoryName(details.category.name);
+    const isEssential = this.isEssentialCategoryName(details.category.name);
     const detailsSpentAmount = this.toNumber(details.spentAmount);
     const detailsLimitAmount = this.toNumber(details.limitAmount);
-    const spent = this.isEssentialCategoryName(details.category.name)
-      ? detailsSpentAmount + this.essentialCardInvoiceAdjustment()
-      : detailsSpentAmount;
+    const invoiceAdjustment = isEssential ? this.essentialCardInvoiceAdjustment() : 0;
+    const spent = detailsSpentAmount + invoiceAdjustment;
     const remainingAmount = detailsLimitAmount - spent;
     const usagePercentage = detailsLimitAmount > 0 ? (spent / detailsLimitAmount) * 100 : 0;
+
+    console.log("[CategorySpending] detalhe categoria mapeado", {
+      categoryName: details.category.name,
+      normalizedName,
+      isEssential,
+      originalSpentAmount: detailsSpentAmount,
+      invoiceAdjustment,
+      sumExpression: `${detailsSpentAmount} + ${invoiceAdjustment}`,
+      finalSpentAmount: spent,
+      limitAmount: detailsLimitAmount,
+      remainingAmount,
+      usagePercentage,
+    });
 
     return {
       id: details.id,
