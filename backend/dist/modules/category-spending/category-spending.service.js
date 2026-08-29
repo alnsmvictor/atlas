@@ -149,6 +149,7 @@ class CategorySpendingService {
                 normalCount: items.filter((item) => item.status === "NORMAL").length,
                 warningCount: items.filter((item) => item.status === "WARNING").length,
                 criticalCount: items.filter((item) => item.status === "CRITICAL").length,
+                reachedCount: items.filter((item) => item.status === "REACHED").length,
                 exceededCount: items.filter((item) => item.status === "EXCEEDED").length,
             },
         };
@@ -179,10 +180,9 @@ class CategorySpendingService {
         if (categoryIds.length === 0) {
             return [];
         }
-        const [transactions, cardTransactions, cardInstallments, transferTransactions] = await Promise.all([
+        const [transactions, cardInvoices, transferTransactions] = await Promise.all([
             category_spending_repository_1.categorySpendingRepository.findExpenseTransactionsByCategories(workspaceId, categoryIds, startDate, endDate),
-            category_spending_repository_1.categorySpendingRepository.findCardExpenseTransactions(workspaceId, startDate, endDate),
-            category_spending_repository_1.categorySpendingRepository.findCardInstallments(workspaceId, referenceMonth, referenceYear),
+            category_spending_repository_1.categorySpendingRepository.findCardInvoicesForPeriod(workspaceId, referenceMonth, referenceYear),
             category_spending_repository_1.categorySpendingRepository.findTransferTransactions(workspaceId, startDate, endDate),
         ]);
         const expenses = [
@@ -200,33 +200,19 @@ class CategorySpendingService {
                 sourceAccount: transaction.sourceAccount,
                 destinationAccount: transaction.destinationAccount,
             })),
-            ...cardTransactions.map((transaction) => ({
-                id: transaction.id,
-                categoryId: transaction.categoryId,
-                budgetCategoryId: essentialCategoryId ?? transaction.categoryId,
-                amount: Number(transaction.amount),
-                description: transaction.description,
-                transactionDate: transaction.transactionDate,
-                type: transaction.type,
-                status: transaction.status,
-                kind: transaction.kind,
-                card: transaction.card,
-                sourceAccount: transaction.sourceAccount,
-                destinationAccount: transaction.destinationAccount,
-            })),
-            ...cardInstallments.map((installment) => ({
-                id: installment.transaction.id,
-                categoryId: installment.transaction.categoryId,
-                budgetCategoryId: essentialCategoryId ?? installment.transaction.categoryId,
-                amount: Number(installment.amount),
-                description: installment.transaction.description,
-                transactionDate: installment.transaction.transactionDate,
-                type: installment.transaction.type,
-                status: installment.transaction.status,
-                kind: installment.transaction.kind,
-                card: installment.transaction.card,
-                sourceAccount: installment.transaction.sourceAccount,
-                destinationAccount: installment.transaction.destinationAccount,
+            ...cardInvoices.map((invoice) => ({
+                id: invoice.id,
+                categoryId: null,
+                budgetCategoryId: essentialCategoryId,
+                amount: Number(invoice.totalAmount),
+                description: `Fatura ${invoice.card.name}`,
+                transactionDate: invoice.dueDate,
+                type: "EXPENSE",
+                status: "PENDING",
+                kind: "STANDARD",
+                card: invoice.card,
+                sourceAccount: null,
+                destinationAccount: null,
             })),
             ...transferTransactions.map((transaction) => ({
                 id: transaction.id,
@@ -246,26 +232,17 @@ class CategorySpendingService {
         return expenses.filter((expense) => expense.budgetCategoryId && categoryIds.includes(expense.budgetCategoryId));
     }
     async getUnplannedSpentAmount(workspaceId, categoryIds, referenceMonth, referenceYear, startDate, endDate, essentialCategoryId, emergencyReserveCategoryId) {
-        const [transactions, cardTransactions, cardInstallments, transferTransactions] = await Promise.all([
+        const [transactions, cardInvoices, transferTransactions] = await Promise.all([
             category_spending_repository_1.categorySpendingRepository.findUnplannedExpenseTransactions(workspaceId, categoryIds, startDate, endDate),
             essentialCategoryId
                 ? Promise.resolve([])
-                : category_spending_repository_1.categorySpendingRepository.findCardExpenseTransactions(workspaceId, startDate, endDate),
-            essentialCategoryId
-                ? Promise.resolve([])
-                : category_spending_repository_1.categorySpendingRepository.findUnplannedCardInstallments(workspaceId, categoryIds, referenceMonth, referenceYear),
+                : category_spending_repository_1.categorySpendingRepository.findCardInvoicesForPeriod(workspaceId, referenceMonth, referenceYear),
             emergencyReserveCategoryId
                 ? Promise.resolve([])
                 : category_spending_repository_1.categorySpendingRepository.findTransferTransactions(workspaceId, startDate, endDate),
         ]);
         return transactions.reduce((total, transaction) => total + Number(transaction.amount), 0)
-            + cardTransactions.reduce((total, transaction) => {
-                if (!this.isUnplannedCategory(transaction.categoryId, categoryIds)) {
-                    return total;
-                }
-                return total + Number(transaction.amount);
-            }, 0)
-            + cardInstallments.reduce((total, installment) => total + Number(installment.amount), 0)
+            + cardInvoices.reduce((total, invoice) => total + Number(invoice.totalAmount), 0)
             + transferTransactions.reduce((total, transaction) => {
                 if (!this.isUnplannedCategory(transaction.categoryId, categoryIds)) {
                     return total;
@@ -308,8 +285,10 @@ class CategorySpendingService {
             .toLowerCase();
     }
     getStatus(usagePercentage) {
-        if (usagePercentage >= 100)
+        if (usagePercentage > 100)
             return "EXCEEDED";
+        if (Math.abs(usagePercentage - 100) < 0.000001)
+            return "REACHED";
         if (usagePercentage >= 90)
             return "CRITICAL";
         if (usagePercentage >= 70)

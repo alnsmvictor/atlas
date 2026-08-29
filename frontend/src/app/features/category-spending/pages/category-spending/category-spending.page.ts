@@ -11,7 +11,7 @@ import {
 import { CategoriesService } from "../../../../core/services/categories.service";
 import { CategorySpendingService } from "../../../../core/services/category-spending.service";
 
-type BudgetStatus = "safe" | "attention" | "warning" | "over";
+type BudgetStatus = "safe" | "attention" | "warning" | "reached" | "over";
 type SortOption = "all" | "spent" | "usage" | "near-limit";
 type SetupStep = "base" | "categories" | "percentages";
 
@@ -304,6 +304,7 @@ export class CategorySpendingPage implements OnInit {
 
   getStatus(category: CategoryBudget): BudgetStatus {
     if (category.status === "EXCEEDED") return "over";
+    if (category.status === "REACHED") return "reached";
     if (category.status === "CRITICAL") return "warning";
     if (category.status === "WARNING") return "attention";
     return "safe";
@@ -313,6 +314,7 @@ export class CategorySpendingPage implements OnInit {
     const status = this.getStatus(category);
 
     if (status === "over") return "Estourada";
+    if (status === "reached") return "Atingido";
     if (status === "warning") return "Quase no limite";
     if (status === "attention") return "Atencao";
     return "Dentro do limite";

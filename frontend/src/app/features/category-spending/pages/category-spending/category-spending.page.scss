@@ -410,6 +410,11 @@
   background: rgba(245, 158, 11, 0.14);
 }
 
+.category-budget-card--reached .status-pill {
+  color: var(--atlas-primary-dark);
+  background: var(--atlas-primary-soft);
+}
+
 .category-budget-card--warning .status-pill,
 .category-budget-card--over .status-pill {
   color: var(--atlas-error);
@@ -466,6 +471,10 @@
 
 .category-budget-card--attention .category-progress span {
   background: #f59e0b;
+}
+
+.category-budget-card--reached .category-progress span {
+  background: var(--atlas-primary);
 }
 
 .category-budget-card--warning .category-progress span,

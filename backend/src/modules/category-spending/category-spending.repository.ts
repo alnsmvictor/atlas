@@ -197,6 +197,42 @@ export class CategorySpendingRepository {
     });
   }
 
+  async findCardInvoicesForPeriod(
+    workspaceId: string,
+    referenceMonth: number,
+    referenceYear: number
+  ) {
+    return prisma.cardInvoice.findMany({
+      where: {
+        workspaceId,
+        referenceMonth,
+        referenceYear,
+        card: {
+          status: {
+            not: "INACTIVE",
+          },
+        },
+      },
+      select: {
+        id: true,
+        totalAmount: true,
+        dueDate: true,
+        referenceMonth: true,
+        referenceYear: true,
+        card: {
+          select: {
+            id: true,
+            name: true,
+            institution: true,
+          },
+        },
+      },
+      orderBy: {
+        dueDate: "desc",
+      },
+    });
+  }
+
   async findTransferTransactions(
     workspaceId: string,
     startDate: Date,

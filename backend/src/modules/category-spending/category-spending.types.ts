@@ -2,7 +2,7 @@ import { z } from "zod";
 import { categorySpendingPlanSchema } from "./category-spending.schemas";
 
 export type CategorySpendingPlanDTO = z.infer<typeof categorySpendingPlanSchema>;
-export type CategorySpendingStatus = "NORMAL" | "WARNING" | "CRITICAL" | "EXCEEDED";
+export type CategorySpendingStatus = "NORMAL" | "WARNING" | "CRITICAL" | "REACHED" | "EXCEEDED";
 
 export interface CategorySpendingItemResult {
   id: string;
@@ -43,6 +43,7 @@ export interface CategorySpendingOverview {
     normalCount: number;
     warningCount: number;
     criticalCount: number;
+    reachedCount: number;
     exceededCount: number;
   } | null;
 }

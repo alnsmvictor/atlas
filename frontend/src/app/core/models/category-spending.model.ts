@@ -1,4 +1,4 @@
-export type CategorySpendingStatus = "NORMAL" | "WARNING" | "CRITICAL" | "EXCEEDED";
+export type CategorySpendingStatus = "NORMAL" | "WARNING" | "CRITICAL" | "REACHED" | "EXCEEDED";
 
 export interface CategorySpendingPlanItem {
   id: string;
@@ -39,6 +39,7 @@ export interface CategorySpendingSummary {
   normalCount: number;
   warningCount: number;
   criticalCount: number;
+  reachedCount: number;
   exceededCount: number;
 }
 
