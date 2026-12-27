@@ -3,12 +3,13 @@ import { AfterViewInit, Component, ElementRef, HostListener, OnInit, computed, i
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
 import { Observable, finalize, map } from "rxjs";
-import { Investment, InvestmentContribution } from "../../../../core/models/investment.model";
+import { Account } from "../../../../core/models/account.model";
+import { AddContributionRequest, Investment, InvestmentContribution } from "../../../../core/models/investment.model";
 import { InvestmentsService } from "../../../../core/services/investments.service";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
 import { MoneyInputDirective } from "../../../../shared/forms/money-input.directive";
 import { apiErrorMessage, money, toDateInput, toNumber } from "../../../../shared/utils/finance";
-import { Circle, investmentVisual, ringsOf, share, signedPercent, trunk } from "../../utils/investment";
+import { Circle, NO_ACCOUNT, investmentVisual, ringsOf, share, signedPercent, trunk } from "../../utils/investment";
 
 export type InvestmentAction = "contribute" | "withdraw" | "value" | "delete";
 
@@ -69,6 +70,7 @@ export class InvestmentActionComponent implements OnInit, AfterViewInit {
   readonly action = input.required<InvestmentAction>();
   readonly investment = input.required<Investment>();
   readonly history = input<InvestmentContribution[]>([]);
+  readonly accounts = input<Account[]>([]);
   readonly closed = output<void>();
   readonly done = output<void>();
 
@@ -76,8 +78,12 @@ export class InvestmentActionComponent implements OnInit, AfterViewInit {
   readonly wasSubmitted = signal(false);
   readonly errorMessage = signal("");
 
-  readonly form = this.formBuilder.nonNullable.group({ amount: [0], date: [toDateInput(new Date())], notes: [""] });
+  readonly form = this.formBuilder.nonNullable.group({ amount: [0], date: [toDateInput(new Date())], notes: [""], accountId: [""] });
   readonly value = toSignal(this.form.valueChanges.pipe(map(() => this.form.getRawValue())), { initialValue: this.form.getRawValue() });
+
+  readonly noAccount = NO_ACCOUNT;
+  readonly asMoney = (value: number | string): string => money(toNumber(value));
+  readonly account = computed(() => this.accounts().find((account) => account.id === this.value().accountId) ?? null);
 
   readonly shell = RADIUS + SHELL;
   readonly crack = { left: crackSide(CRACK.left, -1), right: crackSide(CRACK.right, 1) };
@@ -92,10 +98,17 @@ export class InvestmentActionComponent implements OnInit, AfterViewInit {
   readonly amountError = computed(() => {
     const { amount } = this.value();
     if (this.action() === "withdraw" && amount > this.current()) return "Valor do resgate excede o valor atual disponível.";
+    const account = this.account();
+    if (this.action() === "contribute" && account && amount > toNumber(account.currentBalance)) return `Saldo insuficiente em ${account.name}.`;
     if (!this.wasSubmitted() || amount > 0) return "";
     return this.action() === "value" || this.action() === "delete" ? "" : "Informe um valor maior que zero.";
   });
   readonly dateError = computed(() => (this.value().date || this.action() === "value" || this.action() === "delete" ? "" : "Informe a data."));
+
+  readonly accountError = computed(() => {
+    if (this.value().accountId || (this.action() !== "contribute" && this.action() !== "withdraw")) return "";
+    return this.action() === "contribute" ? "Escolha de onde sai o dinheiro." : "Escolha para onde vai o dinheiro.";
+  });
 
   readonly slice = computed<Slice>(() => {
     const amount = this.action() === "delete" ? 0 : this.value().amount;
@@ -141,9 +154,18 @@ export class InvestmentActionComponent implements OnInit, AfterViewInit {
 
   readonly rows = computed<{ label: string; value: string; tone?: "gain" | "loss" }[]>(() => {
     const { amount } = this.value();
+    const account = this.account();
+    const balance = (after: number) => (account && amount > 0 ? [{ label: `${account.name} fica com`, value: money(after) }] : []);
     switch (this.action()) {
       case "contribute":
-        return [{ label: "Vale hoje", value: money(this.current()) }, { label: "Investido depois do aporte", value: money(this.invested() + amount) }];
+        return [{ label: "Investido depois do aporte", value: money(this.invested() + amount) }, ...balance(toNumber(account?.currentBalance) - amount)];
+      case "withdraw": {
+        if (amount <= 0 || amount > this.current()) return [];
+        const gain = amount - (this.invested() * amount) / this.current();
+        const tone = gain < 0 ? ("loss" as const) : ("gain" as const);
+        const result = Math.abs(gain) >= 0.005 ? [{ label: gain < 0 ? "Prejuízo neste resgate" : "Lucro neste resgate", value: money(Math.abs(gain)), tone }] : [];
+        return [...result, ...balance(toNumber(account?.currentBalance) + amount)];
+      }
       case "value": {
         const gain = amount - this.invested();
         const tone = gain < 0 ? "loss" : "gain";
@@ -162,6 +184,8 @@ export class InvestmentActionComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     if (this.action() === "value") this.form.controls.amount.setValue(this.current());
+    const linked = this.investment().accountId;
+    if (linked && this.accounts().some((account) => account.id === linked)) this.form.controls.accountId.setValue(linked);
   }
 
   ngAfterViewInit(): void {
@@ -176,7 +200,7 @@ export class InvestmentActionComponent implements OnInit, AfterViewInit {
   submit(): void {
     this.wasSubmitted.set(true);
     this.errorMessage.set("");
-    if (this.isSaving() || this.amountError() || this.dateError()) return;
+    if (this.isSaving() || this.amountError() || this.dateError() || this.accountError()) return;
 
     this.isSaving.set(true);
     this.request()
@@ -193,7 +217,7 @@ export class InvestmentActionComponent implements OnInit, AfterViewInit {
   private request(): Observable<unknown> {
     const { id } = this.investment();
     const { amount, date, notes } = this.value();
-    const payload = { amount, referenceDate: date, notes: notes.trim() || undefined };
+    const payload: AddContributionRequest = { amount, referenceDate: date, notes: notes.trim() || undefined, movementAccountId: this.account()?.id };
     switch (this.action()) {
       case "contribute":
         return this.investmentsService.addContribution(id, payload);

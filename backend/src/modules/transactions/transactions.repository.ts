@@ -16,7 +16,7 @@ export class TransactionsRepository {
       transactionDate: Date;
       categoryId?: string;
       status?: "PENDING" | "PAID" | "CANCELED";
-      kind?: "STANDARD" | "ACCOUNT_BALANCE_ADJUSTMENT" | "CARD_INVOICE_PAYMENT" | "SUBSCRIPTION_CHARGE";
+      kind?: "STANDARD" | "ACCOUNT_BALANCE_ADJUSTMENT" | "CARD_INVOICE_PAYMENT" | "SUBSCRIPTION_CHARGE" | "INVESTMENT";
     },
     tx: PrismaTransaction = prisma
   ) {

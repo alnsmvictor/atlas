@@ -58,6 +58,13 @@
         <label class="field"><span>Valor investido</span><span class="control">R$ <input appMoneyInput formControlName="investedAmount" /></span></label>
         <label class="field"><span>Valor atual</span><span class="control">R$ <input appMoneyInput formControlName="currentAmount" /></span></label>
       </div>
+      @if (!isEdit()) {
+        <label class="field" [class.field--invalid]="wasSubmitted() && movementError()">
+          <span>De onde saiu o dinheiro</span>
+          <span class="control"><select formControlName="movementAccountId" [class.is-empty]="!value().movementAccountId"><option value="" disabled>Escolha</option>@for (account of accounts(); track account.id) { <option [value]="account.id">{{ account.name }}, {{ asBalance(account) }}</option> }<option [value]="noAccount">Já estava investido</option></select><app-icon name="caret-down-bold" [size]="13" /></span>
+          @if (wasSubmitted() && movementError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+        </label>
+      }
       <div class="fields fields--three">
         <label class="field whole" [class.field--invalid]="wasSubmitted() && dateError()">
           <span>Data do investimento</span><span class="control control--date"><input type="date" formControlName="investmentDate" /><app-icon name="calendar-blank-fill" [size]="18" /></span>

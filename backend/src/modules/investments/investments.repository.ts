@@ -95,11 +95,17 @@ export class InvestmentsRepository {
     });
   }
 
+  /** Segura o investimento até o fim da transação, para aportes simultâneos somarem um de cada vez. */
+  async lock(id: string, tx: PrismaTransaction) {
+    await tx.$queryRaw`SELECT "id" FROM "investments" WHERE "id" = ${id} FOR UPDATE`;
+  }
+
   async updateAmounts(
     id: string,
     data: {
       investedAmount?: number;
       currentAmount?: number;
+      status?: InvestmentStatus;
     },
     tx: PrismaTransaction = prisma
   ) {

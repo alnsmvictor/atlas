@@ -173,7 +173,7 @@ describe("telas", () => {
     expect(listed.invoices).toHaveLength(2);
   });
 
-  it("conta cada fatura uma vez, no mês do vencimento, com as parcelas nas categorias", async () => {
+  it("conta cada fatura no mês do vencimento e cada categoria no mês da compra", async () => {
     const space = await createSpace();
     const card = await space.card();
     const category = await prisma.category.create({ data: { workspaceId: space.id, name: "Casa", type: "EXPENSE" } });
@@ -186,7 +186,7 @@ describe("telas", () => {
       totals[month] = [overview.summary.expense, overview.predictedExpensesByCategory.reduce((sum, item) => sum + item.amount, 0)];
     }
 
-    expect(totals).toEqual({ "2026-11": [0, 0], "2026-12": [100, 100], "2027-01": [100, 100], "2027-02": [100, 100], "2027-03": [100, 100] });
+    expect(totals).toEqual({ "2026-11": [0, 100], "2026-12": [100, 300], "2027-01": [100, 0], "2027-02": [100, 0], "2027-03": [100, 0] });
   });
 });
 

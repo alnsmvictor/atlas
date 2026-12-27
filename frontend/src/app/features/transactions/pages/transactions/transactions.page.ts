@@ -463,6 +463,9 @@ export class TransactionsPage implements OnInit, OnDestroy {
     const account = (id: string | null): string => this.accounts().find((item) => item.id === id)?.name ?? "Conta";
 
     if (transaction.cardId) return this.cards().find((card) => card.id === transaction.cardId)?.name ?? "Cartão";
+    if (transaction.kind === "INVESTMENT") {
+      return transaction.sourceAccountId ? `${account(transaction.sourceAccountId)} para investimento` : `Investimento para ${account(transaction.destinationAccountId)}`;
+    }
     if (transaction.type === "TRANSFER") {
       return `${account(transaction.sourceAccountId)} para ${account(transaction.destinationAccountId)}`;
     }

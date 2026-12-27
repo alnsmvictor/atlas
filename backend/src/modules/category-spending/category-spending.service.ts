@@ -28,21 +28,6 @@ interface PlanItemWithCategory {
   };
 }
 
-interface EffectiveExpense {
-  id: string;
-  categoryId: string | null;
-  budgetCategoryId: string | null;
-  amount: number;
-  description: string;
-  transactionDate: Date;
-  type: "INCOME" | "EXPENSE" | "TRANSFER";
-  status: "PENDING" | "PAID" | "CANCELED";
-  kind: "STANDARD" | "ACCOUNT_BALANCE_ADJUSTMENT" | "CARD_INVOICE_PAYMENT" | "SUBSCRIPTION_CHARGE";
-  card: { id: string; name: string; institution: string | null } | null;
-  sourceAccount: { id: string; name: string; institution: string | null } | null;
-  destinationAccount: { id: string; name: string; institution: string | null } | null;
-}
-
 const PRISMA_TRANSACTION_OPTIONS = {
   maxWait: 10000,
   timeout: 30000,
@@ -172,29 +157,14 @@ export class CategorySpendingService {
     }
 
     const period = this.getPeriodRange(plan.referenceMonth, plan.referenceYear);
-    const essentialCategoryId = this.findEssentialCategoryId(plan.items);
-    const emergencyReserveCategoryId = this.findEmergencyReserveCategoryId(plan.items);
-    const expenses = await this.getExpensesForCategories(
-      workspaceId,
-      [categoryId],
-      plan.referenceMonth,
-      plan.referenceYear,
-      period.startDate,
-      period.endDate,
-      essentialCategoryId,
-      emergencyReserveCategoryId
-    );
-    const baseSpentAmount = expenses.reduce((total, expense) => total + expense.amount, 0);
-    const currentCardInvoiceTotal = categoryId === essentialCategoryId
-      ? await this.getCurrentCardInvoiceTotal(workspaceId)
-      : 0;
-    const spentAmount = baseSpentAmount + currentCardInvoiceTotal;
+    const expenses = await this.findSpending(workspaceId, [categoryId], period);
+    const spentAmount = expenses.reduce((total, expense) => total + expense.amount, 0);
     const result = this.buildItemResult(plan, item, spentAmount);
     const amounts = expenses.map((expense) => expense.amount);
 
     return {
       ...result,
-      transactions: expenses.sort((first, second) => second.transactionDate.getTime() - first.transactionDate.getTime()),
+      transactions: expenses,
       transactionCount: expenses.length,
       averageTransactionAmount: expenses.length > 0 ? spentAmount / expenses.length : 0,
       largestTransactionAmount: Math.max(...amounts, 0),
@@ -227,27 +197,11 @@ export class CategorySpendingService {
   private async buildOverview(workspaceId: string, plan: PlanWithItems) {
     const categoryIds = plan.items.map((item) => item.categoryId);
     const period = this.getPeriodRange(plan.referenceMonth, plan.referenceYear);
-    const essentialCategoryId = this.findEssentialCategoryId(plan.items);
-    const emergencyReserveCategoryId = this.findEmergencyReserveCategoryId(plan.items);
-    const expenses = await this.getExpensesForCategories(
-      workspaceId,
-      categoryIds,
-      plan.referenceMonth,
-      plan.referenceYear,
-      period.startDate,
-      period.endDate,
-      essentialCategoryId,
-      emergencyReserveCategoryId
-    );
-    const spentByCategory = this.groupExpensesByCategory(expenses);
-    const currentCardInvoiceTotal = essentialCategoryId
-      ? await this.getCurrentCardInvoiceTotal(workspaceId)
-      : 0;
+    const expenses = await this.findSpending(workspaceId, categoryIds, period);
     const items = plan.items.map((item) => {
-      const categorySpentAmount = spentByCategory.get(item.categoryId) ?? 0;
-      const spentAmount = item.categoryId === essentialCategoryId
-        ? categorySpentAmount + currentCardInvoiceTotal
-        : categorySpentAmount;
+      const spentAmount = expenses
+        .filter((expense) => expense.categoryId === item.categoryId)
+        .reduce((total, expense) => total + expense.amount, 0);
 
       return this.buildItemResult(plan, item, spentAmount);
     });
@@ -257,15 +211,11 @@ export class CategorySpendingService {
     const spentAmount = items.reduce((total, item) => total + item.spentAmount, 0);
     const remainingAmount = plannedAmount - spentAmount;
     const usagePercentage = plannedAmount > 0 ? (spentAmount / plannedAmount) * 100 : 0;
-    const unplannedSpentAmount = await this.getUnplannedSpentAmount(
+    const unplannedSpentAmount = await categorySpendingRepository.sumUnplannedSpending(
       workspaceId,
       categoryIds,
-      plan.referenceMonth,
-      plan.referenceYear,
       period.startDate,
-      period.endDate,
-      essentialCategoryId,
-      emergencyReserveCategoryId
+      period.endDate
     );
 
     return {
@@ -321,134 +271,15 @@ export class CategorySpendingService {
     };
   }
 
-  private async getExpensesForCategories(
-    workspaceId: string,
-    categoryIds: string[],
-    referenceMonth: number,
-    referenceYear: number,
-    startDate: Date,
-    endDate: Date,
-    essentialCategoryId: string | null,
-    emergencyReserveCategoryId: string | null
-  ): Promise<EffectiveExpense[]> {
-    if (categoryIds.length === 0) {
-      return [];
-    }
+  private async findSpending(workspaceId: string, categoryIds: string[], period: { startDate: Date; endDate: Date }) {
+    const transactions = await categorySpendingRepository.findSpending(
+      workspaceId,
+      categoryIds,
+      period.startDate,
+      period.endDate
+    );
 
-    const [transactions, transferTransactions] = await Promise.all([
-      categorySpendingRepository.findExpenseTransactionsByCategories(workspaceId, categoryIds, startDate, endDate),
-      categorySpendingRepository.findTransferTransactions(workspaceId, startDate, endDate),
-    ]);
-
-    const expenses = [
-      ...transactions.map((transaction) => ({
-        id: transaction.id,
-        categoryId: transaction.categoryId,
-        budgetCategoryId: transaction.categoryId,
-        amount: Number(transaction.amount),
-        description: transaction.description,
-        transactionDate: transaction.transactionDate,
-        type: transaction.type,
-        status: transaction.status,
-        kind: transaction.kind,
-        card: transaction.card,
-        sourceAccount: transaction.sourceAccount,
-        destinationAccount: transaction.destinationAccount,
-      })),
-      ...transferTransactions.map((transaction) => ({
-        id: transaction.id,
-        categoryId: transaction.categoryId,
-        budgetCategoryId: emergencyReserveCategoryId ?? transaction.categoryId,
-        amount: Number(transaction.amount),
-        description: transaction.description,
-        transactionDate: transaction.transactionDate,
-        type: transaction.type,
-        status: transaction.status,
-        kind: transaction.kind,
-        card: transaction.card,
-        sourceAccount: transaction.sourceAccount,
-        destinationAccount: transaction.destinationAccount,
-      })),
-    ];
-
-    return expenses.filter((expense) => expense.budgetCategoryId && categoryIds.includes(expense.budgetCategoryId));
-  }
-
-  private async getUnplannedSpentAmount(
-    workspaceId: string,
-    categoryIds: string[],
-    referenceMonth: number,
-    referenceYear: number,
-    startDate: Date,
-    endDate: Date,
-    essentialCategoryId: string | null,
-    emergencyReserveCategoryId: string | null
-  ) {
-    const [transactions, transferTransactions] = await Promise.all([
-      categorySpendingRepository.findUnplannedExpenseTransactions(workspaceId, categoryIds, startDate, endDate),
-      emergencyReserveCategoryId
-        ? Promise.resolve([])
-        : categorySpendingRepository.findTransferTransactions(workspaceId, startDate, endDate),
-    ]);
-
-    return transactions.reduce((total, transaction) => total + Number(transaction.amount), 0)
-      + transferTransactions.reduce((total, transaction) => {
-        if (!this.isUnplannedCategory(transaction.categoryId, categoryIds)) {
-          return total;
-        }
-
-        return total + Number(transaction.amount);
-      }, 0);
-  }
-
-  private groupExpensesByCategory(expenses: EffectiveExpense[]) {
-    const result = new Map<string, number>();
-
-    expenses.forEach((expense) => {
-      if (!expense.budgetCategoryId) {
-        return;
-      }
-
-      result.set(expense.budgetCategoryId, (result.get(expense.budgetCategoryId) ?? 0) + expense.amount);
-    });
-
-    return result;
-  }
-
-  private async getCurrentCardInvoiceTotal(workspaceId: string) {
-    const invoices = await categorySpendingRepository.findCurrentCardInvoices(workspaceId);
-
-    return invoices.reduce((total, invoice) => total + Number(invoice.totalAmount), 0);
-  }
-
-  private findEssentialCategoryId(items: PlanItemWithCategory[]) {
-    const essentialItem = items.find((item) => this.normalizeCategoryName(item.category.name).includes("essencial"));
-
-    return essentialItem?.categoryId ?? null;
-  }
-
-  private findEmergencyReserveCategoryId(items: PlanItemWithCategory[]) {
-    const reserveNames = new Set([
-      "reserva",
-      "reserva emergencia",
-      "reserva de emergencia",
-      "reserva emergencial",
-    ]);
-    const reserveItem = items.find((item) => reserveNames.has(this.normalizeCategoryName(item.category.name)));
-
-    return reserveItem?.categoryId ?? null;
-  }
-
-  private isUnplannedCategory(categoryId: string | null, plannedCategoryIds: string[]) {
-    return !categoryId || !plannedCategoryIds.includes(categoryId);
-  }
-
-  private normalizeCategoryName(name: string) {
-    return name
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .trim()
-      .toLowerCase();
+    return transactions.map((transaction) => ({ ...transaction, amount: Number(transaction.amount) }));
   }
 
   private getStatus(usagePercentage: number): CategorySpendingStatus {

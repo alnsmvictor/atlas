@@ -52,6 +52,8 @@ export interface Investment {
   icon: string | null;
   yieldAmount: number;
   profitability: number;
+  /** Lucro ou prejuízo que já saiu nos resgates. */
+  realizedYield?: number;
   createdAt: string;
   updatedAt: string;
   account?: InvestmentAccount | null;
@@ -98,9 +100,11 @@ export interface CreateInvestmentRequest {
   notes?: string;
   color?: string;
   icon?: string;
+  /** De onde o dinheiro sai. Sem conta, o valor já estava investido e nenhum saldo muda. */
+  movementAccountId?: string;
 }
 
-export interface UpdateInvestmentRequest extends CreateInvestmentRequest {
+export interface UpdateInvestmentRequest extends Omit<CreateInvestmentRequest, "movementAccountId"> {
   status: InvestmentStatus;
 }
 
@@ -108,6 +112,8 @@ export interface AddContributionRequest {
   amount: number;
   referenceDate: string;
   notes?: string;
+  /** A conta que paga o aporte ou recebe o resgate. Sem ela, nenhum saldo muda. */
+  movementAccountId?: string;
 }
 
 export type WithdrawInvestmentRequest = AddContributionRequest;

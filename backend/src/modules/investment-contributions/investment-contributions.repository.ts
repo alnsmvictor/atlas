@@ -10,6 +10,8 @@ export class InvestmentContributionsRepository {
       investmentId: string;
       type: InvestmentContributionType;
       amount: number;
+      principalAmount?: number;
+      transactionId?: string;
       referenceDate: Date;
       notes?: string;
     },
@@ -28,6 +30,22 @@ export class InvestmentContributionsRepository {
       },
       orderBy: {
         referenceDate: "desc",
+      },
+    });
+  }
+
+  async findByTransaction(transactionId: string, tx: PrismaTransaction) {
+    return tx.investmentContribution.findUnique({
+      where: {
+        transactionId,
+      },
+    });
+  }
+
+  async delete(id: string, tx: PrismaTransaction) {
+    return tx.investmentContribution.delete({
+      where: {
+        id,
       },
     });
   }

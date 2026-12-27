@@ -51,6 +51,9 @@ export function investmentVisual(investment: Pick<Investment, "type" | "color" |
   return { icon: icon.icon, iconValue: icon.value, color: isLegacy ? type.color : investment.color! };
 }
 
+/** Valor do campo quando o dinheiro não passa por uma conta do Atlas. */
+export const NO_ACCOUNT = "NONE";
+
 const number = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 8 });
 const percent = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

@@ -75,7 +75,7 @@
         <div><h2 id="investment-action-title">{{ text().title }}</h2><p>{{ investment().name }}</p></div>
         <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
       </header>
-      @if (action() === "delete") { <p class="warning">O histórico de aportes deste investimento também será removido.</p> }
+      @if (action() === "delete") { <p class="warning">O histórico de aportes deste investimento também será removido. O que passou pelas suas contas continua em Transações.</p> }
       @if (action() === "withdraw") { <div class="rows"><p><span>Valor disponível para resgate</span><strong>{{ available() }}</strong></p></div> }
       @if (action() !== "delete") {
         <label class="field" [class.field--invalid]="amountError()">
@@ -84,6 +84,11 @@
           @if (amountError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
         </label>
         @if (action() !== "value") {
+          <label class="field" [class.field--invalid]="wasSubmitted() && accountError()">
+            <span>{{ action() === "contribute" ? "De onde sai" : "Para onde vai" }}</span>
+            <span class="control"><select formControlName="accountId" [class.is-empty]="!value().accountId"><option value="" disabled>Escolha</option>@for (option of accounts(); track option.id) { <option [value]="option.id">{{ option.name }}, {{ asMoney(option.currentBalance) }}</option> }<option [value]="noAccount">{{ action() === "contribute" ? "Já estava investido" : "Fora do Atlas" }}</option></select><app-icon name="caret-down-bold" [size]="13" /></span>
+            @if (wasSubmitted() && accountError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+          </label>
           <label class="field" [class.field--invalid]="wasSubmitted() && dateError()">
             <span>Data</span><span class="control control--date"><input type="date" formControlName="date" /><app-icon name="calendar-blank-fill" [size]="18" /></span>
             @if (wasSubmitted() && dateError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }

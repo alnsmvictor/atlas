@@ -6,6 +6,7 @@ import { cardInvoicesRepository } from "../card-invoices/card-invoices.repositor
 import { InvoiceBalance, cardInvoicesService } from "../card-invoices/card-invoices.service";
 import { cardsRepository } from "../cards/cards.repository";
 import { categoriesRepository } from "../categories/categories.repository";
+import { investmentsService } from "../investments/investments.service";
 import { subscriptionsRepository } from "../subscriptions/subscriptions.repository";
 import { installmentsRepository } from "../installments/installments.repository";
 import { transactionsRepository } from "./transactions.repository";
@@ -170,6 +171,10 @@ export class TransactionsService {
         };
       }
 
+      if (transaction.kind === "INVESTMENT") {
+        await investmentsService.undoMovement(id, workspaceId, tx);
+      }
+
       const cardIds = await this.lockCards([transaction.cardId], tx);
       const current = await this.reload(id, workspaceId, tx);
       const before = await this.getInvoiceBalances(cardIds, workspaceId, tx);
@@ -267,12 +272,12 @@ export class TransactionsService {
       await installmentsRepository.deleteByTransaction(transaction.id, transaction.workspaceId, tx);
     }
 
-    if (
-      transaction.type === "TRANSFER" &&
-      transaction.sourceAccountId &&
-      transaction.destinationAccountId
-    ) {
+    // Aporte e resgate têm conta em um lado só: do outro está o investimento.
+    if (transaction.type === "TRANSFER" && transaction.sourceAccountId) {
       await accountsRepository.increaseBalance(transaction.sourceAccountId, amount, tx);
+    }
+
+    if (transaction.type === "TRANSFER" && transaction.destinationAccountId) {
       await accountsRepository.decreaseBalance(transaction.destinationAccountId, amount, tx);
     }
   }

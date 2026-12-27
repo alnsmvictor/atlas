@@ -80,6 +80,6 @@
     <app-investment-detail animate.leave="window-leave" [investment]="investment" [history]="history()" [origin]="origin()" (closed)="screen.set('none')" (contribute)="screen.set('contribute')" (withdraw)="screen.set('withdraw')" (updateValue)="screen.set('value')" (edit)="screen.set('form')" (remove)="screen.set('delete')" />
   }
   @if (action(); as current) {
-    <app-investment-action animate.leave="window-leave" [action]="current" [investment]="investment" [history]="history() ?? []" (closed)="goBack()" (done)="onChanged()" />
+    <app-investment-action animate.leave="window-leave" [action]="current" [investment]="investment" [history]="history() ?? []" [accounts]="accounts()" (closed)="goBack()" (done)="onChanged()" />
   }
 }

@@ -53,28 +53,22 @@ export class DashboardService {
       requestedPeriod.endDate
     );
 
-    const expensesByCategoryRaw = await dashboardRepository.getExpensesByCategory(
-      workspaceId,
-      requestedPeriod.startDate,
-      requestedPeriod.endDate
-    );
+    const [realizedCategoryExpenses, predictedCategoryExpenses] = await Promise.all(
+      (["realized", "predicted"] as const).map(async (view) => {
+        const expenses = await dashboardRepository.getExpensesByCategory(
+          workspaceId,
+          requestedPeriod.startDate,
+          requestedPeriod.endDate,
+          view
+        );
 
-    const realizedCategoryExpenses = expensesByCategoryRaw.map((item) => ({
-      categoryId: item.categoryId,
-      amount: Number(item._sum.amount ?? 0),
-      transactions: item._count.id,
-    }));
-    const cardCategoryExpenses = cardInvoices.flatMap((invoice) =>
-      invoice.installments.map((installment) => ({
-        categoryId: installment.transaction.categoryId,
-        amount: Number(installment.amount),
-        transactions: 1,
-      }))
+        return expenses.map((item) => ({
+          categoryId: item.categoryId,
+          amount: Number(item._sum.amount ?? 0),
+          transactions: item._count.id,
+        }));
+      })
     );
-    const predictedCategoryExpenses = this.mergeCategoryExpenses([
-      ...realizedCategoryExpenses,
-      ...cardCategoryExpenses,
-    ]);
 
     const categoryIds = [...realizedCategoryExpenses, ...predictedCategoryExpenses]
       .map((item) => item.categoryId)
@@ -218,7 +212,7 @@ export class DashboardService {
     return new Date(year, month - 1, day);
   }
 
-  private getInvoiceDisplayTotal(invoice: { totalAmount: unknown; installments?: { amount: unknown }[] }) {
+  private getInvoiceDisplayTotal(invoice: { totalAmount: unknown }) {
     const totalAmount = Number(invoice.totalAmount ?? 0);
 
     return Math.max(0, totalAmount);
@@ -240,25 +234,6 @@ export class DashboardService {
         transactions: item.transactions,
       };
     });
-  }
-
-  private mergeCategoryExpenses(expenses: CategoryExpenseItem[]): CategoryExpenseItem[] {
-    const categoryMap = new Map<string, CategoryExpenseItem>();
-
-    expenses.forEach((item) => {
-      const key = item.categoryId ?? "__uncategorized__";
-      const current = categoryMap.get(key) ?? {
-        categoryId: item.categoryId,
-        amount: 0,
-        transactions: 0,
-      };
-
-      current.amount += item.amount;
-      current.transactions += item.transactions;
-      categoryMap.set(key, current);
-    });
-
-    return Array.from(categoryMap.values());
   }
 }
 

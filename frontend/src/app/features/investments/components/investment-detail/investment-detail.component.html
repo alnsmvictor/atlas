@@ -43,7 +43,7 @@
     <dl>@for (fact of view().facts; track fact.label) { <div><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div> }</dl>
 
     <div class="tools">
-      <button class="button button--primary" type="button" (click)="contribute.emit()"><app-icon name="plus-bold" [size]="16" />Novo aporte</button>
+      <button class="button button--primary" type="button" [disabled]="investment().status === 'CLOSED'" (click)="contribute.emit()"><app-icon name="plus-bold" [size]="16" />Novo aporte</button>
       <button class="button" type="button" [disabled]="view().current <= 0" (click)="withdraw.emit()"><app-icon name="arrow-down-bold" [size]="16" />Resgatar</button>
       <button class="button button--value" type="button" (click)="updateValue.emit()">Atualizar valor</button>
       <button class="button" type="button" (click)="edit.emit()"><app-icon name="pencil-simple-fill" [size]="16" />Editar</button>

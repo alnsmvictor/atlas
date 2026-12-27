@@ -59,10 +59,11 @@ export const signedAmount = (transaction: Transaction): string => {
 export const installmentsOf = (transaction: Transaction): number =>
   transaction.installments?.length || Number(transaction.installmentsCount ?? 1) || 1;
 
-/** Pagamento de fatura e ajuste de saldo não são gasto nem renda (mesma regra do Dashboard na API). */
+/** Pagamento de fatura, movimento de investimento e ajuste de saldo não são gasto nem renda (mesma regra do Dashboard na API). */
 export const countsInTotals = (transaction: Transaction): boolean =>
   transaction.status !== "CANCELED" &&
   transaction.kind !== "CARD_INVOICE_PAYMENT" &&
+  transaction.kind !== "INVESTMENT" &&
   transaction.kind !== "ACCOUNT_BALANCE_ADJUSTMENT";
 
 export const isEditable = (transaction: Transaction): boolean => (transaction.kind ?? "STANDARD") === "STANDARD";

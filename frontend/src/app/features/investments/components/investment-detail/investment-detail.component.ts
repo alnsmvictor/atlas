@@ -56,6 +56,10 @@ export class InvestmentDetailComponent implements AfterViewInit {
       { key: "yield", label: isLoss ? "Perdeu até hoje" : "Rendeu até hoje", value: signedMoney(gain), color: "#3fd08e", kind: isLoss ? "loss" : "gain" },
       ...[...rings].reverse().map((ring) => ({ key: ring.key, label: ring.label, value: money(ring.amount), color: ring.color, kind: "wood" })),
     ];
+    const realized = toNumber(investment.realizedYield);
+    const allRows = realized
+      ? [...rows, { key: "realized", label: realized < 0 ? "Prejuízo já resgatado" : "Lucro já resgatado", value: signedMoney(realized), color: "transparent", kind: realized < 0 ? "loss" : "gain" }]
+      : rows;
     const wires = history
       ? rows.map((row, index) => {
           const y = FIRST_ROW + ROW * index;
@@ -75,7 +79,7 @@ export class InvestmentDetailComponent implements AfterViewInit {
       subtitle: [typeName(investment.type), investment.institution, statusName(investment.status)].filter(Boolean).join(", "),
       circles,
       before: isLoss && current > 0 ? Math.min(RADIUS * 1.12, Math.max(RADIUS + 8, (RADIUS - SHELL) * share(invested, current) + SHELL)) : 0,
-      rows,
+      rows: allRows,
       wires,
       hasMore: total > 3 || (history ?? []).some((entry) => entry.type !== "CONTRIBUTION"),
       entries: (history ?? []).map((entry) => ({ id: entry.id, label: historyLabel(entry, entry === first), notes: entry === first ? null : entry.notes, value: entry.type === "WITHDRAWAL" ? signedMoney(-toNumber(entry.amount)) : money(toNumber(entry.amount)) })),

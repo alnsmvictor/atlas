@@ -37,7 +37,8 @@ export const colorOf = (category: Pick<Category, "name"> & { icon?: string | nul
 
 /** Só o que a API soma em cada categoria do planejamento. */
 const counts = (transaction: Transaction, period: string): boolean =>
-  transaction.type === "EXPENSE" &&
+  // Transferência com categoria de despesa é dinheiro separado para ela.
+  (transaction.type === "EXPENSE" || transaction.type === "TRANSFER") &&
   transaction.status !== "CANCELED" &&
   ["STANDARD", "SUBSCRIPTION_CHARGE"].includes(transaction.kind ?? "STANDARD") &&
   transaction.transactionDate.startsWith(period);

@@ -126,6 +126,7 @@ enum TransactionKind {
   ACCOUNT_BALANCE_ADJUSTMENT
   CARD_INVOICE_PAYMENT
   SUBSCRIPTION_CHARGE
+  INVESTMENT
 }
 
 model Transaction {
@@ -160,6 +161,7 @@ model Transaction {
   card                Card?                @relation(fields: [cardId], references: [id])
   installments        Installment[]
   subscriptionCharges SubscriptionCharge[]
+  investmentMovement  InvestmentContribution?
   paidInvoice         CardInvoice?         @relation("InvoicePayments", fields: [cardInvoiceId], references: [id])
 
   @@index([cardInvoiceId])
@@ -517,7 +519,11 @@ model InvestmentContribution {
 
   type InvestmentContributionType
 
-  amount Decimal
+  amount          Decimal
+  /// Quanto do valor investido saiu neste resgate. O resto é rendimento.
+  principalAmount Decimal? @map("principal_amount")
+  /// Só quando o dinheiro passou por uma conta do Atlas.
+  transactionId   String?  @unique @map("transaction_id")
 
   referenceDate DateTime @map("reference_date")
 
@@ -527,6 +533,7 @@ model InvestmentContribution {
 
   workspace  Workspace  @relation(fields: [workspaceId], references: [id])
   investment Investment @relation(fields: [investmentId], references: [id], onDelete: Cascade)
+  transaction Transaction? @relation(fields: [transactionId], references: [id])
 
   @@index([investmentId])
   @@map("investment_contributions")

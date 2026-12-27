@@ -136,6 +136,11 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
     this.context().categories.filter((category) => category.type.toUpperCase() === this.value().type),
   );
 
+  /** Uma transferência só conta no planejamento quando leva uma categoria de despesa, como "Reserva". */
+  readonly planningCategories = computed(() =>
+    this.value().type === "TRANSFER" ? this.context().categories.filter((category) => category.type.toUpperCase() === "EXPENSE") : [],
+  );
+
   readonly selectedCategory = computed<Category | undefined>(() =>
     this.context().categories.find((category) => category.id === this.value().categoryId),
   );

@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../../shared/database/prisma";
 
 type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -100,33 +101,20 @@ export class CategorySpendingRepository {
     });
   }
 
-  async findExpenseTransactionsByCategories(
-    workspaceId: string,
-    categoryIds: string[],
-    startDate: Date,
-    endDate: Date
-  ) {
+  /**
+   * O que conta no mês é a data da compra, paga pela conta ou pelo cartão. Transferência só entra
+   * quando a pessoa escolheu a categoria nela, como quem separa dinheiro para a reserva.
+   */
+  async findSpending(workspaceId: string, categoryIds: string[], startDate: Date, endDate: Date) {
     return prisma.transaction.findMany({
       where: {
-        workspaceId,
-        type: "EXPENSE",
-        status: {
-          not: "CANCELED",
-        },
-        kind: {
-          in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
+        ...this.spendingWhere(workspaceId, startDate, endDate),
+        type: {
+          in: ["EXPENSE", "TRANSFER"],
         },
         categoryId: {
           in: categoryIds,
         },
-        sourceAccountId: {
-          not: null,
-        },
-        cardId: null,
-        transactionDate: {
-          gte: startDate,
-          lt: endDate,
-        },
       },
       select: {
         id: true,
@@ -147,386 +135,44 @@ export class CategorySpendingRepository {
     });
   }
 
-  async findCardExpenseTransactions(
-    workspaceId: string,
-    startDate: Date,
-    endDate: Date
-  ) {
-    return prisma.transaction.findMany({
+  async sumUnplannedSpending(workspaceId: string, plannedCategoryIds: string[], startDate: Date, endDate: Date) {
+    const { _sum } = await prisma.transaction.aggregate({
       where: {
-        workspaceId,
+        ...this.spendingWhere(workspaceId, startDate, endDate),
         type: "EXPENSE",
-        status: {
-          not: "CANCELED",
-        },
-        kind: {
-          in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
-        },
-        cardId: {
-          not: null,
-        },
-        installments: {
-          none: {},
-        },
-        transactionDate: {
-          gte: startDate,
-          lt: endDate,
-        },
-        card: {
-          status: {
-            not: "INACTIVE",
-          },
-        },
-      },
-      select: {
-        id: true,
-        categoryId: true,
-        amount: true,
-        description: true,
-        transactionDate: true,
-        type: true,
-        status: true,
-        kind: true,
-        card: true,
-        sourceAccount: true,
-        destinationAccount: true,
-      },
-      orderBy: {
-        transactionDate: "desc",
-      },
-    });
-  }
-
-  async findCardInvoicesForPeriod(
-    workspaceId: string,
-    referenceMonth: number,
-    referenceYear: number
-  ) {
-    return prisma.cardInvoice.findMany({
-      where: {
-        workspaceId,
-        referenceMonth,
-        referenceYear,
-        card: {
-          status: {
-            not: "INACTIVE",
-          },
-        },
-      },
-      select: {
-        id: true,
-        totalAmount: true,
-        dueDate: true,
-        referenceMonth: true,
-        referenceYear: true,
-        card: {
-          select: {
-            id: true,
-            name: true,
-            institution: true,
-          },
-        },
-      },
-      orderBy: {
-        dueDate: "desc",
-      },
-    });
-  }
-
-  async findCurrentCardInvoices(workspaceId: string) {
-    const cards = await prisma.card.findMany({
-      where: {
-        workspaceId,
-        status: {
-          not: "INACTIVE",
-        },
-      },
-      select: {
-        invoices: {
-          where: {
-            status: {
-              in: ["OPEN", "CLOSED", "OVERDUE"],
-            },
-            totalAmount: {
-              gt: 0,
-            },
-          },
-          select: {
-            id: true,
-            totalAmount: true,
-            dueDate: true,
-            referenceMonth: true,
-            referenceYear: true,
-            card: {
-              select: {
-                id: true,
-                name: true,
-                institution: true,
-              },
-            },
-          },
-          orderBy: {
-            closingDate: "asc",
-          },
-          take: 1,
-        },
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
-
-    return cards.flatMap((card) => card.invoices);
-  }
-
-  async findTransferTransactions(
-    workspaceId: string,
-    startDate: Date,
-    endDate: Date
-  ) {
-    return prisma.transaction.findMany({
-      where: {
-        workspaceId,
-        type: "TRANSFER",
-        status: {
-          not: "CANCELED",
-        },
-        kind: "STANDARD",
-        sourceAccountId: {
-          not: null,
-        },
-        destinationAccountId: {
-          not: null,
-        },
-        transactionDate: {
-          gte: startDate,
-          lt: endDate,
-        },
-      },
-      select: {
-        id: true,
-        categoryId: true,
-        amount: true,
-        description: true,
-        transactionDate: true,
-        type: true,
-        status: true,
-        kind: true,
-        card: true,
-        sourceAccount: true,
-        destinationAccount: true,
-      },
-      orderBy: {
-        transactionDate: "desc",
-      },
-    });
-  }
-
-  async findCardInstallmentsByCategories(
-    workspaceId: string,
-    categoryIds: string[],
-    referenceMonth: number,
-    referenceYear: number
-  ) {
-    return prisma.installment.findMany({
-      where: {
-        workspaceId,
-        invoice: {
-          referenceMonth,
-          referenceYear,
-          card: {
-            status: {
-              not: "INACTIVE",
-            },
-          },
-        },
-        transaction: {
-          workspaceId,
-          type: "EXPENSE",
-          status: {
-            not: "CANCELED",
-          },
-          kind: {
-            in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
-          },
-          cardId: {
-            not: null,
-          },
-          categoryId: {
-            in: categoryIds,
-          },
-        },
-      },
-      select: {
-        amount: true,
-        transaction: {
-          select: {
-            id: true,
-            categoryId: true,
-            amount: true,
-            description: true,
-            transactionDate: true,
-            type: true,
-            status: true,
-            kind: true,
-            card: true,
-            sourceAccount: true,
-            destinationAccount: true,
-          },
-        },
-      },
-      orderBy: {
-        transaction: {
-          transactionDate: "desc",
-        },
-      },
-    });
-  }
-
-  async findCardInstallments(
-    workspaceId: string,
-    referenceMonth: number,
-    referenceYear: number
-  ) {
-    return prisma.installment.findMany({
-      where: {
-        workspaceId,
-        invoice: {
-          referenceMonth,
-          referenceYear,
-          card: {
-            status: {
-              not: "INACTIVE",
-            },
-          },
-        },
-        transaction: {
-          workspaceId,
-          type: "EXPENSE",
-          status: {
-            not: "CANCELED",
-          },
-          kind: {
-            in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
-          },
-          cardId: {
-            not: null,
-          },
-        },
-      },
-      select: {
-        amount: true,
-        transaction: {
-          select: {
-            id: true,
-            categoryId: true,
-            amount: true,
-            description: true,
-            transactionDate: true,
-            type: true,
-            status: true,
-            kind: true,
-            card: true,
-            sourceAccount: true,
-            destinationAccount: true,
-          },
-        },
-      },
-      orderBy: {
-        transaction: {
-          transactionDate: "desc",
-        },
-      },
-    });
-  }
-
-  async findUnplannedExpenseTransactions(
-    workspaceId: string,
-    excludedCategoryIds: string[],
-    startDate: Date,
-    endDate: Date
-  ) {
-    return prisma.transaction.findMany({
-      where: {
-        workspaceId,
-        type: "EXPENSE",
-        status: {
-          not: "CANCELED",
-        },
-        kind: {
-          in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
-        },
         OR: [
           {
             categoryId: null,
           },
           {
             categoryId: {
-              notIn: excludedCategoryIds,
+              notIn: plannedCategoryIds,
             },
           },
         ],
-        cardId: null,
-        sourceAccountId: {
-          not: null,
-        },
-        transactionDate: {
-          gte: startDate,
-          lt: endDate,
-        },
       },
-      select: {
+      _sum: {
         amount: true,
       },
     });
+
+    return Number(_sum.amount ?? 0);
   }
 
-  async findUnplannedCardInstallments(
-    workspaceId: string,
-    excludedCategoryIds: string[],
-    referenceMonth: number,
-    referenceYear: number
-  ) {
-    return prisma.installment.findMany({
-      where: {
-        workspaceId,
-        invoice: {
-          referenceMonth,
-          referenceYear,
-          card: {
-            status: {
-              not: "INACTIVE",
-            },
-          },
-        },
-        transaction: {
-          workspaceId,
-          type: "EXPENSE",
-          status: {
-            not: "CANCELED",
-          },
-          kind: {
-            in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
-          },
-          cardId: {
-            not: null,
-          },
-          OR: [
-            {
-              categoryId: null,
-            },
-            {
-              categoryId: {
-                notIn: excludedCategoryIds,
-              },
-            },
-          ],
-        },
+  private spendingWhere(workspaceId: string, startDate: Date, endDate: Date) {
+    return {
+      workspaceId,
+      status: {
+        not: "CANCELED",
       },
-      select: {
-        amount: true,
+      kind: {
+        in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
       },
-    });
+      transactionDate: {
+        gte: startDate,
+        lt: endDate,
+      },
+    } satisfies Prisma.TransactionWhereInput;
   }
 
   private readonly planInclude = {

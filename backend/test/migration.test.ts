@@ -62,3 +62,29 @@ it("recupera o dia 31 só de quem foi encurtado pelo mês", async () => {
   const { rows } = await database.query<{ id: string; billing_day: number }>(`SELECT id, billing_day FROM subscriptions`);
   expect(Object.fromEntries(rows.map((row) => [row.id, row.billing_day]))).toEqual({ encurtada: 31, comum: 10, mudou: 10, nova: 28 });
 });
+
+it("reparte o valor investido dos resgates antigos", async () => {
+  const name = "20261227030000_fix_investment_withdrawals";
+  const database = new PGlite();
+  for (const item of migrationNames().filter((migration) => migration < name)) await runMigration(database, item);
+
+  const investment = (id: string, invested: number, current: number) =>
+    `('${id}','w','${id}','STOCK',${invested},${current},now(),now())`;
+  const entry = (id: string, type: string, amount: number, index = 0) => `('${id}-${type}-${index}','w','${id}','${type}',${amount},now())`;
+  await database.exec(`
+    INSERT INTO users VALUES ('u','Ana','a@a.com','x',now(),now());
+    INSERT INTO workspaces (id,owner_id,name,type,updated_at) VALUES ('w','u','Casa','PERSONAL',now());
+    INSERT INTO investments (id,workspace_id,name,type,invested_amount,current_amount,investment_date,updated_at) VALUES
+      ${[investment("parcial", 1000, 900), investment("total", 1000, 0), investment("corrigido", 600, 600), investment("sem", 500, 400)].join()};
+    INSERT INTO investment_contributions (id,workspace_id,investment_id,type,amount,reference_date) VALUES
+      ${[entry("parcial", "CONTRIBUTION", 1000), entry("parcial", "WITHDRAWAL", 300), entry("total", "CONTRIBUTION", 1000), entry("total", "WITHDRAWAL", 700), entry("total", "WITHDRAWAL", 500, 1), entry("corrigido", "CONTRIBUTION", 1000), entry("corrigido", "WITHDRAWAL", 400), entry("sem", "CONTRIBUTION", 500)].join()};
+  `);
+  await runMigration(database, name);
+
+  const investments = await database.query<{ id: string; invested: number; status: string }>(`SELECT id, invested_amount::float AS invested, status FROM investments`);
+  expect(Object.fromEntries(investments.rows.map((row) => [row.id, [row.invested, row.status]]))).toEqual({
+    parcial: [750, "ACTIVE"], total: [0, "REDEEMED"], corrigido: [600, "ACTIVE"], sem: [500, "ACTIVE"],
+  });
+  const principal = await database.query<{ total: number }>(`SELECT principal_amount::float AS total FROM investment_contributions WHERE type = 'WITHDRAWAL' ORDER BY id`);
+  expect(principal.rows.map((row) => row.total)).toEqual([null, 250, 583.33, 416.67]);
+});

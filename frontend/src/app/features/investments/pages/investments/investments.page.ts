@@ -132,7 +132,7 @@ export class InvestmentsPage implements OnInit {
 
   ngOnInit(): void {
     this.load();
-    this.accountsService.getAll().subscribe({ next: (accounts) => this.accounts.set(accounts), error: () => undefined });
+    this.loadAccounts();
   }
 
   load(): void {
@@ -169,8 +169,14 @@ export class InvestmentsPage implements OnInit {
     if (this.screen() === "delete") this.screen.set("none");
     else this.goBack();
     this.load();
+    this.loadAccounts();
     const id = this.selectedId();
     if (id && this.screen() === "detail") this.loadHistory(id);
+  }
+
+  /** Aporte e resgate mudam o saldo das contas. */
+  private loadAccounts(): void {
+    this.accountsService.getAll().subscribe({ next: (accounts) => this.accounts.set(accounts), error: () => undefined });
   }
 
   private loadHistory(id: string): void {

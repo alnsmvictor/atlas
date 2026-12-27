@@ -57,11 +57,20 @@ export class TransactionDeleteComponent implements AfterViewInit, OnDestroy {
   readonly closed = output<void>();
   readonly deleted = output<void>();
 
-  readonly text = computed(() =>
-    this.transaction().kind === "CARD_INVOICE_PAYMENT"
-      ? { title: "Desfazer pagamento", question: "O valor volta para a conta e a fatura fica em aberto de novo.", action: "Desfazer", doing: "Desfazendo…", done: "Desfeito", failure: "Não foi possível desfazer o pagamento. Tente de novo." }
-      : { title: "Excluir transação", question: "Tem certeza que deseja excluir esta transação?", action: "Excluir", doing: "Excluindo…", done: "Excluída", failure: "Não foi possível excluir a transação. Tente de novo." },
-  );
+  readonly text = computed(() => {
+    const { kind, sourceAccountId } = this.transaction();
+    const undo = { action: "Desfazer", doing: "Desfazendo…", done: "Desfeito" };
+
+    if (kind === "CARD_INVOICE_PAYMENT") {
+      return { ...undo, title: "Desfazer pagamento", question: "O valor volta para a conta e a fatura fica em aberto de novo.", failure: "Não foi possível desfazer o pagamento. Tente de novo." };
+    }
+    if (kind === "INVESTMENT") {
+      const name = sourceAccountId ? "aporte" : "resgate";
+      const question = sourceAccountId ? "O valor sai do investimento e volta para a conta." : "O valor sai da conta e volta para o investimento.";
+      return { ...undo, title: `Desfazer ${name}`, question, failure: `Não foi possível desfazer o ${name}. Tente de novo.` };
+    }
+    return { title: "Excluir transação", question: "Tem certeza que deseja excluir esta transação?", action: "Excluir", doing: "Excluindo…", done: "Excluída", failure: "Não foi possível excluir a transação. Tente de novo." };
+  });
 
   readonly isDeleting = signal(false);
   /** O comprovante só vira tiras quando a API confirma. */

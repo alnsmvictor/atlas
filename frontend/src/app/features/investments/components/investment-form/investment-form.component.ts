@@ -12,7 +12,7 @@ import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
 import { SlidingPillDirective } from "../../../../shared/motion/sliding-pill.directive";
 import { inkOn } from "../../../../shared/utils/color";
 import { apiErrorMessage, money, toDateInput, toNumber } from "../../../../shared/utils/finance";
-import { INVESTMENT_COLORS, INVESTMENT_ICONS, INVESTMENT_INDEXES, INVESTMENT_STATUSES, INVESTMENT_TYPES, caliperScale, caliperTicks, investmentVisual, share, signedPercent } from "../../utils/investment";
+import { INVESTMENT_COLORS, INVESTMENT_ICONS, INVESTMENT_INDEXES, INVESTMENT_STATUSES, INVESTMENT_TYPES, NO_ACCOUNT, caliperScale, caliperTicks, investmentVisual, share, signedPercent } from "../../utils/investment";
 
 const SHELL = 8;
 
@@ -48,6 +48,8 @@ export class InvestmentFormComponent implements OnInit, AfterViewInit {
   readonly asMoney = money;
   readonly asPercent = signedPercent;
   readonly inkOn = inkOn;
+  readonly noAccount = NO_ACCOUNT;
+  readonly asBalance = (account: Account): string => money(toNumber(account.currentBalance));
 
   readonly form = this.formBuilder.nonNullable.group({
     name: [""],
@@ -60,6 +62,7 @@ export class InvestmentFormComponent implements OnInit, AfterViewInit {
     liquidity: [""],
     institution: [""],
     accountId: [""],
+    movementAccountId: [""],
     indexType: ["NONE" as InvestmentIndexType],
     indexPercent: [null as number | null],
     quantity: [null as number | null],
@@ -76,7 +79,15 @@ export class InvestmentFormComponent implements OnInit, AfterViewInit {
     return length === 0 ? "Informe o nome." : length < 2 ? "Use pelo menos 2 caracteres." : "";
   });
   readonly dateError = computed(() => (this.value().investmentDate ? "" : "Informe a data."));
-  readonly isInvalid = computed(() => !!(this.nameError() || this.dateError()));
+  /** Só no cadastro: depois, o dinheiro entra e sai por aporte e resgate. */
+  readonly movementError = computed(() => {
+    const { investedAmount, movementAccountId } = this.value();
+    if (this.isEdit() || investedAmount <= 0) return "";
+    if (!movementAccountId) return "Escolha de onde saiu o dinheiro.";
+    const account = this.accounts().find((item) => item.id === movementAccountId);
+    return account && investedAmount > toNumber(account.currentBalance) ? `Saldo insuficiente em ${account.name}.` : "";
+  });
+  readonly isInvalid = computed(() => !!(this.nameError() || this.dateError() || this.movementError()));
 
   readonly caliper = computed(() => {
     const { currentAmount: current, investedAmount: invested, icon } = this.value();
@@ -175,7 +186,7 @@ export class InvestmentFormComponent implements OnInit, AfterViewInit {
     };
 
     this.isSaving.set(true);
-    (investment ? this.investmentsService.update(investment.id, { ...payload, status: value.status }) : this.investmentsService.create(payload)).pipe(finalize(() => this.isSaving.set(false))).subscribe({
+    (investment ? this.investmentsService.update(investment.id, { ...payload, status: value.status }) : this.investmentsService.create({ ...payload, movementAccountId: value.investedAmount > 0 && value.movementAccountId !== NO_ACCOUNT ? value.movementAccountId : undefined })).pipe(finalize(() => this.isSaving.set(false))).subscribe({
       next: () => {
         this.host.classList.add("is-finishing");
         this.saved.emit();

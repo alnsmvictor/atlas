@@ -118,6 +118,9 @@
               <select formControlName="categoryId" [class.is-empty]="!value().categoryId">
                 <option value="">Sem categoria</option>
                 @for (category of compatibleCategories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }
+                @if (planningCategories().length) {
+                  <optgroup label="Contar em Gastos por categoria">@for (category of planningCategories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }</optgroup>
+                }
               </select>
               <app-icon name="caret-down-bold" [size]="13" />
             </span>

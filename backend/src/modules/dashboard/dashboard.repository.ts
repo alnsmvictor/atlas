@@ -41,26 +41,31 @@ export class DashboardRepository {
     });
   }
 
-  async getExpensesByCategory(workspaceId: string, startDate?: Date, endDate?: Date) {
+  /**
+   * Pela data da compra, como em Gastos por categoria: os dois comparam com o mesmo limite.
+   * `realized` deixa de fora o cartão, que só vira saída de dinheiro quando a fatura é paga.
+   */
+  async getExpensesByCategory(workspaceId: string, startDate: Date, endDate: Date, view: "realized" | "predicted") {
     return prisma.transaction.groupBy({
       by: ["categoryId"],
       where: {
         workspaceId,
-        type: "EXPENSE",
-        cardId: null,
-        sourceAccountId: {
-          not: null,
-        },
-        transactionDate: startDate && endDate ? {
+        cardId: view === "realized" ? null : undefined,
+        transactionDate: {
           gte: startDate,
           lt: endDate,
-        } : undefined,
+        },
         status: {
           not: "CANCELED",
         },
         kind: {
           in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
         },
+        // Transferência com categoria de despesa é dinheiro separado para ela.
+        OR: [
+          { type: "EXPENSE" },
+          { type: "TRANSFER", category: { type: "EXPENSE" } },
+        ],
       },
       _sum: {
         amount: true,
@@ -226,24 +231,7 @@ export class DashboardRepository {
         ],
       },
       select: {
-        id: true,
-        cardId: true,
         totalAmount: true,
-        openingDate: true,
-        closingDate: true,
-        dueDate: true,
-        referenceMonth: true,
-        referenceYear: true,
-        installments: {
-          select: {
-            amount: true,
-            transaction: {
-              select: {
-                categoryId: true,
-              },
-            },
-          },
-        },
       },
       orderBy: {
         dueDate: "asc",

@@ -27,7 +27,8 @@ export const categorySpendingPlanSchema = z.object({
     totalPercentage += category.percentage;
   });
 
-  if (totalPercentage > 100) {
+  // Folga para a soma de decimais: 33,4 + 33,3 + 33,3 pode passar de 100 por um fio.
+  if (totalPercentage > 100.000001) {
     context.addIssue({
       code: "custom",
       path: ["categories"],

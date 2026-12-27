@@ -48,19 +48,27 @@ export class TransactionDetailComponent {
   readonly type = computed(() => typeLabel(this.transaction().type));
   readonly editable = computed(() => isEditable(this.transaction()));
   readonly removable = computed(() => isRemovable(this.transaction()));
-  readonly isPayment = computed(() => this.transaction().kind === "CARD_INVOICE_PAYMENT");
+  /** O que o Atlas lançou por outra tela se desfaz por aqui. */
+  readonly undoLabel = computed(() => {
+    const { kind, sourceAccountId } = this.transaction();
+    if (kind === "CARD_INVOICE_PAYMENT") return "Desfazer pagamento";
+    return kind === "INVESTMENT" ? `Desfazer ${sourceAccountId ? "aporte" : "resgate"}` : "";
+  });
 
   readonly date = computed(() => new Intl.DateTimeFormat("pt-BR").format(parseDay(this.transaction().transactionDate)));
 
   readonly payment = computed(() => {
     const { cardId, sourceAccountId, destinationAccountId } = this.transaction();
     if (cardId) return this.context().cards.find((card) => card.id === cardId)?.name ?? "Cartão removido";
+    if (this.transaction().kind === "INVESTMENT" && !sourceAccountId) return "Investimento";
     return this.accountName(sourceAccountId ?? destinationAccountId);
   });
 
-  readonly destination = computed(() =>
-    this.transaction().type === "TRANSFER" ? this.accountName(this.transaction().destinationAccountId) : null,
-  );
+  readonly destination = computed(() => {
+    const { type, kind, destinationAccountId } = this.transaction();
+    if (type !== "TRANSFER") return null;
+    return kind === "INVESTMENT" && !destinationAccountId ? "Investimento" : this.accountName(destinationAccountId);
+  });
 
   readonly installments = computed(() => {
     const count = installmentsOf(this.transaction());
@@ -72,6 +80,7 @@ export class TransactionDetailComponent {
     const transaction = this.transaction();
     if (transaction.status === "CANCELED") return "Cancelada";
     if (transaction.kind === "CARD_INVOICE_PAYMENT") return "Pagamento de fatura";
+    if (transaction.kind === "INVESTMENT") return transaction.sourceAccountId ? "Aporte em investimento" : "Resgate de investimento";
     if (transaction.kind === "ACCOUNT_BALANCE_ADJUSTMENT") return "Ajuste de saldo";
 
     const card = this.context().cards.find((item) => item.id === transaction.cardId);
