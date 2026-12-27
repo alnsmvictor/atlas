@@ -79,6 +79,11 @@ export class AccountsRepository {
         });
     }
 
+    /** Segura a conta até o fim da transação, para o saldo conferido ser o mesmo que é debitado. */
+    async lock(accountId: string, tx: PrismaTransaction) {
+        await tx.$queryRaw`SELECT "id" FROM "accounts" WHERE "id" = ${accountId} FOR UPDATE`;
+    }
+
     async increaseBalance( accountId: string, amount: number, tx: PrismaTransaction = prisma) {
         return tx.account.update({
             where: {

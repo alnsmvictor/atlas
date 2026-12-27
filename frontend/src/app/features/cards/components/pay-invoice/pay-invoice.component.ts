@@ -7,7 +7,7 @@ import { Card, CardInvoice } from "../../../../core/models/card.model";
 import { CardsService } from "../../../../core/services/cards.service";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
 import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
-import { apiErrorMessage, dayMonth, invoiceTotal, money, parseDay, toNumber } from "../../../../shared/utils/finance";
+import { apiErrorMessage, dayMonth, invoiceDue, money, parseDay, toNumber } from "../../../../shared/utils/finance";
 import { accountVisual } from "../../../../shared/utils/wallet-visual";
 import { invoiceName } from "../../utils/invoices";
 
@@ -33,7 +33,7 @@ export class PayInvoiceComponent implements OnInit {
   readonly errorMessage = signal("");
   readonly asMoney = money;
 
-  readonly total = computed(() => invoiceTotal(this.invoice()));
+  readonly total = computed(() => invoiceDue(this.invoice()));
   readonly month = computed(() => invoiceName(this.invoice()));
   readonly due = computed(() => dayMonth(parseDay(this.invoice().dueDate)));
   readonly options = computed(() =>

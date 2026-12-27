@@ -6,7 +6,7 @@ import { Card, CardInvoice } from "../../../../core/models/card.model";
 import { CardsService } from "../../../../core/services/cards.service";
 import { CardMachineComponent } from "../../../../shared/components/card-machine/card-machine.component";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
-import { apiErrorMessage, dayMonth, invoiceTotal, money, parseDay, toNumber } from "../../../../shared/utils/finance";
+import { apiErrorMessage, dayMonth, invoiceDue, money, parseDay, toNumber } from "../../../../shared/utils/finance";
 import { cardVisual } from "../../../../shared/utils/wallet-visual";
 import { cardSubtitle, invoiceTitle } from "../../utils/invoices";
 
@@ -75,7 +75,7 @@ export class CardDeleteComponent implements AfterViewInit {
     const invoice = this.invoice();
     return invoice && {
       title: invoiceTitle(invoice.status),
-      total: invoiceTotal(invoice),
+      total: invoiceDue(invoice),
       closing: dayMonth(parseDay(invoice.closingDate)),
       due: dayMonth(parseDay(invoice.dueDate)),
     };

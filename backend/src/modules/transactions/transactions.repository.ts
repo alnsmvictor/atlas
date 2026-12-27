@@ -9,6 +9,7 @@ export class TransactionsRepository {
       amount: number;
       description: string;
       cardId?: string;
+      cardInvoiceId?: string;
       sourceAccountId?: string;
       destinationAccountId?: string;
       notes?: string;

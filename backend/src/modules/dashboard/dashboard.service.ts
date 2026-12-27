@@ -43,15 +43,11 @@ export class DashboardService {
     await cardInvoicesService.refreshInvoiceStatuses(workspaceId);
     const requestedPeriod = this.resolvePeriod(periodInput);
     const summary = await this.summary(workspaceId, requestedPeriod);
-    const { month: referenceMonth, year: referenceYear } = this.getPeriodReference(requestedPeriod.monthKey);
-    const periodCardInvoices = await dashboardRepository.getCardInvoicesForPeriod(
+    const cardInvoices = await dashboardRepository.getCardInvoicesForPeriod(
       workspaceId,
       requestedPeriod.startDate,
-      requestedPeriod.endDate,
-      referenceMonth,
-      referenceYear
+      requestedPeriod.endDate
     );
-    const cardInvoices = periodCardInvoices;
     const expenseSummaryTransactions = await dashboardRepository.getExpenseSummaryTransactions(
       workspaceId,
       requestedPeriod.startDate,
@@ -69,10 +65,12 @@ export class DashboardService {
       amount: Number(item._sum.amount ?? 0),
       transactions: item._count.id,
     }));
-    const cardCategoryExpenses = await this.getCardCategoryExpenses(
-      workspaceId,
-      requestedPeriod.startDate,
-      requestedPeriod.endDate
+    const cardCategoryExpenses = cardInvoices.flatMap((invoice) =>
+      invoice.installments.map((installment) => ({
+        categoryId: installment.transaction.categoryId,
+        amount: Number(installment.amount),
+        transactions: 1,
+      }))
     );
     const predictedCategoryExpenses = this.mergeCategoryExpenses([
       ...realizedCategoryExpenses,
@@ -156,15 +154,6 @@ export class DashboardService {
       openInvoiceExpense: predictedExpense,
       cardInvoiceExpense,
       selectedMonth: dashboardMonthKey,
-    };
-  }
-
-  private getPeriodReference(monthKey: string) {
-    const [year, month] = monthKey.split("-").map(Number);
-
-    return {
-      month,
-      year,
     };
   }
 
@@ -271,104 +260,6 @@ export class DashboardService {
     });
 
     return Array.from(categoryMap.values());
-  }
-
-  private async getInvoiceCategoryExpenses(
-    workspaceId: string,
-    invoices: {
-      cardId: string;
-      closingDate: Date;
-      openingDate?: Date;
-      totalAmount: unknown;
-      installments?: {
-        amount: unknown;
-        totalInstallments?: number | null;
-        transaction?: {
-          categoryId: string | null;
-        } | null;
-      }[];
-    }[]
-  ): Promise<CategoryExpenseItem[]> {
-    const expenses: CategoryExpenseItem[] = [];
-
-    for (const invoice of invoices) {
-      if (invoice.installments?.length) {
-        invoice.installments.forEach((installment) => {
-          expenses.push({
-            categoryId: installment.transaction?.categoryId ?? null,
-            amount: this.getInstallmentCategoryAmount(installment, invoice.totalAmount),
-            transactions: 1,
-          });
-        });
-        continue;
-      }
-
-      const cycleStart = invoice.openingDate ?? this.getInvoiceCycleStart(invoice.closingDate);
-      const cycleEnd = this.addDays(invoice.closingDate, 1);
-      const cycleExpenses = await dashboardRepository.getCardExpensesForInvoiceCycle(
-        workspaceId,
-        invoice.cardId,
-        cycleStart,
-        cycleEnd
-      );
-
-      cycleExpenses.forEach((transaction) => {
-        expenses.push({
-          categoryId: transaction.categoryId,
-          amount: Number(transaction.amount ?? 0),
-          transactions: 1,
-        });
-      });
-    }
-
-    return this.mergeCategoryExpenses(expenses);
-  }
-
-  private getInstallmentCategoryAmount(installment: {
-    amount: unknown;
-    totalInstallments?: number | null;
-  }, invoiceTotal: unknown) {
-    const amount = Number(installment.amount ?? 0);
-    const totalInstallments = Math.max(1, Number(installment.totalInstallments ?? 1));
-    const invoiceAmount = Number(invoiceTotal ?? 0);
-
-    if (totalInstallments > 1 && invoiceAmount > 0 && amount > invoiceAmount) {
-      return amount / totalInstallments;
-    }
-
-    return amount;
-  }
-
-  private getInvoiceCycleStart(closingDate: Date) {
-    return new Date(
-      closingDate.getFullYear(),
-      closingDate.getMonth() - 1,
-      closingDate.getDate() + 1
-    );
-  }
-
-  private addDays(date: Date, days: number) {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-  }
-
-  private async getCardCategoryExpenses(workspaceId: string, startDate: Date, endDate: Date) {
-    const cardExpenses = await dashboardRepository.getCardExpensesForCategoryPeriod(
-      workspaceId,
-      startDate,
-      endDate
-    );
-
-    return this.mergeCategoryExpenses(
-      cardExpenses.map((transaction) => {
-        const totalInstallments = Math.max(1, Number(transaction.installments[0]?.totalInstallments ?? 1));
-
-        return {
-          categoryId: transaction.categoryId,
-          amount: Number(transaction.amount ?? 0) / totalInstallments,
-          transactions: 1,
-        };
-      })
-    );
   }
 }
 

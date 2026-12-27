@@ -12,6 +12,7 @@ import {
   invoiceDueDate,
   invoiceMonth,
   isEditable,
+  isRemovable,
   money,
   monthName,
   parseDay,
@@ -46,6 +47,8 @@ export class TransactionDetailComponent {
   readonly amount = computed(() => signedAmount(this.transaction()));
   readonly type = computed(() => typeLabel(this.transaction().type));
   readonly editable = computed(() => isEditable(this.transaction()));
+  readonly removable = computed(() => isRemovable(this.transaction()));
+  readonly isPayment = computed(() => this.transaction().kind === "CARD_INVOICE_PAYMENT");
 
   readonly date = computed(() => new Intl.DateTimeFormat("pt-BR").format(parseDay(this.transaction().transactionDate)));
 

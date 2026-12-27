@@ -1,0 +1,40 @@
+import { PGlite } from "@electric-sql/pglite";
+import { expect, it } from "vitest";
+import { migrationNames, runMigration } from "./database";
+
+const NAME = "20261227000000_add_invoice_payments";
+
+it("liga os pagamentos antigos às faturas sem inventar vínculo", async () => {
+  const database = new PGlite();
+  for (const name of migrationNames().filter((item) => item < NAME)) await runMigration(database, name);
+
+  await database.exec(`
+    INSERT INTO users VALUES ('u','Ana','a@a.com','x',now(),now());
+    INSERT INTO workspaces (id,owner_id,name,type,updated_at) VALUES ('w','u','Casa','PERSONAL',now());
+    INSERT INTO cards (id,workspace_id,name,brand,"limit",closing_day,due_day,updated_at) VALUES
+      ('c1','w','Roxo','VISA',1,20,5,now()), ('c2','w','Igual','VISA',1,20,5,now()), ('c3','w','Igual','VISA',1,20,5,now());
+    INSERT INTO card_invoices (id,workspace_id,card_id,reference_month,reference_year,opening_date,closing_date,due_date,total_amount,status,updated_at) VALUES
+      ('dobro','w','c1',10,2026,now(),now(),now(),100,'PAID',now()),
+      ('sobra','w','c1',11,2026,now(),now(),now(),180,'PAID',now()),
+      ('aberta','w','c1',12,2026,now(),now(),now(),70,'OPEN',now()),
+      ('i2','w','c2',11,2026,now(),now(),now(),30,'PAID',now()),
+      ('i3','w','c3',11,2026,now(),now(),now(),40,'PAID',now());
+    INSERT INTO transactions (id,workspace_id,type,kind,amount,description,notes,transaction_date,updated_at) VALUES
+      ('p1','w','EXPENSE','CARD_INVOICE_PAYMENT',100,'Pagamento de fatura Roxo','Pagamento da fatura 10/2026',now(),now()),
+      ('p2','w','EXPENSE','CARD_INVOICE_PAYMENT',100,'Pagamento de fatura Roxo','Pagamento da fatura 10/2026',now(),now()),
+      ('p3','w','EXPENSE','CARD_INVOICE_PAYMENT',100,'Pagamento de fatura Roxo','Pagamento da fatura 11/2026',now(),now()),
+      ('p4','w','EXPENSE','CARD_INVOICE_PAYMENT',30,'Pagamento de fatura Igual','Pagamento da fatura 11/2026',now(),now()),
+      ('t','w','EXPENSE','STANDARD',40,'Compra',null,now(),now());
+    INSERT INTO installments (id,workspace_id,transaction_id,invoice_id,installment_number,total_installments,amount,updated_at) VALUES
+      ('n1','w','t','i3',1,2,40,now());
+  `);
+  await runMigration(database, NAME);
+
+  const payments = await database.query<{ id: string; card_invoice_id: string | null }>(
+    `SELECT id, card_invoice_id FROM transactions WHERE id LIKE 'p%' ORDER BY id`
+  );
+  expect(payments.rows.map((row) => row.card_invoice_id)).toEqual(["dobro", "dobro", "sobra", null]);
+
+  const invoices = await database.query<{ id: string; paid: number }>(`SELECT id, paid_amount::float AS paid FROM card_invoices`);
+  expect(Object.fromEntries(invoices.rows.map((row) => [row.id, row.paid]))).toEqual({ dobro: 200, sobra: 100, aberta: 0, i2: 0, i3: 40 });
+});

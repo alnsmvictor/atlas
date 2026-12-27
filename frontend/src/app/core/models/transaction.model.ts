@@ -10,7 +10,7 @@ export interface Transaction {
   categoryId: string | null;
   type: TransactionType;
   status: TransactionStatus;
-  /** Lançamentos que não são STANDARD são gerados pelo sistema e não podem ser alterados aqui. */
+  /** Lançamentos que não são STANDARD são gerados pelo sistema e não podem ser editados. */
   kind?: "STANDARD" | "ACCOUNT_BALANCE_ADJUSTMENT" | "CARD_INVOICE_PAYMENT" | "SUBSCRIPTION_CHARGE";
   amount: string;
   installmentsCount?: number | null;

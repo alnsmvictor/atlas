@@ -130,6 +130,14 @@ export class SubscriptionsRepository {
       data,
     });
   }
+
+  async deleteChargesByTransaction(transactionId: string, tx: PrismaTransaction) {
+    return tx.subscriptionCharge.deleteMany({
+      where: {
+        transactionId,
+      },
+    });
+  }
 }
 
 export const subscriptionsRepository = new SubscriptionsRepository();

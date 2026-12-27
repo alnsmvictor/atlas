@@ -92,17 +92,6 @@ button {
   color: #66756e;
 }
 
-.square__dot {
-  position: absolute;
-  top: 9px;
-  left: 25px;
-  width: 10px;
-  height: 10px;
-  background: var(--atlas-error);
-  border-radius: 50%;
-  outline: 2px solid var(--atlas-surface);
-}
-
 .header__profile {
   display: flex;
   align-items: center;

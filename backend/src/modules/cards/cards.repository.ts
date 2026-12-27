@@ -2,20 +2,31 @@ import { prisma } from "../../shared/database/prisma";
 
 type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
+type CurrentInvoiceData = { dueDate: Date; totalAmount: unknown; paidAmount: unknown };
+
+/** A próxima fatura a vencer com valor a pagar; sem nenhuma, a atrasada mais recente. */
+export function pickCurrentInvoice<T extends CurrentInvoiceData>(unpaid: T[], now = new Date()): T | null {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const byDueDate = [...unpaid].sort((first, second) => first.dueDate.getTime() - second.dueDate.getTime());
+  const withDebt = byDueDate.filter((invoice) => Number(invoice.totalAmount) > Number(invoice.paidAmount));
+  const next = withDebt.find((invoice) => invoice.dueDate >= today);
+
+  return next ?? withDebt[withDebt.length - 1] ?? byDueDate.find((invoice) => invoice.dueDate >= today) ?? null;
+}
+
 export class CardsRepository {
   private readonly cardInclude = {
     account: true,
     invoices: {
-      where: { status: "OPEN" as const },
-      take: 1,
-      orderBy: { closingDate: "asc" as const },
+      where: { status: { not: "PAID" as const } },
+      orderBy: { dueDate: "asc" as const },
     },
   };
 
-  private withCurrentInvoice<T extends { invoices?: unknown[] }>(card: T) {
+  private withCurrentInvoice<T extends { invoices?: CurrentInvoiceData[] }>(card: T) {
     return {
       ...card,
-      currentInvoice: card.invoices?.[0] ?? null,
+      currentInvoice: pickCurrentInvoice((card.invoices ?? []) as NonNullable<T["invoices"]>),
     };
   }
 
@@ -99,28 +110,17 @@ async findById(
     });
   }
 
-  async increaseUsedLimit(cardId: string, amount: number, tx: PrismaTransaction = prisma) {
-    return tx.card.update({
-      where: { id: cardId },
-      data: {
-        usedLimit: {
-          increment: amount,
-        },
-      },
-    });
+  /** Segura o cartão até o fim da transação: compras e pagamentos simultâneos passam a esperar a vez. */
+  async lock(cardId: string, tx: PrismaTransaction) {
+    await tx.$queryRaw`SELECT "id" FROM "cards" WHERE "id" = ${cardId} FOR UPDATE`;
   }
 
-  async decreaseUsedLimit(cardId: string, amount: number, tx: PrismaTransaction = prisma) {
+  async setUsedLimit(cardId: string, amount: number, tx: PrismaTransaction) {
     return tx.card.update({
       where: { id: cardId },
-      data: {
-        usedLimit: {
-          decrement: amount,
-        },
-      },
+      data: { usedLimit: amount },
     });
   }
-  
 }
 
 export const cardsRepository = new CardsRepository();

@@ -169,7 +169,7 @@
 
       <a class="card" routerLink="/app/cards">
         <span class="card__top">{{ cardLimit().count > 1 ? "Cartões" : "Cartão" }} <app-icon name="credit-card-fill" [size]="24" /></span>
-        <span><small>Fatura aberta</small><strong>{{ money(-invoice().total) }}</strong></span>
+        <span><small>Total a pagar</small><strong>{{ money(-cardDebt()) }}</strong></span>
         <span class="card__limit">
           <i aria-hidden="true"><b [style.width.%]="cardLimit().percentage"></b></i>
           <small>{{ cardLimit().count ? cardLimit().percentage + "% usado do limite de " + money(cardLimit().limit) : "Nenhum cartão cadastrado" }}</small>

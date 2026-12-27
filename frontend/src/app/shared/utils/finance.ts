@@ -67,6 +67,9 @@ export const countsInTotals = (transaction: Transaction): boolean =>
 
 export const isEditable = (transaction: Transaction): boolean => (transaction.kind ?? "STANDARD") === "STANDARD";
 
+/** Desfazer um pagamento de fatura também é excluir. Só o ajuste de saldo fica: basta ajustar de novo. */
+export const isRemovable = (transaction: Transaction): boolean => transaction.kind !== "ACCOUNT_BALANCE_ADJUSTMENT";
+
 export function transactionVisual(transaction: Transaction, category: Category | undefined): CategoryVisual {
   const visual = getCategoryVisual(category, transaction.type);
   return visual.icon === "arrows-left-right-fill" ? { ...visual, icon: "arrows-down-up-fill" } : visual;
@@ -101,9 +104,9 @@ const lastDay = (year: number, month: number): number => new Date(year, month + 
 
 /** Mês da fatura em que a compra entra. Repete o cálculo da API. */
 export function invoiceMonth(card: Card, date: string, offset = 0): Date {
-  const reference = parseDay(date);
-  if (reference.getDate() > card.closingDay) reference.setMonth(reference.getMonth() + 1);
-  return new Date(reference.getFullYear(), reference.getMonth() + offset, 1);
+  const purchase = parseDay(date);
+  const ahead = purchase.getDate() > card.closingDay ? 1 : 0;
+  return new Date(purchase.getFullYear(), purchase.getMonth() + ahead + offset, 1);
 }
 
 export function invoiceDueDate(card: Card, month: Date): Date {
@@ -148,3 +151,7 @@ export const invoiceTotal = (invoice: CardInvoice): number =>
     toNumber(invoice.totalAmount),
     (invoice.installments ?? []).reduce((sum, installment) => sum + toNumber(installment.amount), 0),
   );
+
+/** O que falta pagar da fatura. */
+export const invoiceDue = (invoice: CardInvoice): number =>
+  invoice.status === "PAID" ? 0 : Math.max(0, invoiceTotal(invoice) - toNumber(invoice.paidAmount));

@@ -448,6 +448,9 @@ export class TransactionsPage implements OnInit, OnDestroy {
     const card = this.cards().find((item) => item.id === transaction.cardId);
     if (!card) return transaction.cardId ? "Na fatura" : "Pendente";
 
+    // A parcelada só está paga depois da última parcela, e isso quem diz é a API.
+    if (Number(transaction.installmentsCount ?? 1) > 1) return "Na fatura";
+
     const invoice = findInvoice(this.invoices(), card.id, invoiceMonth(card, transaction.transactionDate));
     return invoice?.status === "PAID" ? "Pago" : "Na fatura";
   }

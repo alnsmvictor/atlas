@@ -206,33 +206,24 @@ export class DashboardRepository {
     };
   }
 
+  /** A fatura pesa no mês em que vence, que é quando o dinheiro sai. */
   async getCardInvoicesForPeriod(
     workspaceId: string,
     startDate: Date,
-    endDate: Date,
-    referenceMonth: number,
-    referenceYear: number
+    endDate: Date
   ) {
     return prisma.cardInvoice.findMany({
       where: {
         workspaceId,
-        OR: [
-          {
-            dueDate: {
-              gte: startDate,
-              lt: endDate,
-            },
-          },
-          {
-            referenceMonth,
-            referenceYear,
-          },
-        ],
-        card: {
-          status: {
-            not: "INACTIVE",
-          },
+        dueDate: {
+          gte: startDate,
+          lt: endDate,
         },
+        // O que já foi pago continua no histórico, mesmo que o cartão tenha sido removido.
+        OR: [
+          { status: "PAID" },
+          { card: { status: { not: "INACTIVE" } } },
+        ],
       },
       select: {
         id: true,
@@ -246,7 +237,6 @@ export class DashboardRepository {
         installments: {
           select: {
             amount: true,
-            totalInstallments: true,
             transaction: {
               select: {
                 categoryId: true,
@@ -260,118 +250,6 @@ export class DashboardRepository {
       },
     });
   }
-
-  async getCardExpenseTotal(workspaceId: string, startDate: Date, endDate: Date) {
-    return prisma.transaction.aggregate({
-      where: {
-        workspaceId,
-        type: "EXPENSE",
-        cardId: {
-          not: null,
-        },
-        status: {
-          not: "CANCELED",
-        },
-        kind: {
-          in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
-        },
-        transactionDate: {
-          gte: startDate,
-          lt: endDate,
-        },
-      },
-      _sum: {
-        amount: true,
-      },
-    });
-  }
-
-  async getCardExpensesByCategory(workspaceId: string, cardId: string, startDate: Date, endDate: Date) {
-    return prisma.transaction.groupBy({
-      by: ["categoryId"],
-      where: {
-        workspaceId,
-        cardId,
-        type: "EXPENSE",
-        status: {
-          not: "CANCELED",
-        },
-        kind: {
-          in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
-        },
-        transactionDate: {
-          gte: startDate,
-          lt: endDate,
-        },
-      },
-      _sum: {
-        amount: true,
-      },
-      _count: {
-        id: true,
-      },
-    });
-  }
-
-  async getCardExpensesForInvoiceCycle(workspaceId: string, cardId: string, startDate: Date, endDate: Date) {
-    return prisma.transaction.findMany({
-      where: {
-        workspaceId,
-        cardId,
-        type: "EXPENSE",
-        status: {
-          not: "CANCELED",
-        },
-        kind: {
-          in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
-        },
-        transactionDate: {
-          gte: startDate,
-          lt: endDate,
-        },
-      },
-      select: {
-        categoryId: true,
-        amount: true,
-      },
-    });
-  }
-
-  async getCardExpensesForCategoryPeriod(workspaceId: string, startDate: Date, endDate: Date) {
-    return prisma.transaction.findMany({
-      where: {
-        workspaceId,
-        type: "EXPENSE",
-        cardId: {
-          not: null,
-        },
-        status: {
-          not: "CANCELED",
-        },
-        kind: {
-          in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
-        },
-        transactionDate: {
-          gte: startDate,
-          lt: endDate,
-        },
-      },
-      select: {
-        categoryId: true,
-        amount: true,
-        installments: {
-          take: 1,
-          select: {
-            totalInstallments: true,
-          },
-          orderBy: {
-            installmentNumber: "asc",
-          },
-        },
-      },
-    });
-  }
-
 }
 
 export const dashboardRepository = new DashboardRepository();

@@ -33,6 +33,7 @@
                 <div><dt>Abertura</dt><dd>{{ bill.opening }}</dd></div>
                 <div><dt>Fechamento</dt><dd>{{ bill.closing }}</dd></div>
                 <div><dt>Vencimento</dt><dd [class.is-overdue]="bill.isOverdue">{{ bill.due }}</dd></div>
+                @if (bill.alreadyPaid) { <div><dt>Já pago</dt><dd>{{ asMoney(bill.alreadyPaid) }}</dd></div> }
               </dl>
               <i class="perforation"></i>
               <section class="purchases">

@@ -57,6 +57,12 @@ export class TransactionDeleteComponent implements AfterViewInit, OnDestroy {
   readonly closed = output<void>();
   readonly deleted = output<void>();
 
+  readonly text = computed(() =>
+    this.transaction().kind === "CARD_INVOICE_PAYMENT"
+      ? { title: "Desfazer pagamento", question: "O valor volta para a conta e a fatura fica em aberto de novo.", action: "Desfazer", doing: "Desfazendo…", done: "Desfeito", failure: "Não foi possível desfazer o pagamento. Tente de novo." }
+      : { title: "Excluir transação", question: "Tem certeza que deseja excluir esta transação?", action: "Excluir", doing: "Excluindo…", done: "Excluída", failure: "Não foi possível excluir a transação. Tente de novo." },
+  );
+
   readonly isDeleting = signal(false);
   /** O comprovante só vira tiras quando a API confirma. */
   readonly isShredded = signal(false);
@@ -174,7 +180,7 @@ export class TransactionDeleteComponent implements AfterViewInit, OnDestroy {
           else this.closeTimer = window.setTimeout(() => this.closed.emit(), 850);
         },
         error: (error: HttpErrorResponse) =>
-          this.errorMessage.set(apiErrorMessage(error, "Não foi possível excluir a transação. Tente de novo.")),
+          this.errorMessage.set(apiErrorMessage(error, this.text().failure)),
       });
   }
 }

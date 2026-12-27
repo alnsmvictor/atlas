@@ -50,9 +50,9 @@
   </article>
 </div>
 
-@if (editable()) {
+@if (removable()) {
   <div class="actions">
-    <button class="button button--primary" type="button" (click)="edit.emit()"><app-icon name="pencil-simple-fill" [size]="17" />Editar</button>
-    <button class="button" type="button" (click)="remove.emit()"><app-icon name="trash-fill" [size]="17" />Excluir</button>
+    @if (editable()) { <button class="button button--primary" type="button" (click)="edit.emit()"><app-icon name="pencil-simple-fill" [size]="17" />Editar</button> }
+    <button class="button" type="button" (click)="remove.emit()">@if (isPayment()) { <app-icon name="arrow-counter-clockwise-bold" [size]="17" />Desfazer pagamento } @else { <app-icon name="trash-fill" [size]="17" />Excluir }</button>
   </div>
 }

@@ -10,7 +10,7 @@ import { CardMachineComponent } from "../../../../shared/components/card-machine
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
 import { MoneyInputDirective } from "../../../../shared/forms/money-input.directive";
 import { SlidingPillDirective } from "../../../../shared/motion/sliding-pill.directive";
-import { apiErrorMessage, dayMonth, invoiceDueDate, invoiceMonth, invoiceTotal, joinWords, money, toDateInput, toNumber } from "../../../../shared/utils/finance";
+import { apiErrorMessage, dayMonth, invoiceDue, invoiceDueDate, invoiceMonth, joinWords, money, toDateInput, toNumber } from "../../../../shared/utils/finance";
 import { CARD_BRANDS, CARD_COLORS, CARD_ICONS, cardVisual } from "../../../../shared/utils/wallet-visual";
 import { cardSubtitle, invoiceTitle } from "../../utils/invoices";
 
@@ -93,7 +93,7 @@ export class CardFormComponent implements OnInit, AfterViewInit {
 
     return {
       title: invoice ? invoiceTitle(invoice.status) : "Primeira fatura",
-      total: invoice ? invoiceTotal(invoice) : null,
+      total: invoice ? invoiceDue(invoice) : null,
       closing: dayMonth(new Date(month.getFullYear(), month.getMonth(), Math.min(dates.closingDay, lastDay))),
       due: dayMonth(invoiceDueDate(dates, month)),
     };

@@ -4,7 +4,7 @@
   <div class="window">
     <header class="mobile-top">
       <button class="square square--white" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
-      <strong>Excluir transação</strong>
+      <strong>{{ text().title }}</strong>
     </header>
 
     <div class="shredder" [class.is-shredded]="isShredded()">
@@ -34,10 +34,10 @@
     <section class="confirm">
       <div class="confirm__text">
         <div class="confirm__top">
-          <h2 id="transaction-delete-title">Excluir transação</h2>
+          <h2 id="transaction-delete-title">{{ text().title }}</h2>
           <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
         </div>
-        <p class="confirm__question">Tem certeza que deseja excluir esta transação?</p>
+        <p class="confirm__question">{{ text().question }}</p>
         <dl>
           @for (change of changes(); track change.label) {
             <div>
@@ -50,7 +50,7 @@
       </div>
       <div class="actions">
         <button #cancelButton class="button" type="button" [disabled]="isDeleting()" (click)="close()">{{ isShredded() ? "Fechar" : "Cancelar" }}</button>
-        <button class="button button--danger" type="button" [disabled]="isDeleting() || isShredded()" (click)="confirm()">{{ isDeleting() ? "Excluindo…" : isShredded() ? "Excluída" : "Excluir" }}</button>
+        <button class="button button--danger" type="button" [disabled]="isDeleting() || isShredded()" (click)="confirm()">{{ isDeleting() ? text().doing : isShredded() ? text().done : text().action }}</button>
       </div>
     </section>
   </div>

@@ -3,23 +3,6 @@ import { prisma } from "../../shared/database/prisma";
 type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 export class CardInvoicesRepository {
-  async findOpenByCard(
-    cardId: string,
-    workspaceId: string,
-    tx: PrismaTransaction = prisma
-  ) {
-    return tx.cardInvoice.findFirst({
-      where: {
-        cardId,
-        workspaceId,
-        status: "OPEN",
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
-  }
-
   async findByCardAndReference(
     cardId: string,
     workspaceId: string,
@@ -55,40 +38,6 @@ export class CardInvoicesRepository {
     });
   }
 
-  async increaseTotal(
-    invoiceId: string,
-    amount: number,
-    tx: PrismaTransaction = prisma
-  ) {
-    return tx.cardInvoice.update({
-      where: {
-        id: invoiceId,
-      },
-      data: {
-        totalAmount: {
-          increment: amount,
-        },
-      },
-    });
-  }
-
-  async decreaseTotal(
-    invoiceId: string,
-    amount: number,
-    tx: PrismaTransaction = prisma
-  ) {
-    return tx.cardInvoice.update({
-      where: {
-        id: invoiceId,
-      },
-      data: {
-        totalAmount: {
-          decrement: amount,
-        },
-      },
-    });
-  }
-
   async findById(invoiceId: string, workspaceId: string, tx: PrismaTransaction = prisma) {
     return tx.cardInvoice.findFirst({
       where: {
@@ -109,14 +58,35 @@ export class CardInvoicesRepository {
     });
   }
 
-  async setTotal(invoiceId: string, amount: number, tx: PrismaTransaction = prisma) {
+  async updateBalance(
+    invoiceId: string,
+    data: {
+      totalAmount: number;
+      status: "OPEN" | "CLOSED" | "PAID" | "OVERDUE";
+    },
+    tx: PrismaTransaction
+  ) {
     return tx.cardInvoice.update({
       where: {
         id: invoiceId,
       },
-      data: {
-        totalAmount: amount,
+      data,
+    });
+  }
+
+  async updatePayment(
+    invoiceId: string,
+    data: {
+      paidAmount: number;
+      paidAt: Date | null;
+    },
+    tx: PrismaTransaction
+  ) {
+    return tx.cardInvoice.update({
+      where: {
+        id: invoiceId,
       },
+      data,
     });
   }
 
@@ -134,43 +104,6 @@ export class CardInvoicesRepository {
         id: invoiceId,
       },
       data,
-    });
-  }
-
-  async updateStatus(
-    invoiceId: string,
-    status: "OPEN" | "CLOSED" | "PAID" | "OVERDUE",
-    tx: PrismaTransaction = prisma
-  ) {
-    return tx.cardInvoice.update({
-      where: {
-        id: invoiceId,
-      },
-      data: {
-        status,
-      },
-    });
-  }
-
-  async markAsPaid(invoiceId: string, tx: PrismaTransaction = prisma) {
-    return tx.cardInvoice.update({
-      where: {
-        id: invoiceId,
-      },
-      data: {
-        status: "PAID",
-        paidAt: new Date(),
-      },
-      include: {
-        installments: {
-          orderBy: {
-            installmentNumber: "asc",
-          },
-          include: {
-            transaction: true,
-          },
-        },
-      },
     });
   }
 

@@ -135,6 +135,8 @@ model Transaction {
   sourceAccountId      String? @map("source_account_id")
   destinationAccountId String? @map("destination_account_id")
   cardId               String? @map("card_id")
+  /// Preenchido só em pagamento de fatura.
+  cardInvoiceId        String? @map("card_invoice_id")
 
   type   TransactionType
   status TransactionStatus @default(PAID)
@@ -158,7 +160,9 @@ model Transaction {
   card                Card?                @relation(fields: [cardId], references: [id])
   installments        Installment[]
   subscriptionCharges SubscriptionCharge[]
+  paidInvoice         CardInvoice?         @relation("InvoicePayments", fields: [cardInvoiceId], references: [id])
 
+  @@index([cardInvoiceId])
   @@map("transactions")
 }
 
@@ -339,6 +343,7 @@ model CardInvoice {
   dueDate     DateTime @map("due_date")
 
   totalAmount Decimal           @default(0) @map("total_amount")
+  paidAmount  Decimal           @default(0) @map("paid_amount")
   status      CardInvoiceStatus @default(OPEN)
 
   paidAt DateTime? @map("paid_at")
@@ -349,6 +354,7 @@ model CardInvoice {
   workspace    Workspace     @relation(fields: [workspaceId], references: [id])
   card         Card          @relation(fields: [cardId], references: [id])
   installments Installment[]
+  payments     Transaction[] @relation("InvoicePayments")
 
   @@unique([cardId, referenceMonth, referenceYear])
   @@map("card_invoices")

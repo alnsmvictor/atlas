@@ -19,7 +19,7 @@ import { MotionService } from "../../../../shared/motion/motion";
 import { SlidingPillDirective } from "../../../../shared/motion/sliding-pill.directive";
 import { IconName } from "../../../../shared/components/icon/icons";
 import { getCategoryVisual } from "../../../../shared/utils/category-visual";
-import { availableBalance } from "../../../../shared/utils/finance";
+import { availableBalance, invoiceDue } from "../../../../shared/utils/finance";
 import { accountVisual } from "../../../../shared/utils/wallet-visual";
 import { EmptyStartComponent } from "../../components/empty-start/empty-start.component";
 
@@ -77,16 +77,17 @@ export class DashboardPage implements OnInit, OnDestroy {
   readonly transactionCount = computed(() => this.overview()?.summary.transactions ?? 0);
   readonly goals = computed(() => this.allGoals().filter((goal) => goal.status === "ACTIVE").slice(0, 3));
   readonly invested = computed(() => this.toNumber(this.investments()?.currentPortfolioValue));
-  readonly netWorth = computed(() => this.toNumber(this.overview()?.summary.balance) + this.invested() - this.invoice().total);
+  readonly netWorth = computed(() => this.toNumber(this.overview()?.summary.balance) + this.invested() - this.cardDebt());
+
+  /** Tudo que falta pagar nos cartões, inclusive as parcelas das próximas faturas. */
+  readonly cardDebt = computed(() => this.cards().reduce((sum, card) => sum + Math.max(0, this.toNumber(card.usedLimit)), 0));
 
   readonly invoice = computed(() => {
-    const open = this.cards()
-      .map((card) => this.getPeriodInvoice(card))
-      .filter((invoice): invoice is CardInvoice => invoice !== null && invoice.status !== "PAID");
+    const open = this.cards().flatMap((card) => this.getPeriodInvoices(card));
     const due = open.map((invoice) => this.parseDate(invoice.dueDate)).sort((a, b) => a.getTime() - b.getTime())[0];
 
     return {
-      total: open.reduce((sum, invoice) => sum + Math.max(0, this.toNumber(invoice.totalAmount)), 0),
+      total: open.reduce((sum, invoice) => sum + invoiceDue(invoice), 0),
       due: due ? this.formatDay(due) : "Sem fatura",
       deadline: due ? this.formatDeadline(due) : "—",
     };
@@ -334,10 +335,11 @@ export class DashboardPage implements OnInit, OnDestroy {
     this.errorMessage.set(message);
   }
 
-  private getPeriodInvoice(card: Card): CardInvoice | null {
-    const [year, month] = this.month().split("-").map(Number);
-    const invoice = card.invoices?.find((item) => item.referenceYear === year && item.referenceMonth === month);
-    return invoice ?? card.currentInvoice ?? null;
+  /** O que falta pagar e vence no mês escolhido; se nada vence nele, a próxima fatura do cartão. */
+  private getPeriodInvoices(card: Card): CardInvoice[] {
+    const unpaid = (card.invoices ?? []).filter((invoice) => invoiceDue(invoice) > 0 && invoice.dueDate.startsWith(this.month()));
+    if (unpaid.length) return unpaid;
+    return card.currentInvoice && card.currentInvoice.status !== "PAID" ? [card.currentInvoice] : [];
   }
 
   private formatDeadline(due: Date): string {

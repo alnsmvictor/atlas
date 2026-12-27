@@ -32,6 +32,8 @@ export interface CardInvoice {
   closingDate: string;
   dueDate: string;
   totalAmount: string;
+  /** Quanto já foi pago. Uma fatura paga antes de fechar reabre se entrar outra compra. */
+  paidAmount?: string;
   status: CardInvoiceStatus;
   paidAt: string | null;
   installments?: CardInvoiceInstallment[];

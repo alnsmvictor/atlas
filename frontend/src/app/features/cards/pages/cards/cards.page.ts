@@ -12,7 +12,7 @@ import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
 import { MotionService } from "../../../../shared/motion/motion";
 import { SlidingPillDirective } from "../../../../shared/motion/sliding-pill.directive";
 import { getCategoryVisual } from "../../../../shared/utils/category-visual";
-import { dayMonth, invoiceTotal, money, parseDay, toNumber } from "../../../../shared/utils/finance";
+import { dayMonth, invoiceDue, invoiceTotal, money, parseDay, toNumber } from "../../../../shared/utils/finance";
 import { cardVisual } from "../../../../shared/utils/wallet-visual";
 import { CardDeleteComponent } from "../../components/card-delete/card-delete.component";
 import { CardFormComponent } from "../../components/card-form/card-form.component";
@@ -110,7 +110,8 @@ export class CardsPage implements OnInit {
       isPaid: invoice.status === "PAID",
       isOverdue: invoice.status === "OVERDUE",
       title: invoice.status === "PAID" ? `Fatura de ${invoiceName(invoice)}` : invoiceTitle(invoice.status),
-      total: invoiceTotal(invoice),
+      total: invoice.status === "PAID" ? invoiceTotal(invoice) : invoiceDue(invoice),
+      alreadyPaid: invoice.status === "PAID" ? 0 : toNumber(invoice.paidAmount),
       opening: dayMonth(parseDay(invoice.openingDate)),
       closing: dayMonth(parseDay(invoice.closingDate)),
       due: dayMonth(parseDay(invoice.dueDate)),
