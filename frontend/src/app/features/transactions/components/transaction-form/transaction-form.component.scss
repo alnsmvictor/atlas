@@ -188,4 +188,14 @@ button:disabled { cursor: wait; opacity: 0.6; }
   .stub__rows > div { height: 42px; }
   .stub__rows dd { font-size: 15px; line-height: 20px; }
   .stub__change { gap: 6px; dt { font-size: 14px; } dd { font-size: 15px; } > div + div dd { font-size: 17px; line-height: 23px; } }
+
+  // Editar tem menos linhas no canhoto, então o protótipo dá mais corpo aos valores.
+  .is-edit {
+    .amount { b { font-size: 28px; } input { height: 53px; font-size: 44px; letter-spacing: -1.6px; } }
+    .stub__value { font-size: 40px; line-height: 48px; letter-spacing: -1.6px; }
+    .stub__main { gap: 8px; p { font-size: 15px; line-height: 20px; } }
+    .stub__rows > div { height: 54px; }
+    .stub__rows dd { font-size: 17px; line-height: 23px; }
+    .stub__change { gap: 8px; dt { font-size: 15px; } dd { font-size: 16px; line-height: 22px; } > div + div dd { font-size: 20px; line-height: 27px; } }
+  }
 }

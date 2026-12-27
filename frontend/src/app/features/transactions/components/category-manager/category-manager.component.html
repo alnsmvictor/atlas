@@ -26,7 +26,7 @@
           <p><span class="pointer">Escolha um carimbo</span><span class="touch">Toque em um carimbo</span> para editar</p>
         </header>
         @for (group of groups(); track group.type) {
-          <section>
+          <section [class.is-empty]="!group.stamps.length">
             <h4>{{ group.title }}</h4>
             @if (group.stamps.length) {
               <ul class="stamps">
@@ -94,11 +94,11 @@
         <span>Cor</span>
         <div class="colors" role="group" aria-label="Cor">
           @for (color of colors; track color.value) {
-            <button type="button" [attr.aria-label]="color.label" [attr.aria-pressed]="value().color.toUpperCase() === color.value" (click)="chooseColor(color.value)"><i [style.background]="color.value"></i></button>
+            <button type="button" [attr.aria-label]="color.label" [attr.aria-pressed]="value().color.toUpperCase() === color.value" (click)="chooseColor(color.value)"><i [style.background]="color.value" [style.color]="inkOn(color.value)">@if (value().color.toUpperCase() === color.value) { <app-icon name="check-bold" [size]="18" /> }</i></button>
           }
           <label class="colors__custom" [class.is-active]="isCustomColor()">
             <input type="color" aria-label="Outra cor" [value]="value().color" (change)="chooseColor($any($event.target).value)" />
-            <i [style.background]="isCustomColor() ? value().color : '#4b3fb5'"><app-icon name="palette-fill" /></i>
+            <i [style.background]="isCustomColor() ? value().color : null"><app-icon name="palette-fill" /></i>
           </label>
         </div>
       </div>

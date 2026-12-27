@@ -1,7 +1,7 @@
 <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="transaction-form-title">
   <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" (click)="close()"></button>
 
-  <form class="slip" [formGroup]="form" (ngSubmit)="submit()">
+  <form class="slip" [class.is-edit]="isEdit()" [formGroup]="form" (ngSubmit)="submit()">
     <header class="slip__mobile-top">
       <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
       <strong>{{ isEdit() ? "Editar transação" : "Nova transação" }}</strong>

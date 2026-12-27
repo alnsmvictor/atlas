@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from "@angular/common";
 import { HttpErrorResponse } from "@angular/common/http";
+import { inkOn } from "../../../../shared/utils/color";
 import { AfterViewInit, Component, ElementRef, HostListener, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
@@ -56,6 +57,7 @@ export class CategoryManagerComponent implements AfterViewInit {
   readonly landedId = signal("");
 
   readonly icons = CATEGORY_ICONS;
+  readonly inkOn = inkOn;
   readonly colors = [
     { value: DEFAULT_CATEGORY_COLOR, label: "Verde" },
     { value: "#3B82F6", label: "Azul" },
