@@ -1,165 +1,109 @@
-import { CommonModule } from "@angular/common";
-import { Component, OnInit, inject, signal } from "@angular/core";
-import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
-import { Router } from "@angular/router";
-import { finalize } from "rxjs";
-import { User } from "../../../../core/models/user.model";
-import { AuthService } from "../../../../core/services/auth.service";
+import { HttpErrorResponse } from "@angular/common/http";
+import { Component, OnInit, computed, inject, signal } from "@angular/core";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
+import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
+import { finalize, map } from "rxjs";
 import { UsersService } from "../../../../core/services/users.service";
+import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { apiErrorMessage } from "../../../../shared/utils/finance";
+import { ProfileDeleteComponent } from "../../components/profile-delete/profile-delete.component";
 
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const TEETH = 52;
+
+/** A rotuladora: o disco gira até a inicial do nome e as fitas são cortadas quando o perfil é salvo. */
 @Component({
   selector: "app-profile-settings-page",
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule, IconComponent, ProfileDeleteComponent],
   templateUrl: "./profile-settings.page.html",
   styleUrl: "./profile-settings.page.scss",
 })
 export class ProfileSettingsPage implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly usersService = inject(UsersService);
-  private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
 
-  readonly user = signal<User | null>(null);
-  readonly isLoading = signal(false);
+  readonly user = this.usersService.current;
+  readonly hasLoaded = signal(false);
   readonly isSaving = signal(false);
-  readonly isDeleting = signal(false);
-  readonly isDeleteModalOpen = signal(false);
+  readonly wasSubmitted = signal(false);
+  readonly isCut = signal(false);
+  readonly isDeleteOpen = signal(false);
+  readonly loadError = signal(false);
   readonly errorMessage = signal("");
-  readonly successMessage = signal("");
-  readonly deleteErrorMessage = signal("");
 
-  readonly profileForm = this.formBuilder.nonNullable.group({
-    name: ["", [Validators.required, Validators.minLength(2)]],
-    email: ["", [Validators.required, Validators.email]],
+  readonly form = this.formBuilder.nonNullable.group({ name: [""], email: [""] });
+  readonly value = toSignal(this.form.valueChanges.pipe(map(() => this.form.getRawValue())), { initialValue: this.form.getRawValue() });
+
+  readonly letters = LETTERS.map((letter, index) => ({ letter, angle: (index * 360) / LETTERS.length }));
+  readonly teeth = Array.from({ length: TEETH }, (_, index) => (index * 360) / TEETH);
+
+  /** Sem nome, a rotuladora continua na última letra que mostrou. */
+  readonly initial = signal("A");
+  /** Ângulo acumulado, para o disco girar sempre pelo caminho mais curto. */
+  readonly turn = signal(0);
+
+  readonly nameError = computed(() => {
+    const { length } = this.value().name.trim();
+    return length === 0 ? "Informe seu nome." : length < 2 ? "Use pelo menos 2 caracteres." : "";
+  });
+  readonly emailError = computed(() => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(this.value().email.trim()) ? "" : "Informe um e-mail válido."));
+  readonly createdAt = computed(() => {
+    const date = this.user()?.createdAt;
+    return date ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "long", year: "numeric" }).format(new Date(date)) : "–";
   });
 
-  readonly deleteForm = this.formBuilder.nonNullable.group({
-    confirmationEmail: ["", [Validators.required]],
-  });
-
-  canDelete(): boolean {
-    const email = this.user()?.email ?? "";
-    return this.deleteForm.controls.confirmationEmail.value.trim().toLowerCase() === email.toLowerCase();
+  constructor() {
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(({ name }) => {
+      this.isCut.set(false);
+      this.dial(name ?? "");
+    });
   }
 
   ngOnInit(): void {
-    this.loadProfile();
+    this.load();
   }
 
-  loadProfile(): void {
-    this.isLoading.set(true);
+  load(): void {
+    this.loadError.set(false);
+    this.usersService
+      .me()
+      .pipe(finalize(() => this.hasLoaded.set(true)))
+      .subscribe({
+        next: ({ name, email }) => this.form.reset({ name, email }),
+        error: () => this.loadError.set(true),
+      });
+  }
+
+  submit(): void {
+    this.wasSubmitted.set(true);
     this.errorMessage.set("");
-    this.successMessage.set("");
-
-    this.usersService.me().pipe(
-      finalize(() => {
-        this.isLoading.set(false);
-      })
-    ).subscribe({
-      next: (user) => {
-        this.user.set(user);
-        this.profileForm.reset({
-          name: user.name,
-          email: user.email,
-        });
-      },
-      error: () => {
-        this.errorMessage.set("Nao foi possivel carregar seu perfil.");
-      },
-    });
-  }
-
-  submitProfile(): void {
-    if (this.profileForm.invalid) {
-      this.profileForm.markAllAsTouched();
-      this.errorMessage.set("Preencha nome e email corretamente.");
-      return;
-    }
-
-    const formValue = this.profileForm.getRawValue();
+    if (this.isSaving() || this.nameError() || this.emailError()) return;
 
     this.isSaving.set(true);
-    this.errorMessage.set("");
-    this.successMessage.set("");
-
-    this.usersService.updateProfile({
-      name: formValue.name.trim(),
-      email: formValue.email.trim(),
-    }).pipe(
-      finalize(() => {
-        this.isSaving.set(false);
-      })
-    ).subscribe({
-      next: (user) => {
-        this.user.set(user);
-        this.profileForm.reset({
-          name: user.name,
-          email: user.email,
-        });
-        this.successMessage.set("Perfil atualizado com sucesso.");
-      },
-      error: () => {
-        this.errorMessage.set("Nao foi possivel salvar seu perfil.");
-      },
-    });
+    this.usersService
+      .updateProfile({ name: this.value().name.trim(), email: this.value().email.trim() })
+      .pipe(finalize(() => this.isSaving.set(false)))
+      .subscribe({
+        next: ({ name, email }) => {
+          this.form.reset({ name, email });
+          this.wasSubmitted.set(false);
+          this.isCut.set(true);
+        },
+        error: (error: HttpErrorResponse) => this.errorMessage.set(apiErrorMessage(error, "Não foi possível salvar seu perfil. Tente de novo.")),
+      });
   }
 
-  openDeleteModal(): void {
-    this.deleteErrorMessage.set("");
-    this.deleteForm.reset({ confirmationEmail: "" });
-    this.isDeleteModalOpen.set(true);
-  }
-
-  closeDeleteModal(): void {
-    if (this.isDeleting()) {
+  private dial(name: string): void {
+    const letter = name.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").charAt(0).toUpperCase();
+    const index = LETTERS.indexOf(letter);
+    if (index < 0) {
+      if (letter) this.initial.set(letter);
       return;
     }
-
-    this.isDeleteModalOpen.set(false);
-    this.deleteErrorMessage.set("");
-    this.deleteForm.reset({ confirmationEmail: "" });
-  }
-
-  deleteAccount(): void {
-    if (!this.canDelete()) {
-      this.deleteForm.markAllAsTouched();
-      this.deleteErrorMessage.set("Digite seu email para confirmar a exclusao.");
-      return;
-    }
-
-    this.isDeleting.set(true);
-    this.deleteErrorMessage.set("");
-
-    this.usersService.deleteAccount().pipe(
-      finalize(() => {
-        this.isDeleting.set(false);
-      })
-    ).subscribe({
-      next: () => {
-        this.authService.logout();
-        this.router.navigateByUrl("/login");
-      },
-      error: () => {
-        this.deleteErrorMessage.set("Nao foi possivel excluir sua conta.");
-      },
-    });
-  }
-
-  hasProfileError(field: keyof typeof this.profileForm.controls, error: string): boolean {
-    const control = this.profileForm.controls[field];
-    return control.hasError(error) && (control.dirty || control.touched);
-  }
-
-  formatDate(value: string | null | undefined): string {
-    if (!value) {
-      return "--";
-    }
-
-    return new Intl.DateTimeFormat("pt-BR", {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    }).format(new Date(value));
+    const target = (-index * 360) / LETTERS.length;
+    const difference = ((((target - this.turn()) % 360) + 540) % 360) - 180;
+    this.turn.set(this.turn() + difference);
+    this.initial.set(letter);
   }
 }

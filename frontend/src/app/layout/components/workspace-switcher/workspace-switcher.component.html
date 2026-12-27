@@ -1,0 +1,32 @@
+<div class="dialog" role="dialog" aria-modal="true" aria-label="Trocar de espaço">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
+  <section class="tray" [class.is-empty]="!workspaces().length" [style.--left.px]="left()" [style.--height.px]="height()">
+    <div class="slot"><i></i></div>
+    <button #selector class="selector" type="button" aria-label="Fechar a troca de espaço" (click)="close()">
+      @if (inserted(); as current) { <span class="seal" [style.background]="current.kind.color"><app-icon [name]="current.kind.icon" [size]="17" /></span><strong>{{ current.workspace.name }}</strong> } @else { <strong>Nenhum espaço</strong> }
+      <app-icon name="caret-up-bold" [size]="13" />
+    </button>
+
+    @if (!workspaces().length) {
+      <h2>Nenhum espaço encontrado</h2>
+      <p class="lost">Sem um espaço, o Atlas não tem de onde ler suas contas e transações.</p>
+    } @else {
+      <ul>
+        @for (cartridge of cartridges(); track cartridge.workspace.id) {
+          <li class="cartridge" [class.is-inserted]="cartridge.isInserted" [style.--x.px]="cartridge.x" [style.--y.px]="cartridge.y" [style.--color]="cartridge.kind.color">
+            <i class="contacts"></i>
+            <div class="case">
+              <div class="label"><app-icon [name]="cartridge.kind.icon" [size]="30" /><div><strong>{{ cartridge.workspace.name }}</strong><span>{{ cartridge.kind.label }}</span><span>{{ cartridge.role }}</span></div></div>
+              @if (cartridge.isInserted) {
+                <p class="state" role="status">@if (nextId()) { Abrindo… } @else { <app-icon name="check-bold" [size]="16" /><span>Aberto<span class="wide">&nbsp;agora</span></span> }</p>
+              } @else {
+                <button class="state" type="button" [disabled]="nextId() !== null" [attr.aria-label]="'Abrir ' + cartridge.workspace.name" (click)="open(cartridge.workspace)">Abrir</button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+      <p class="message" aria-live="polite">{{ message() }}</p>
+    }
+  </section>
+</div>

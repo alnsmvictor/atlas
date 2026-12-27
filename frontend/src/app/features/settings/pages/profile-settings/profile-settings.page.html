@@ -1,128 +1,63 @@
-<div class="profile-page">
-  <header class="profile-header">
-    <div>
-      <span>Configuracoes</span>
-      <h1>Perfil</h1>
-      <p>Atualize seus dados basicos de acesso ao Atlas.</p>
-    </div>
-  </header>
+<div class="page">
+  <h1>Configurações</h1>
 
-  <section class="profile-state" *ngIf="isLoading()">
-    <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
-    <p>Carregando perfil...</p>
-  </section>
+  @if (!hasLoaded()) {
+    <div role="status"><span class="sr-only">Carregando seu perfil…</span><i class="skeleton"></i></div>
+  } @else if (loadError()) {
+    <section class="state" role="alert"><p>Não foi possível carregar seu perfil.</p><button type="button" (click)="load()">Tentar de novo</button></section>
+  } @else {
+    <form class="labeler" [formGroup]="form" (ngSubmit)="submit()" [class.is-cut]="isCut()">
+      <div class="body" aria-hidden="true">
+        <i class="exit"></i><i class="exit exit--second"></i>
+        <svg class="arrow" viewBox="0 0 28 20"><path d="M0 0h28l-14 20z" /></svg>
+        <svg class="dial" viewBox="0 0 392 392">
+          <circle cx="196" cy="196" r="196" fill="#0f7a4b" />
+          <g class="wheel" [style.transform]="'rotate(' + turn() + 'deg)'">
+            @for (angle of teeth; track angle) { <circle cx="196" cy="0" r="5.5" fill="#0b5f3a" [attr.transform]="'rotate(' + angle + ' 196 196)'" /> }
+            <image href="/images/disco-letras.webp" width="392" height="392" />
+            @for (item of letters; track item.letter) { <text x="196" y="34" [attr.transform]="'rotate(' + item.angle + ' 196 196)'">{{ item.letter }}</text> }
+          </g>
+          <circle class="chosen" cx="196" cy="27.4" r="22.5" />
+          <text class="chosen__letter" x="196" y="36.5">{{ initial() }}</text>
+          <circle class="core" cx="196" cy="196" r="121.5" />
+          <text class="initial" x="196" y="240">{{ initial() }}</text>
+        </svg>
+      </div>
 
-  <div class="profile-alert profile-alert--error" *ngIf="!isLoading() && errorMessage()" role="alert">
-    <span class="material-symbols-outlined" aria-hidden="true">error</span>
-    <p>{{ errorMessage() }}</p>
-  </div>
+      <div class="content">
+        <h2>Perfil</h2>
+        <p>Nome e e-mail usados para identificar sua conta.</p>
 
-  <div class="profile-alert profile-alert--success" *ngIf="!isLoading() && successMessage()" role="status">
-    <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-    <p>{{ successMessage() }}</p>
-  </div>
+        <div class="field" [class.is-invalid]="wasSubmitted() && nameError()">
+          <label for="profile-name">Nome</label>
+          <div class="tape"><i></i><input id="profile-name" type="text" formControlName="name" maxlength="80" placeholder="Seu nome" autocomplete="name" /></div>
+          @if (wasSubmitted() && nameError(); as error) { <small role="alert" animate.enter="error-enter"><app-icon name="warning-circle-fill" [size]="16" />{{ error }}</small> }
+        </div>
+        <div class="field" [class.is-invalid]="wasSubmitted() && emailError()">
+          <label for="profile-email">E-mail</label>
+          <div class="tape"><i></i><input id="profile-email" type="email" formControlName="email" maxlength="120" placeholder="voce@email.com" autocomplete="email" /></div>
+          @if (wasSubmitted() && emailError(); as error) { <small role="alert" animate.enter="error-enter"><app-icon name="warning-circle-fill" [size]="16" />{{ error }}</small> }
+        </div>
 
-  <ng-container *ngIf="!isLoading()">
-    <section class="profile-grid">
-      <article class="profile-panel">
-        <header>
-          <div class="profile-avatar" aria-hidden="true">
-            {{ (user()?.name || "Usuario").charAt(0).toUpperCase() }}
-          </div>
-          <div>
-            <h2>{{ user()?.name || "Usuario" }}</h2>
-            <p>{{ user()?.email || "email nao informado" }}</p>
-          </div>
-        </header>
-
-        <dl class="profile-meta">
-          <div>
-            <dt>Conta criada em</dt>
-            <dd>{{ formatDate(user()?.createdAt) }}</dd>
-          </div>
-          <div>
-            <dt>Status</dt>
-            <dd>Ativa</dd>
-          </div>
+        <dl>
+          <div><dt>Conta criada em</dt><dd>{{ createdAt() }}</dd></div>
+          <div><dt>Status</dt><dd>Ativa</dd></div>
         </dl>
-      </article>
+        @if (isCut()) { <p class="notice" role="status" animate.enter="fade-enter"><app-icon name="check-circle-fill" [size]="20" />Perfil atualizado com sucesso.</p> }
+        @if (errorMessage()) { <p class="notice notice--error" role="alert" animate.enter="fade-enter"><app-icon name="warning-circle-fill" [size]="20" />{{ errorMessage() }}</p> }
+        <button class="save" type="submit" [disabled]="isSaving()"><app-icon name="scissors-bold" [size]="17" />{{ isSaving() ? "Salvando…" : "Salvar alterações" }}</button>
+      </div>
+    </form>
 
-      <article class="profile-panel">
-        <header>
-          <div>
-            <h2>Dados pessoais</h2>
-            <p>Nome e email usados para identificar sua conta.</p>
-          </div>
-        </header>
-
-        <form class="profile-form" [formGroup]="profileForm" (ngSubmit)="submitProfile()">
-          <label class="profile-field">
-            <span>Nome</span>
-            <input type="text" formControlName="name" placeholder="Seu nome" />
-            <small *ngIf="hasProfileError('name', 'required')">Informe seu nome.</small>
-            <small *ngIf="hasProfileError('name', 'minlength')">Use pelo menos 2 caracteres.</small>
-          </label>
-
-          <label class="profile-field">
-            <span>Email</span>
-            <input type="email" formControlName="email" placeholder="voce@email.com" />
-            <small *ngIf="hasProfileError('email', 'required')">Informe seu email.</small>
-            <small *ngIf="hasProfileError('email', 'email')">Informe um email valido.</small>
-          </label>
-
-          <footer class="profile-actions">
-            <button class="profile-primary-action" type="submit" [disabled]="isSaving()">
-              <span class="profile-spinner" *ngIf="isSaving()" aria-hidden="true"></span>
-              <span>{{ isSaving() ? 'Salvando...' : 'Salvar alteracoes' }}</span>
-            </button>
-          </footer>
-        </form>
-      </article>
-
-      <article class="danger-panel">
-        <div>
-          <h2>Excluir conta</h2>
-          <p>Remove seu usuario e todos os dados dos workspaces que pertencem a esta conta.</p>
-        </div>
-        <button type="button" (click)="openDeleteModal()">
-          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-          <span>Excluir minha conta</span>
-        </button>
-      </article>
+    <section class="danger">
+      <div><h2>Excluir conta</h2><p>Remove seu usuário e todos os dados dos espaços que pertencem a esta conta.</p></div>
+      <button type="button" (click)="isDeleteOpen.set(true)"><app-icon name="trash-fill" [size]="17" />Excluir minha conta</button>
     </section>
-  </ng-container>
-
-  <div class="profile-modal" *ngIf="isDeleteModalOpen()" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
-    <button class="profile-modal__backdrop" type="button" aria-label="Cancelar exclusao" (click)="closeDeleteModal()"></button>
-
-    <section class="profile-modal__sheet">
-      <header>
-        <span class="material-symbols-outlined" aria-hidden="true">warning</span>
-        <div>
-          <h2 id="delete-account-title">Excluir conta permanentemente</h2>
-          <p>Esta acao remove seu usuario e todos os dados financeiros vinculados aos seus workspaces.</p>
-        </div>
-      </header>
-
-      <form class="profile-delete-form" [formGroup]="deleteForm" (ngSubmit)="deleteAccount()">
-        <label class="profile-field">
-          <span>Digite seu email para confirmar</span>
-          <input type="email" formControlName="confirmationEmail" [placeholder]="user()?.email || 'email'" />
-        </label>
-
-        <div class="profile-alert profile-alert--error" *ngIf="deleteErrorMessage()" role="alert">
-          <span class="material-symbols-outlined" aria-hidden="true">error</span>
-          <p>{{ deleteErrorMessage() }}</p>
-        </div>
-
-        <footer class="profile-actions">
-          <button class="profile-secondary-action" type="button" (click)="closeDeleteModal()" [disabled]="isDeleting()">Cancelar</button>
-          <button class="profile-danger-action" type="submit" [disabled]="isDeleting() || !canDelete()">
-            <span class="profile-spinner" *ngIf="isDeleting()" aria-hidden="true"></span>
-            <span>{{ isDeleting() ? 'Excluindo...' : 'Excluir definitivamente' }}</span>
-          </button>
-        </footer>
-      </form>
-    </section>
-  </div>
+  }
 </div>
+
+@if (isDeleteOpen()) {
+  @if (user(); as current) {
+    <app-profile-delete animate.leave="window-leave" [email]="current.email" (closed)="isDeleteOpen.set(false)" />
+}
+}

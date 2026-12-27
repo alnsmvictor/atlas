@@ -86,6 +86,7 @@ export const routes: Routes = [
       },
       {
         path: "settings",
+        data: { title: "Configurações" },
         loadComponent: () =>
           import("./features/settings/pages/profile-settings/profile-settings.page").then(
             (m) => m.ProfileSettingsPage,

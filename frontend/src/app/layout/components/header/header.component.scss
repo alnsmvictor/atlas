@@ -150,10 +150,6 @@ button {
   }
 }
 
-.menu--workspace {
-  width: 280px;
-}
-
 .menu--period {
   width: 260px;
   gap: 10px;
@@ -166,39 +162,6 @@ button {
     background: var(--atlas-background);
     border: 0;
     border-radius: 12px;
-  }
-}
-
-.menu__item {
-  display: flex;
-  min-height: 52px;
-  align-items: center;
-  gap: 12px;
-  padding: 0 12px;
-  color: var(--atlas-text);
-  font-size: 15px;
-  font-weight: 600;
-  text-align: left;
-  background: none;
-  border: 0;
-  border-radius: 12px;
-
-  span:nth-child(2) {
-    flex: 1;
-  }
-
-  &:hover {
-    background: var(--atlas-background);
-  }
-}
-
-.menu__item--active,
-.menu__item--active:hover {
-  color: var(--atlas-primary);
-  background: var(--atlas-primary-soft);
-
-  .chip__seal {
-    background: var(--atlas-surface);
   }
 }
 

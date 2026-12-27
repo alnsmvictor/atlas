@@ -4,27 +4,11 @@
 
   <div class="header__context">
     <div class="menu-anchor" (click)="$event.stopPropagation()">
-      <button class="chip chip--workspace" type="button" aria-label="Trocar de espaço" [attr.aria-expanded]="isWorkspaceMenuOpen" (click)="toggleWorkspaceMenu($event)">
+      <button class="chip chip--workspace" type="button" aria-label="Trocar de espaço" aria-haspopup="dialog" [attr.aria-expanded]="workspaceAnchor() !== null" (click)="openWorkspaces($event)">
         <span class="chip__seal"><app-icon name="lock-key-fill" [size]="16" /></span>
         <span class="chip__name">{{ getSelectedWorkspaceName() }}</span>
         <app-icon class="chip__caret" name="caret-down-bold" [size]="14" />
       </button>
-
-      @if (isWorkspaceMenuOpen) {
-        <div class="menu menu--workspace" animate.enter="menu-enter">
-          @for (workspace of workspaces(); track workspace.id) {
-            <button type="button" class="menu__item" [class.menu__item--active]="workspace.id === selectedWorkspace()?.id" (click)="selectWorkspace(workspace, $event)">
-              <span class="chip__seal"><app-icon name="lock-key-fill" [size]="16" /></span>
-              <span>{{ workspace.name }}</span>
-              @if (workspace.id === selectedWorkspace()?.id) {
-                <app-icon name="check-bold" [size]="16" />
-              }
-            </button>
-          } @empty {
-            <p>Nenhum espaço encontrado</p>
-          }
-        </div>
-      }
     </div>
 
     <div class="menu-anchor" (click)="$event.stopPropagation()">
@@ -59,3 +43,7 @@
     <span class="header__avatar">{{ getUserInitial() }}</span>
   </a>
 </header>
+
+@if (workspaceAnchor(); as anchor) {
+  <app-workspace-switcher animate.leave="window-leave" [anchor]="anchor" [workspaces]="workspaces()" [currentId]="selectedWorkspace()?.id ?? null" (closed)="workspaceAnchor.set(null)" />
+}

@@ -2,18 +2,18 @@ import { Component, HostListener, OnInit, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from "@angular/router";
 import { filter, map, startWith } from "rxjs";
-import { User } from "../../../core/models/user.model";
 import { Workspace } from "../../../core/models/workspace.model";
 import { DashboardPeriodService } from "../../../core/services/dashboard-period.service";
 import { UsersService } from "../../../core/services/users.service";
 import { WorkspaceService } from "../../../core/services/workspace.service";
 import { IconComponent } from "../../../shared/components/icon/icon.component";
 import { LogoMarkComponent } from "../../../shared/components/logo-mark.component";
+import { WorkspaceSwitcherComponent } from "../workspace-switcher/workspace-switcher.component";
 
 @Component({
   selector: "app-header",
   standalone: true,
-  imports: [RouterLink, IconComponent, LogoMarkComponent],
+  imports: [RouterLink, IconComponent, LogoMarkComponent, WorkspaceSwitcherComponent],
   templateUrl: "./header.component.html",
   styleUrl: "./header.component.scss",
 })
@@ -33,8 +33,8 @@ export class HeaderComponent implements OnInit {
 
   readonly workspaces = signal<Workspace[]>([]);
   readonly selectedWorkspace = signal<Workspace | null>(null);
-  readonly currentUser = signal<User | null>(null);
-  isWorkspaceMenuOpen = false;
+  /** Aberto quando preenchido: a gaveta de espaços nasce em cima do botão. */
+  readonly workspaceAnchor = signal<DOMRect | null>(null);
   isPeriodMenuOpen = false;
   readonly selectedMonth = signal<string>("");
 
@@ -53,7 +53,6 @@ export class HeaderComponent implements OnInit {
   @HostListener("document:click")
   @HostListener("document:keydown.escape")
   closeMenus(): void {
-    this.isWorkspaceMenuOpen = false;
     this.isPeriodMenuOpen = false;
   }
 
@@ -70,16 +69,15 @@ export class HeaderComponent implements OnInit {
     });
   }
 
-  toggleWorkspaceMenu(event: MouseEvent): void {
+  openWorkspaces(event: MouseEvent): void {
     event.stopPropagation();
-    this.isWorkspaceMenuOpen = !this.isWorkspaceMenuOpen;
     this.isPeriodMenuOpen = false;
+    this.workspaceAnchor.set((event.currentTarget as HTMLElement).getBoundingClientRect());
   }
 
   togglePeriodMenu(event: MouseEvent): void {
     event.stopPropagation();
     this.isPeriodMenuOpen = !this.isPeriodMenuOpen;
-    this.isWorkspaceMenuOpen = false;
   }
 
   changeSelectedMonth(event: Event): void {
@@ -113,31 +111,17 @@ export class HeaderComponent implements OnInit {
     this.isPeriodMenuOpen = false;
   }
 
-  selectWorkspace(workspace: Workspace, event: MouseEvent): void {
-    event.stopPropagation();
-
-    if (workspace.id === this.selectedWorkspace()?.id) {
-      this.isWorkspaceMenuOpen = false;
-      return;
-    }
-
-    this.workspaceService.saveWorkspace(workspace.id);
-    this.selectedWorkspace.set(workspace);
-    this.isWorkspaceMenuOpen = false;
-    window.location.reload();
-  }
-
   getSelectedWorkspaceName(): string {
-    return this.selectedWorkspace()?.name || "Nenhum workspace";
+    return this.selectedWorkspace()?.name || "Nenhum espaço";
   }
 
   getFirstName(): string {
-    const [firstName] = (this.currentUser()?.name || "Usuário").trim().split(/\s+/);
+    const [firstName] = (this.usersService.current()?.name || "Usuário").trim().split(/\s+/);
     return firstName || "Usuário";
   }
 
   getUserName(): string {
-    return this.currentUser()?.name || "Usuário";
+    return this.usersService.current()?.name || "Usuário";
   }
 
   getUserInitial(): string {
@@ -150,14 +134,7 @@ export class HeaderComponent implements OnInit {
   }
 
   private loadCurrentUser(): void {
-    this.usersService.me().subscribe({
-      next: (user) => {
-        this.currentUser.set(user);
-      },
-      error: () => {
-        this.currentUser.set(null);
-      },
-    });
+    this.usersService.me().subscribe({ error: () => this.usersService.current.set(null) });
   }
 
   private syncSelectedWorkspace(workspaces: Workspace[]): void {
