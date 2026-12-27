@@ -1,0 +1,122 @@
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="budget-form-title">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
+
+  <form class="window" [class.is-split]="current() === 'split'" [style.--extra.px]="extraHeight()" (ngSubmit)="submit()">
+    <header class="top">
+      <h2 id="budget-form-title">{{ plan() ? "Editar orçamento" : "Novo orçamento" }}</h2>
+      <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+    </header>
+    <div class="steps" appSlidingPill="[aria-current=step]" role="group" aria-label="Passos">
+      @for (item of steps; track item.value; let i = $index) { <button type="button" [attr.aria-current]="item.value === current() ? 'step' : null" [attr.aria-pressed]="item.value === current()" (click)="goTo(item.value)"><b>{{ i + 1 }}</b>{{ item.label }}</button> }
+    </div>
+
+    <!-- A gaveta: em pé no computador, deitada no celular -->
+    <aside [class.is-over]="isOver() && current() === 'split'">
+      <div class="aside__title"><span>Orçamento-base</span><strong [appCountUp]="base()" [countFormat]="asMoney" [countDuration]="240"></strong></div>
+      @if (current() !== "base") { <b class="aside__note">{{ current() === "split" ? asPercent(total()) + " distribuídos" : shares().length + (shares().length === 1 ? " categoria" : " categorias") }}</b> }
+
+      <div class="tall" aria-hidden="true">
+        <div class="ruler">
+          @for (mark of quarters; track mark) { <span [style.top.px]="mark * drawing().scale"><em>{{ mark }}%</em></span> }
+          <i [style.height.px]="100 * drawing().scale" [style.background-size]="'8px ' + 5 * drawing().scale + 'px'"></i>
+        </div>
+        <i class="tall__mouth"></i>
+        <div class="tall__inside" [style.height.px]="current() === 'split' ? drawing().height + 4 : 504">
+          @switch (current()) {
+            @case ("base") { <p class="free"><strong>100%</strong><span>tudo livre</span></p> }
+            @case ("categories") { <div class="tags">@for (item of chosen(); track item.id) { <span animate.enter="tag-enter" animate.leave="fade-leave"><app-icon [name]="item.icon" [size]="20" [style.color]="item.color" /><strong>{{ item.name }}</strong></span> }</div> }
+            @case ("split") {
+              @for (block of drawing().blocks; track block.id; let i = $index) {
+                <div class="block" [style.top.px]="block.start + 1" [style.height.px]="block.height - 1.5" [style.background]="folderColor(block.color, 0)">@if (block.height > 44) { <strong>{{ block.name }}</strong><span>{{ asPercent(block.percentage) }}</span> }</div>
+                <i class="divider" [style.top.px]="block.end - 1.5"></i>
+              }
+              @if (isOver()) {
+                <p class="burst" [style.top.px]="100 * drawing().scale" [style.height.px]="(total() - 100) * drawing().scale"><strong>Passou {{ asPercent(total() - 100) }}</strong></p>
+              } @else if (drawing().free * drawing().scale > 50) {
+                <p class="free free--rest" [style.top.px]="drawing().end"><strong>{{ asPercent(drawing().free) }} livre</strong><span>{{ asMoney(base() * drawing().free / 100) }}</span></p>
+              }
+            }
+          }
+        </div>
+        <div class="tall__front"><i></i></div>
+      </div>
+
+      <div class="flat" aria-hidden="true">
+        <div class="flat__inside">
+          @switch (current()) {
+            @case ("base") { <p class="free"><strong>100% livre</strong></p> }
+            @case ("categories") { <div class="stickers">@for (item of chosen(); track item.id) { <span [style.background]="item.color" animate.enter="tag-enter"><app-icon [name]="item.icon" [size]="20" /></span> }</div> }
+            @case ("split") {
+              @for (item of chosen(); track item.id) { <span class="flat__block" [style.flex-basis.%]="item.percentage" [style.background]="folderColor(item.color, 0)">@if (item.percentage >= 11) { {{ asPercent(item.percentage) }} }</span> }
+              @if (drawing().free >= 30) { <p class="free"><strong>{{ asPercent(drawing().free) }} livre</strong><span>{{ asMoney(base() * drawing().free / 100) }}</span></p> }
+            }
+          }
+          @if (isOver() && current() === "split") { <b class="flat__burst">+{{ asPercent(total() - 100) }}</b> }
+        </div>
+        <div class="flat__ruler">@for (mark of quarters; track mark) { <span>{{ mark }}%</span> }</div>
+      </div>
+    </aside>
+
+    @if (current() === "split") {
+      <svg class="ribbons" width="86" [attr.height]="drawing().height + 200 + extraHeight()" aria-hidden="true">@for (block of drawing().blocks; track block.id) { <path [attr.d]="block.ribbon" [attr.fill]="block.color" /> }</svg>
+      <div class="handles">
+        @for (block of drawing().blocks; track block.id) {
+          @if (block.hasHandle) { <button type="button" tabindex="-1" data-still [style.top.px]="block.end - 9" [attr.aria-label]="'Puxar a divisória de ' + block.name" (pointerdown)="drag(block.id, $event)"><app-icon name="arrows-down-up-fill" [size]="12" /></button> }
+        }
+      </div>
+    }
+
+    <section class="content">
+      @switch (current()) {
+        @case ("base") {
+          <h3>Qual valor você quer dividir entre as categorias?</h3>
+          <label class="amount" [class.is-invalid]="stepError()"><span>R$</span><input appMoneyInput name="base" aria-label="Orçamento-base" autofocus [ngModel]="base()" (ngModelChange)="base.set($event); stepError.set('')" /></label>
+          @if (stepError()) { <small class="error" role="alert" animate.enter="error-enter">{{ stepError() }}</small> }
+          <p>Ele vale como 100% da gaveta. Você pode mudar esse valor depois.</p>
+        }
+        @case ("categories") {
+          <header class="chosen"><strong><span class="wide">{{ shares().length }} {{ shares().length === 1 ? "categoria escolhida" : "categorias escolhidas" }}</span><span class="narrow">{{ shares().length }} {{ shares().length === 1 ? "escolhida" : "escolhidas" }}</span></strong><button type="button" (click)="toggleAll()">{{ isEveryoneChosen() ? "Limpar" : "Selecionar todas" }}</button></header>
+          @if (stepError()) { <p class="alert" role="alert" animate.enter="error-enter"><app-icon name="warning-circle-fill" [size]="20" />{{ stepError() }}</p> }
+          <div class="options">
+            @for (option of options(); track option.id) {
+              <button type="button" [attr.aria-pressed]="isChosen(option.id)" (click)="toggle(option.id)">
+                <span class="seal" [style.background]="isChosen(option.id) ? option.color : '#84928b'"><app-icon [name]="option.icon" [size]="19" /></span><strong>{{ option.name }}</strong><i>@if (isChosen(option.id)) { <app-icon name="check-bold" [size]="13" /> }</i>
+              </button>
+            } @empty {
+              <p class="none">Você ainda não tem categorias de despesa. Crie a primeira em Transações, no botão Categorias.</p>
+            }
+          </div>
+        }
+        @case ("split") {
+          @if (isOver() || stepError()) {
+            <p class="alert" role="alert" animate.enter="error-enter"><app-icon name="warning-circle-fill" [size]="20" />{{ stepError() || "A soma dos percentuais não pode ultrapassar 100%." }}</p>
+          } @else {
+            <header class="spread"><strong>{{ asPercent(total()) }} distribuídos entre {{ shares().length }} {{ shares().length === 1 ? "categoria" : "categorias" }}</strong><strong [appCountUp]="base() * total() / 100" [countFormat]="asMoney" [countDuration]="240"></strong></header>
+          }
+          <ul>
+            @for (item of chosen(); track item.id) {
+              <li [class.is-invalid]="item.id === invalidId()" [class.is-focused]="item.id === focused()">
+                <span class="seal" [style.background]="item.color"><app-icon [name]="item.icon" [size]="19" /></span>
+                <div><strong>{{ item.name }}</strong><small>{{ asMoney(item.amount) }}</small></div>
+                <div class="stepper">
+                  <button type="button" [attr.aria-label]="'Diminuir ' + item.name" (click)="nudge(item.id, item.percentage, -1)"><app-icon name="minus-bold" [size]="14" /></button>
+                  <input type="text" inputmode="decimal" [attr.aria-label]="'Percentual de ' + item.name" [value]="asPercent(item.percentage)" (focus)="$any($event.target).select()" (change)="typeShare(item.id, $event)" (keydown.enter)="$event.preventDefault(); $any($event.target).blur()" />
+                  <button type="button" [attr.aria-label]="'Aumentar ' + item.name" (click)="nudge(item.id, item.percentage, 1)"><app-icon name="plus-bold" [size]="14" /></button>
+                </div>
+                <b>{{ asMoney(item.amount) }}</b>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+
+    <footer>
+      @if (plan()) { <button class="remove" type="button" [disabled]="isSaving()" (click)="deleteRequested.emit()">Excluir planejamento</button> }
+      <div>
+        <button class="button" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
+        <button class="button button--primary" type="submit" [disabled]="isSaving() || (current() === 'split' && isOver())">{{ current() !== "split" ? "Continuar" : isSaving() ? "Salvando…" : "Salvar planejamento" }}</button>
+      </div>
+    </footer>
+  </form>
+</div>

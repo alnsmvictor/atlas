@@ -1,4 +1,5 @@
 import { IconName } from "../components/icon/icons";
+import { mix, underWhiteText } from "./color";
 
 export interface CategoryVisual {
   icon: IconName;
@@ -19,9 +20,11 @@ const RULES: [RegExp, CategoryVisual][] = [
   [/salario|renda|freela|trabalho|work|payments|trending_up/, visual("briefcase-fill", "#07804c", "#e3f6eb")],
   [/assinatura|streaming|subscriptions|event_repeat/, visual("repeat-fill", "#4c5b54", "#f1f4f3")],
   [/viagem|ferias|flight|travel/, visual("airplane-tilt-fill", "#0b8e9b", "#e0f4f6")],
-  [/lazer|jogo|game|esports|movie/, visual("game-controller-fill", "#8453e8", "#f1ebfd")],
-  [/pet|cachorro|gato/, visual("paw-print-fill", "#7a5c46", "#f3ece7")],
+  [/lazer|cinema|ingresso/, visual("ticket-fill", "#8453e8", "#f1ebfd")],
+  [/jogo|game|esports|movie/, visual("game-controller-fill", "#8453e8", "#f1ebfd")],
+  [/pet|animal|animais|cachorro|gato/, visual("paw-print-fill", "#7a5c46", "#f3ece7")],
   [/presente|gift|redeem/, visual("gift-fill", "#d34a8c", "#fce9f2")],
+  [/imposto|taxa|tributo/, visual("receipt-fill", "#4c5b54", "#f1f4f3")],
   [/investimento|monitoring/, visual("chart-line-up-fill", "#4c5b54", "#f1f4f3")],
 ];
 
@@ -93,3 +96,21 @@ export function getCategoryVisual(
   if (type === "INCOME") return INCOME;
   return visual("tag-fill", color ?? "#4c5b54", `${color ?? "#4c5b54"}1f`);
 }
+
+/** Versão cheia das cores automáticas, para selos e pastas com texto branco em cima. */
+const SOLID: Record<string, string> = {
+  "#3b6fe0": "#3563cc",
+  "#a67a00": "#856200",
+  "#d9780b": "#b45f06",
+  "#8453e8": "#7440d6",
+  "#0b8e9b": "#0b7681",
+  "#d34a8c": "#b83674",
+};
+
+export const solidColor = (visual: Pick<CategoryVisual, "color">): string => SOLID[visual.color] ?? underWhiteText(visual.color, 4.5);
+
+/** As pastas alternam dois tons da mesma cor, para uma não se confundir com a outra. */
+export const folderColor = (solid: string, index: number): string => {
+  const light = mix(solid, "#ffffff", 0.93);
+  return index % 2 ? mix(light, "#000000", 0.86) : light;
+};

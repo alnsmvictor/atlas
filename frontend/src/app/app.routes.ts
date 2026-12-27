@@ -61,6 +61,7 @@ export const routes: Routes = [
       },
       {
         path: "category-spending",
+        data: { title: "Gastos por categoria" },
         loadComponent: () =>
           import("./features/category-spending/pages/category-spending/category-spending.page").then(
             (m) => m.CategorySpendingPage,

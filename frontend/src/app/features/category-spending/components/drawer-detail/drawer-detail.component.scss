@@ -1,0 +1,37 @@
+@use "../../../../../styles/drawer";
+:host { font-size: 15px; line-height: 20px; }
+h2, p, dl, dd { margin: 0; }
+strong { font-weight: 600; }
+button { padding: 0; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; border: 0; }
+button:disabled { cursor: wait; opacity: 0.6; }
+
+.dialog { position: fixed; inset: 0; z-index: 60; display: grid; overflow: hidden auto; overscroll-behavior: contain; padding: 32px; background: #0e1a15d1; }
+.dialog__backdrop { position: absolute; inset: 0; cursor: default; background: none; }
+.drawer { position: relative; width: 720px; max-width: 100%; margin: auto; transform-origin: 0 0; }
+header { position: relative; z-index: 2; display: flex; height: 104px; align-items: center; gap: 14px; padding: 0 24px; color: #fff; background: #056b40 url("/images/fundo-gaveta.webp") center / cover; border-radius: 24px 24px 10px 10px; box-shadow: 0 8px 16px #04170fb3; div { min-width: 0; flex: 1; } h2 { overflow: hidden; font-size: 22px; font-weight: 600; line-height: 30px; letter-spacing: -0.55px; text-overflow: ellipsis; white-space: nowrap; } p { color: #e3f6eb; font-size: 14px; font-weight: 500; line-height: 19px; } button { display: grid; width: 44px; height: 44px; flex: none; place-items: center; background: #ffffff24; border-radius: 14px; } }
+.seal { display: grid; width: 48px; height: 48px; flex: none; place-items: center; background: #fff; border-radius: 16px; }
+.inside { display: flex; min-height: 420px; flex-direction: column; gap: 3px; margin: -4px 32px -6px; padding: 16px 14px 10px; background: linear-gradient(90deg, drawer.$rail 8px, #0000 8px calc(100% - 8px), drawer.$rail calc(100% - 8px)), drawer.$inside; box-shadow: 0 10px 22px #04170f80; }
+.folder { display: flex; min-height: 62px; flex: var(--grow) 1 0; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 18px; color: #fff; background-image: linear-gradient(180deg, #ffffff0a, #ffffff00 40%); border-radius: 6px; box-shadow: inset 0 1px #ffffff40; animation: pile var(--motion-value) calc(200ms + var(--i) * 30ms) var(--ease-object) both; span { display: grid; min-width: 0; } span strong { overflow: hidden; font-size: 16px; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; } small { font-size: 14px; line-height: 19px; } > strong { font-size: 18px; line-height: 24px; letter-spacing: -0.45px; white-space: nowrap; } }
+@keyframes pile { from { opacity: 0; transform: translateY(-24px); } }
+.room { display: grid; min-height: 38px; flex: var(--grow) 1 0; place-items: center; color: #e3f6eb; font-weight: 600; }
+.room.is-over { flex: none; color: #fff; background: var(--atlas-error); border-radius: 6px; }
+.none { padding: 40px 20px 0; color: #e3f6eb; text-align: center; }
+.front { position: relative; margin: 0 16px; padding: 22px 28px 24px; color: var(--atlas-text); background: #fff url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 8px 8px 24px 24px; box-shadow: 0 16px 36px #04170f66; }
+.spent { display: flex; align-items: flex-end; justify-content: space-between; span { color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; line-height: 19px; } strong { display: block; font-size: 36px; line-height: 43px; letter-spacing: -0.9px; } b { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; } .is-over { color: var(--atlas-error); } }
+dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; div { padding: 12px 16px; background: var(--atlas-background); border-radius: 14px; } dt { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; } dd { margin-top: 2px; font-size: 17px; font-weight: 600; line-height: 23px; } }
+.alert { margin-bottom: 12px; padding: 12px 14px; color: var(--atlas-error); font-size: 14px; background: var(--atlas-error-container); border-radius: 14px; }
+.actions { display: flex; gap: 10px; button { display: flex; height: 48px; flex: 1; align-items: center; justify-content: center; gap: 8px; font-weight: 600; background: #e3e9e6; border-radius: 14px; app-icon { color: #3b4943; } } .primary { color: #fff; background: var(--atlas-primary); app-icon { color: inherit; } } }
+
+@media (max-width: 760px) {
+  :host { --dialog-y: 100%; --dialog-opacity: 1; --panel-y: 0; }
+  .dialog { display: block; padding: 0 0 calc(24px + env(safe-area-inset-bottom)); background: var(--atlas-background); }
+  .drawer { width: 100%; }
+  header { height: 92px; padding: 0 16px; border-radius: 0; }
+  .inside { min-height: 374px; margin: -4px 16px -6px; }
+  .folder > strong { font-size: 16px; line-height: 22px; letter-spacing: -0.1px; }
+  .front { margin: 0 8px; padding: 18px 16px; }
+  .spent strong { font-size: 30px; line-height: 36px; letter-spacing: -0.75px; }
+  .spent b { font-size: 16px; line-height: 22px; letter-spacing: -0.1px; }
+  dl { display: block; div { display: flex; height: 38px; align-items: center; justify-content: space-between; padding: 0; background: none; border-top: 1px solid var(--atlas-border); border-radius: 0; } dd { margin: 0; font-size: 15px; line-height: 20px; } }
+  .actions { flex-direction: column-reverse; button { flex: none; } }
+}

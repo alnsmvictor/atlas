@@ -1,0 +1,8 @@
+// Peças do gaveteiro: boca, trilhos, fundo escuro e frente.
+$mouth: linear-gradient(#2f4239, #33463e 60%, #2d4138);
+$rail: #5e7469;
+$rail-over: #8e3b34;
+$inside: linear-gradient(#04170f, #0a3d29);
+$inside-side: linear-gradient(90deg, #04170f, #0a3d29);
+
+@mixin mouth { background: $mouth; border: 1px solid #ffffff24; border-radius: 8px; box-shadow: 0 8px 14px #04170fb3; }
