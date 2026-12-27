@@ -1,0 +1,21 @@
+// Peças do rolo de cobranças: papel com furos de tração, roletes, furos e saída do recibo.
+$hole: linear-gradient(#04170f, #0b5c3c);
+$bar: linear-gradient(#2a3a33, #121d18);
+
+@mixin traction($size: 8px, $pitch: 24.4px, $inset: 6px) {
+  &::before, &::after { position: absolute; right: $inset * 4; left: $inset * 4; height: $size; content: ""; background: radial-gradient(circle at center, #0b5c3c calc(#{$size} / 2 - 0.4px), #0b5c3c00 calc(#{$size} / 2 + 0.4px)) 0 0 / #{$pitch} #{$size} round; pointer-events: none; }
+  &::before { top: $inset; }
+  &::after { bottom: $inset; }
+}
+@mixin traction-sides($size: 6px, $pitch: 22px, $inset: 4px) {
+  &::before, &::after { position: absolute; top: 14px; bottom: 14px; width: $size; content: ""; background: radial-gradient(circle at center, #0b5c3c calc(#{$size} / 2 - 0.4px), #0b5c3c00 calc(#{$size} / 2 + 0.4px)) 0 0 / #{$size} #{$pitch} round; pointer-events: none; }
+  &::before { left: $inset; }
+  &::after { right: $inset; }
+}
+@mixin roller($angle: 90deg) { background: linear-gradient($angle, #0b1611, #5c7268 38%, #2a3a33 60%, #07100c); border-radius: 8px; }
+
+// Fita cinza da pausa, serrilhada nas duas pontas.
+@mixin tape {
+  background: #d5deda;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 16.66%, 100% 33.33%, calc(100% - 5px) 50%, 100% 66.66%, calc(100% - 5px) 83.33%, 100% 100%, 0 100%, 5px 83.33%, 0 66.66%, 5px 50%, 0 33.33%, 5px 16.66%);
+}

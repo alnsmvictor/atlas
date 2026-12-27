@@ -31,7 +31,7 @@ import { cardSubtitle, invoiceTitle } from "../../utils/invoices";
           @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
           <ng-container [ngTemplateOutlet]="actions" />
         </section>
-        <app-card-machine class="object" [visual]="visual()" [name]="card().name" [subtitle]="subtitle()" [limit]="limit()" [used]="used()">
+        <app-card-machine class="object is-ejecting" [visual]="visual()" [name]="card().name" [subtitle]="subtitle()" [limit]="limit()" [used]="used()">
           @if (paper(); as invoice) {
             <h3>{{ invoice.title }}</h3>
             <strong class="paper__total">{{ asMoney(invoice.total) }}</strong>

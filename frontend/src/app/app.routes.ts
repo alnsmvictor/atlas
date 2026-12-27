@@ -68,6 +68,7 @@ export const routes: Routes = [
       },
       {
         path: "subscriptions",
+        data: { title: "Assinaturas" },
         loadComponent: () =>
           import("./features/subscriptions/pages/subscriptions/subscriptions.page").then(
             (m) => m.SubscriptionsPage,

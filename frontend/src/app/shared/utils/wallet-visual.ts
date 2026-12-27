@@ -37,7 +37,7 @@ export const ACCOUNT_COLORS = ["#22C55E", "#006E2F", "#117ACA", "#CC9900", "#7C3
 
 export const CARD_ICONS: IconOption[] = [
   { value: "credit_card", icon: "credit-card-fill", label: "Cartão" },
-  { value: "contactless", icon: "wifi-high-bold", label: "Aproximação" },
+  { value: "contactless", icon: "contactless-bold", label: "Aproximação" },
   { value: "finance_chip", icon: "cpu-fill", label: "Chip" },
   { value: "shield", icon: "shield-fill", label: "Escudo" },
   { value: "payments", icon: "money-fill", label: "Dinheiro" },

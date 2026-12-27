@@ -1,0 +1,98 @@
+@use "../../../../../styles/window";
+@use "../../../../../styles/roll";
+@include window.base;
+@include window.fields;
+
+.window { display: block; width: 820px; overflow: visible; background: #fff url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 24px; box-shadow: 0 16px 40px #0e1a152b; }
+.top { display: flex; height: 80px; align-items: center; justify-content: space-between; padding: 8px 32px 0; h2 { font-size: 22px; font-weight: 600; line-height: 30px; letter-spacing: -0.55px; } }
+.square--mobile, .alert--mobile { display: none; }
+.alert { display: flex; align-items: center; gap: 10px; margin: 3px 32px 11px; padding: 11px 14px; font-weight: 500; line-height: 20px; app-icon { flex: none; } }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 0 32px 24px; }
+.column { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
+.fields { gap: 14px 12px; }
+
+select { width: 100%; height: 100%; padding: 0 26px 0 0; color: var(--atlas-text); font: inherit; font-weight: 500; text-overflow: ellipsis; letter-spacing: inherit; cursor: pointer; background: none; border: 0; outline: 0; appearance: none; option { color: var(--atlas-text); } }
+.is-empty { color: var(--atlas-text-muted) !important; font-weight: 400 !important; }
+.control--select, .control--date { position: relative; app-icon { position: absolute; right: 14px; color: #4c5b54; pointer-events: none; } }
+.control--date input::-webkit-calendar-picker-indicator { position: absolute; right: 0; width: 46px; height: 46px; margin: 0; padding: 0; cursor: pointer; opacity: 0; }
+
+.segmented { position: relative; display: flex; height: 46px; gap: 2px; padding: 4px; background: #e3e9e6; border-radius: 14px; button { flex: 1; color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; background: none; border-radius: 11px; } [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; } }
+.cycles {
+  display: grid;
+  gap: 4px;
+  button { display: flex; height: 39px; align-items: center; justify-content: space-between; padding: 0 12px; color: var(--atlas-text); font-size: 14px; font-weight: 500; background: var(--atlas-background); border-radius: 12px; }
+  span { display: flex; gap: 6px; }
+  i { width: 12px; height: 12px; background: #d5deda; border-radius: 50%; transition: background-color var(--motion-switch) var(--ease-out); }
+  .is-on { background: #2a3a33; }
+  [aria-pressed="true"] { color: var(--atlas-primary); font-weight: 600; background: var(--atlas-primary-soft); box-shadow: inset 0 0 0 2px var(--atlas-primary); .is-on { background: var(--atlas-primary); } }
+}
+.icons { justify-content: space-between; gap: 0; button { width: 33px; height: 33px; color: #6b7a73; border-radius: 11px; } }
+.swatches { height: 34px; justify-content: space-between; gap: 0; }
+
+// ---------- Perfuradora ----------
+.punch { --pitch: 51px; position: relative; height: 278px; color: #e3f6eb; background: #056b40 url("/images/fundo-perfuradora.webp") center / 100% 100%; }
+.bar {
+  position: absolute;
+  top: 54px;
+  left: 172px;
+  z-index: 2;
+  display: grid;
+  width: 632px;
+  height: 34px;
+  grid-template-columns: repeat(12, var(--pitch));
+  justify-content: center;
+  align-items: center;
+  background: roll.$bar;
+  border: 1px solid #ffffff24;
+  border-radius: 10px;
+  box-shadow: 0 4px 10px #04170f73;
+  span { color: #d5e0da; font-size: 14px; font-weight: 500; line-height: 19px; text-align: center; transition: color var(--motion-switch); }
+  // Cada mês cobrado baixa o seu pino.
+  i { position: absolute; bottom: 100%; width: 24px; height: 36px; background: linear-gradient(90deg, #6e8279, #dce7e2 35%, #7f938a); border-radius: 5px 5px 0 0; translate: calc((var(--pitch) - 24px) / 2 - 1px); transition: height var(--motion-switch) var(--ease-object); &::after { position: absolute; inset: 0; content: ""; background: #8fe3ba; border-radius: inherit; opacity: 0; transition: opacity var(--motion-switch); } }
+  span { position: static; text-align: left; justify-items: center; }
+  .is-down { color: #8fe3ba; font-weight: 700; i { height: 14px; &::after { opacity: 1; } } }
+}
+.bar span { display: grid; i { justify-self: start; } }
+.strip { position: absolute; top: 84px; right: -90px; left: -90px; z-index: 1; display: flex; height: 88px; align-items: center; color: var(--atlas-text); background: #fff url("/images/papel-rolo.webp") center / cover; box-shadow: 0 8px 22px #04170f66; @include roll.traction(7px, 24px, 7px); &::before, &::after { right: 13px; left: 13px; } }
+.strip__who { display: flex; width: 272px; flex: none; align-items: center; gap: 10px; padding-left: 26px; > span:last-child { display: grid; min-width: 0; width: 160px; } strong, small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } strong { font-weight: 600; } small { color: var(--atlas-text-muted); font-size: 13px; line-height: 18px; } }
+.seal { display: grid; width: 40px; height: 40px; flex: none; place-items: center; color: #fff; border-radius: 13px; transition: background-color var(--motion-switch); }
+.strip__months { position: relative; display: grid; grid-template-columns: repeat(12, var(--pitch)); > span { display: grid; height: 38px; place-items: center; } b { display: grid; width: 36px; height: 36px; place-items: center; color: #fff; font-weight: 700; border-radius: 18px; animation: punch var(--motion-switch) var(--ease-out); } }
+.hole { width: 28px; height: 28px; background: roll.$hole; border-radius: 50%; animation: punch var(--motion-switch) var(--ease-out); }
+.none { width: 6px; height: 6px; background: #c9d3ce; border-radius: 50%; }
+@keyframes punch { from { scale: 0.3; } }
+.tape { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; font-weight: 600; @include roll.tape; }
+.tape-enter { animation: stick var(--motion-object) var(--ease-object); }
+@keyframes stick { from { clip-path: polygon(0 0, 0 0, 0 16.66%, 0 33.33%, 0 50%, 0 66.66%, 0 83.33%, 0 100%, 0 100%, 0 83.33%, 0 66.66%, 0 50%, 0 33.33%, 0 16.66%); } }
+.cut { position: absolute; right: 32px; bottom: 26px; left: 32px; display: flex; height: 68px; align-items: center; justify-content: space-between; p { display: grid; white-space: nowrap; } span { font-size: 14px; font-weight: 500; line-height: 19px; } strong { color: #fff; font-size: 24px; font-weight: 600; line-height: 32px; letter-spacing: -0.6px; } }
+.coins { --size: 52px; --step: min(60px, calc(300px / max(1, var(--count) - 1))); position: relative; width: calc((var(--count) - 1) * var(--step) + var(--size)); height: var(--size); i { position: absolute; top: 0; left: calc(var(--i) * var(--step)); display: grid; width: var(--size); height: var(--size); place-items: center; color: #fff; font-size: 13px; font-style: normal; font-weight: 700; border: 1px solid #ffffff38; border-radius: 50%; box-shadow: 0 3px 6px #04170f66; animation: drop var(--motion-value) calc(var(--i) * 25ms) var(--ease-object) both; &:nth-child(even) { top: -6px; } &:nth-child(3n) { top: 3px; } } .is-long { font-size: 11px; } }
+@keyframes drop { from { opacity: 0; transform: translateY(-60px); } }
+
+footer { position: relative; display: flex; height: 88px; align-items: center; justify-content: space-between; padding: 0 32px; .actions { padding: 0; } .button { width: 120px; flex: none; } .button--primary { width: 172px; } }
+.change { > span { color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; line-height: 19px; } p { display: flex; align-items: center; gap: 9px; color: var(--atlas-text-muted); } s { font-size: 17px; font-weight: 500; line-height: 23px; text-decoration: none; } strong { color: var(--atlas-text); font-size: 20px; font-weight: 600; line-height: 27px; letter-spacing: -0.5px; } small { font-size: 14px; } }
+.remove { display: none; }
+
+@media (max-width: 1064px) {
+  :host { --dialog-y: 100%; --dialog-opacity: 1; --panel-y: 0; }
+  .dialog { display: block; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); background: var(--atlas-background); }
+  .dialog__backdrop, .square--desktop, .alert--desktop { display: none; }
+  .square--mobile { display: grid; color: var(--atlas-text); background: #fff; }
+  .alert--mobile { display: flex; margin: 0; font-size: 14px; line-height: 19px; }
+  .window { width: 100%; max-width: 480px; background: none; border-radius: 0; box-shadow: none; }
+  .top { height: 60px; justify-content: flex-start; gap: 12px; padding: 0 0 16px; h2 { font-size: 18px; line-height: 24px; letter-spacing: -0.45px; } }
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0 0 16px; }
+  .column { gap: 16px; padding: 20px; background: #fff url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 22px; &:first-child { gap: 14px; } }
+  .cycles button { height: 44px; padding: 0 14px; }
+  .icons { display: grid; grid-template-columns: repeat(5, 44px); gap: 6px 0; button { width: 44px; height: 44px; } }
+
+  .punch { --pitch: 8.33%; height: 350px; border-radius: 22px; background-size: cover; }
+  .bar { right: 10px; left: 10px; width: auto; padding: 0 7px; span { justify-content: center; font-size: 13px; line-height: 18px; } i { width: 15px; justify-self: center; translate: none; } }
+  .bar span i { justify-self: center; }
+  .strip { right: -16px; left: -16px; height: 122px; flex-direction: column-reverse; align-items: stretch; justify-content: center; gap: 13px; }
+  .strip__who { width: 100%; padding: 0 34px; > span:last-child { width: auto; } }
+  .strip__months { margin: 0 34px; > span { height: 26px; } b { width: 26px; height: 26px; font-size: 13px; } .hole { width: 20px; height: 20px; } .tape { inset: -2px -6px; } }
+  .cut { right: 18px; bottom: 16px; left: 18px; height: 116px; flex-direction: column; align-items: flex-start; justify-content: space-between; }
+  .coins { --size: 46px; --step: min(50px, calc((min(100vw, 480px) - 114px) / max(1, var(--count) - 1))); margin-top: 6px; }
+
+  footer { height: auto; flex-wrap: wrap; gap: 16px; padding: 16px 0 0; > * { width: 100%; } .button, .button--primary { width: auto; flex: 1; } }
+  .remove { display: flex; height: 44px; align-items: center; justify-content: center; gap: 8px; color: var(--atlas-error); font-weight: 600; background: none; }
+}

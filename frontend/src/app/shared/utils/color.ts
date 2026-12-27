@@ -19,6 +19,9 @@ function contrastWithWhite(hex: string): number {
   return 1.05 / (0.2126 * red + 0.7152 * green + 0.0722 * blue + 0.05);
 }
 
+/** Tinta de um símbolo pequeno sobre a cor: branca, ou escura quando a cor é clara. */
+export const inkOn = (hex: string): string => (contrastWithWhite(hex) < 2.6 ? "#0e1a15" : "#ffffff");
+
 /** Escurece só o necessário para o texto branco continuar legível em cima. */
 export function underWhiteText(hex: string, minimum = 4): string {
   let color = hex;

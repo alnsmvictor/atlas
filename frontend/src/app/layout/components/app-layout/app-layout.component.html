@@ -12,7 +12,7 @@
   </main>
 </div>
 
-<nav class="tabs" appSlidingPill="a.active" aria-label="Atalhos">
+<nav class="tabs" appSlidingPill=".active" aria-label="Atalhos">
   <a routerLink="/app/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">
     <app-icon name="squares-four-fill" [size]="22" />
     Dashboard
@@ -28,7 +28,7 @@
     <app-icon name="credit-card-fill" [size]="22" />
     Cartões
   </a>
-  <button type="button" aria-controls="menu-lateral" [attr.aria-expanded]="isSidebarOpen" (click)="toggleSidebar()">
+  <button type="button" [class.active]="isUnderMore()" aria-controls="menu-lateral" [attr.aria-expanded]="isSidebarOpen" (click)="toggleSidebar()">
     <app-icon name="list-bold" [size]="22" />
     Mais
   </button>

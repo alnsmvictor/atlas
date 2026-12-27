@@ -5,7 +5,7 @@ import { ICONS, IconName } from "./icons";
   selector: "app-icon",
   standalone: true,
   template: `<svg [attr.width]="size" [attr.height]="size" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path [attr.d]="path" /></svg>`,
-  host: { "[style.rotate]": "name === 'wifi-high-bold' ? '90deg' : null" }, // aproximação: as ondas ficam de lado
+  host: { "[style.rotate]": "name === 'contactless-bold' ? '90deg' : null" }, // aproximação: as ondas ficam de lado
   styles: `:host { display: inline-flex; flex: none; } svg { display: block; }`,
 })
 export class IconComponent {
