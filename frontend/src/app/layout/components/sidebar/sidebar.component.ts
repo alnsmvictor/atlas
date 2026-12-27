@@ -1,35 +1,55 @@
-import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, EventEmitter, Input, Output } from "@angular/core";
+import { RouterLink, RouterLinkActive } from "@angular/router";
+import { IconComponent } from "../../../shared/components/icon/icon.component";
+import { IconName } from "../../../shared/components/icon/icons";
+import { LogoMarkComponent } from "../../../shared/components/logo-mark.component";
 
 interface SidebarItem {
-  icon: string;
+  icon: IconName;
   label: string;
   route: string;
 }
 
+interface SidebarGroup {
+  label: string;
+  items: SidebarItem[];
+}
+
 @Component({
-  selector: 'app-sidebar',
+  selector: "app-sidebar",
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive],
-  templateUrl: './sidebar.component.html',
-  styleUrl: './sidebar.component.scss',
+  imports: [RouterLink, RouterLinkActive, IconComponent, LogoMarkComponent],
+  templateUrl: "./sidebar.component.html",
+  styleUrl: "./sidebar.component.scss",
 })
 export class SidebarComponent {
   @Input() isOpen = false;
   @Output() closeSidebar = new EventEmitter<void>();
 
-  readonly items: SidebarItem[] = [
-    { icon: 'dashboard', label: 'Dashboard', route: '/app/dashboard' },
-    { icon: 'account_balance', label: 'Contas', route: '/app/accounts' },
-    { icon: 'credit_card', label: 'Cartões', route: '/app/cards' },
-    { icon: 'receipt_long', label: 'Transações', route: '/app/transactions' },
-    { icon: 'event_repeat', label: 'Assinaturas', route: '/app/subscriptions' },
-    { icon: 'track_changes', label: 'Metas', route: '/app/goals' },
-    { icon: 'donut_large', label: 'Gastos por Categoria', route: '/app/category-spending' },
-    { icon: 'monitoring', label: 'Investimentos', route: '/app/investments' },
-    // { icon: 'account_balance_wallet', label: 'Dívidas', route: '/app/debts' },
-    // { icon: 'bar_chart', label: 'Relatórios', route: '/app/reports' },
-    { icon: 'settings', label: 'Configurações', route: '/app/settings' },
+  readonly groups: SidebarGroup[] = [
+    {
+      label: "Visão geral",
+      items: [{ icon: "squares-four-fill", label: "Dashboard", route: "/app/dashboard" }],
+    },
+    {
+      label: "Movimentações",
+      items: [
+        { icon: "receipt-fill", label: "Transações", route: "/app/transactions" },
+        { icon: "bank-fill", label: "Contas", route: "/app/accounts" },
+        { icon: "credit-card-fill", label: "Cartões", route: "/app/cards" },
+        { icon: "repeat-fill", label: "Assinaturas", route: "/app/subscriptions" },
+      ],
+    },
+    {
+      label: "Planejamento",
+      items: [
+        { icon: "chart-pie-slice-fill", label: "Gastos por categoria", route: "/app/category-spending" },
+        { icon: "target-fill", label: "Metas", route: "/app/goals" },
+      ],
+    },
+    {
+      label: "Patrimônio",
+      items: [{ icon: "chart-line-up-fill", label: "Investimentos", route: "/app/investments" }],
+    },
   ];
 }

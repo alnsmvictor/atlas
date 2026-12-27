@@ -1,31 +1,43 @@
-<aside class="sidebar" [class.sidebar--open]="isOpen" aria-label="Navegacao principal">
-  <div class="sidebar__brand">
-    <div class="sidebar__brand-icon">
-      <span class="material-symbols-outlined" aria-hidden="true">account_balance</span>
-    </div>
-    <div>
-      <h1>Atlas</h1>
-    </div>
-  </div>
+<aside class="sidebar" id="menu-lateral" [class.sidebar--open]="isOpen">
+  <a class="sidebar__brand" routerLink="/app/dashboard" (click)="closeSidebar.emit()">
+    <app-logo-mark />
+    <span>atlas</span>
+  </a>
 
-  <nav class="sidebar__nav">
-    <a
-      *ngFor="let item of items"
-      class="sidebar__link"
-      [routerLink]="item.route"
-      routerLinkActive="sidebar__link--active"
-      [routerLinkActiveOptions]="{ exact: item.route === '/app/dashboard' }"
-      (click)="closeSidebar.emit()"
-    >
-      <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
-      <span>{{ item.label }}</span>
-    </a>
+  <nav class="sidebar__nav" aria-label="Navegação principal">
+    @for (group of groups; track group.label) {
+      <div class="sidebar__group">
+        <p>{{ group.label }}</p>
+        @for (item of group.items; track item.route) {
+          <a
+            class="sidebar__link"
+            [routerLink]="item.route"
+            routerLinkActive="sidebar__link--active"
+            ariaCurrentWhenActive="page"
+            (click)="closeSidebar.emit()"
+          >
+            <app-icon [name]="item.icon" />
+            {{ item.label }}
+          </a>
+        }
+      </div>
+    }
   </nav>
 
   <div class="sidebar__footer">
-    <button type="button" class="sidebar__action">
-      <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      <span>New Transaction</span>
-    </button>
+    <a
+      class="sidebar__link"
+      routerLink="/app/settings"
+      routerLinkActive="sidebar__link--active"
+      ariaCurrentWhenActive="page"
+      (click)="closeSidebar.emit()"
+    >
+      <app-icon name="gear-six-fill" />
+      Configurações
+    </a>
+    <a class="sidebar__action" routerLink="/app/transactions" [queryParams]="{ nova: 1 }" (click)="closeSidebar.emit()">
+      <app-icon name="plus-bold" [size]="18" />
+      Nova transação
+    </a>
   </div>
 </aside>

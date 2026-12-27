@@ -1,6 +1,8 @@
 import { CommonModule } from "@angular/common";
 import { HttpErrorResponse } from "@angular/common/http";
-import { Component, OnInit, computed, inject, signal } from "@angular/core";
+import { Component, DestroyRef, OnInit, computed, inject, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { ActivatedRoute, Router } from "@angular/router";
 import {
   AbstractControl,
   FormBuilder,
@@ -78,6 +80,9 @@ export class TransactionsPage implements OnInit {
   readonly isAccountsLoading = signal(false);
   readonly isCardsLoading = signal(false);
   readonly isCategoriesLoading = signal(false);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   readonly isCreateModalOpen = signal(false);
   readonly isCreateModalClosing = signal(false);
   readonly isCategoryModalOpen = signal(false);
@@ -211,6 +216,13 @@ export class TransactionsPage implements OnInit {
     this.loadAccounts();
     this.loadCards();
     this.loadCategories();
+
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      if (!params.has("nova")) return;
+
+      this.openCreateModal();
+      this.router.navigate([], { relativeTo: this.route, queryParams: { nova: null }, queryParamsHandling: "merge", replaceUrl: true });
+    });
   }
 
   loadTransactions(): void {

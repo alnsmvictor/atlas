@@ -22,6 +22,7 @@ export const routes: Routes = [
     children: [
       {
         path: "dashboard",
+        data: { title: "Dashboard" },
         loadComponent: () =>
           import("./features/dashboard/pages/dashboard/dashboard.page").then(
             (m) => m.DashboardPage,

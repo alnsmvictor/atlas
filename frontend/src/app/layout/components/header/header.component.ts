@@ -1,28 +1,42 @@
-import { CommonModule } from "@angular/common";
-import { Component, EventEmitter, HostListener, OnInit, Output } from "@angular/core";
-import { RouterLink } from "@angular/router";
+import { Component, HostListener, OnInit, inject, signal } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from "@angular/router";
+import { filter, map, startWith } from "rxjs";
 import { User } from "../../../core/models/user.model";
 import { Workspace } from "../../../core/models/workspace.model";
 import { DashboardPeriodService } from "../../../core/services/dashboard-period.service";
 import { UsersService } from "../../../core/services/users.service";
 import { WorkspaceService } from "../../../core/services/workspace.service";
+import { IconComponent } from "../../../shared/components/icon/icon.component";
+import { LogoMarkComponent } from "../../../shared/components/logo-mark.component";
 
 @Component({
   selector: "app-header",
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [RouterLink, IconComponent, LogoMarkComponent],
   templateUrl: "./header.component.html",
   styleUrl: "./header.component.scss",
 })
 export class HeaderComponent implements OnInit {
-  @Output() menuClick = new EventEmitter<void>();
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
-  workspaces: Workspace[] = [];
-  selectedWorkspace: Workspace | null = null;
-  currentUser: User | null = null;
+  /** Só as telas já convertidas para a nova identidade definem título na rota. */
+  readonly pageTitle = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => (this.route.snapshot.firstChild?.data["title"] as string | undefined) ?? ""),
+    ),
+    { initialValue: "" },
+  );
+
+  readonly workspaces = signal<Workspace[]>([]);
+  readonly selectedWorkspace = signal<Workspace | null>(null);
+  readonly currentUser = signal<User | null>(null);
   isWorkspaceMenuOpen = false;
   isPeriodMenuOpen = false;
-  selectedMonth = "";
+  readonly selectedMonth = signal<string>("");
 
   constructor(
     private readonly workspaceService: WorkspaceService,
@@ -33,10 +47,11 @@ export class HeaderComponent implements OnInit {
   ngOnInit(): void {
     this.loadWorkspaces();
     this.loadCurrentUser();
-    this.selectedMonth = this.dashboardPeriodService.getSelectedMonth();
+    this.selectedMonth.set(this.dashboardPeriodService.getSelectedMonth());
   }
 
   @HostListener("document:click")
+  @HostListener("document:keydown.escape")
   closeMenus(): void {
     this.isWorkspaceMenuOpen = false;
     this.isPeriodMenuOpen = false;
@@ -45,12 +60,12 @@ export class HeaderComponent implements OnInit {
   loadWorkspaces(): void {
     this.workspaceService.getAll().subscribe({
       next: (workspaces) => {
-        this.workspaces = workspaces;
+        this.workspaces.set(workspaces);
         this.syncSelectedWorkspace(workspaces);
       },
       error: () => {
-        this.workspaces = [];
-        this.selectedWorkspace = null;
+        this.workspaces.set([]);
+        this.selectedWorkspace.set(null);
       },
     });
   }
@@ -69,7 +84,7 @@ export class HeaderComponent implements OnInit {
 
   changeSelectedMonth(event: Event): void {
     const input = event.target as HTMLInputElement;
-    this.selectedMonth = input.value;
+    this.selectedMonth.set(input.value);
     this.dashboardPeriodService.setSelectedMonth(input.value);
     this.isPeriodMenuOpen = false;
   }
@@ -77,20 +92,20 @@ export class HeaderComponent implements OnInit {
   selectCurrentMonth(event: MouseEvent): void {
     event.stopPropagation();
     this.dashboardPeriodService.setCurrentMonth();
-    this.selectedMonth = this.dashboardPeriodService.getSelectedMonth();
+    this.selectedMonth.set(this.dashboardPeriodService.getSelectedMonth());
     this.isPeriodMenuOpen = false;
   }
 
   selectPreviousMonth(event: MouseEvent): void {
     event.stopPropagation();
     this.dashboardPeriodService.moveMonth(-1);
-    this.selectedMonth = this.dashboardPeriodService.getSelectedMonth();
+    this.selectedMonth.set(this.dashboardPeriodService.getSelectedMonth());
   }
 
   selectNextMonth(event: MouseEvent): void {
     event.stopPropagation();
     this.dashboardPeriodService.moveMonth(1);
-    this.selectedMonth = this.dashboardPeriodService.getSelectedMonth();
+    this.selectedMonth.set(this.dashboardPeriodService.getSelectedMonth());
   }
 
   closePeriodMenu(event: MouseEvent): void {
@@ -101,28 +116,28 @@ export class HeaderComponent implements OnInit {
   selectWorkspace(workspace: Workspace, event: MouseEvent): void {
     event.stopPropagation();
 
-    if (workspace.id === this.selectedWorkspace?.id) {
+    if (workspace.id === this.selectedWorkspace()?.id) {
       this.isWorkspaceMenuOpen = false;
       return;
     }
 
     this.workspaceService.saveWorkspace(workspace.id);
-    this.selectedWorkspace = workspace;
+    this.selectedWorkspace.set(workspace);
     this.isWorkspaceMenuOpen = false;
     window.location.reload();
   }
 
   getSelectedWorkspaceName(): string {
-    return this.selectedWorkspace?.name || "Nenhum workspace";
+    return this.selectedWorkspace()?.name || "Nenhum workspace";
   }
 
   getFirstName(): string {
-    const [firstName] = (this.currentUser?.name || "Usuario").trim().split(/\s+/);
-    return firstName || "Usuario";
+    const [firstName] = (this.currentUser()?.name || "Usuário").trim().split(/\s+/);
+    return firstName || "Usuário";
   }
 
   getUserName(): string {
-    return this.currentUser?.name || "Usuario";
+    return this.currentUser()?.name || "Usuário";
   }
 
   getUserInitial(): string {
@@ -130,23 +145,24 @@ export class HeaderComponent implements OnInit {
   }
 
   getSelectedMonthLabel(): string {
-    return this.dashboardPeriodService.getSelectedMonthLabel();
+    const label = this.dashboardPeriodService.getSelectedMonthLabel();
+    return label.charAt(0).toUpperCase() + label.slice(1);
   }
 
   private loadCurrentUser(): void {
     this.usersService.me().subscribe({
       next: (user) => {
-        this.currentUser = user;
+        this.currentUser.set(user);
       },
       error: () => {
-        this.currentUser = null;
+        this.currentUser.set(null);
       },
     });
   }
 
   private syncSelectedWorkspace(workspaces: Workspace[]): void {
     if (workspaces.length === 0) {
-      this.selectedWorkspace = null;
+      this.selectedWorkspace.set(null);
       return;
     }
 
@@ -154,7 +170,7 @@ export class HeaderComponent implements OnInit {
     const savedWorkspace = workspaces.find((workspace) => workspace.id === savedWorkspaceId);
     const workspace = savedWorkspace ?? workspaces[0];
 
-    this.selectedWorkspace = workspace;
+    this.selectedWorkspace.set(workspace);
 
     if (!savedWorkspaceId || !savedWorkspace) {
       this.workspaceService.saveWorkspace(workspace.id);

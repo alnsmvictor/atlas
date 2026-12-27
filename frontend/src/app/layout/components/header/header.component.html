@@ -1,96 +1,61 @@
 <header class="header">
-  <button class="header__menu" type="button" aria-label="Abrir menu" (click)="menuClick.emit()">
-    <span class="material-symbols-outlined" aria-hidden="true">menu</span>
-  </button>
+  <app-logo-mark class="header__logo" />
+  <h1 class="header__title">{{ pageTitle() }}</h1>
 
-  <div class="header__brand-mark" aria-hidden="true">A</div>
-
-  <div class="header__copy">
-    <h2>Olá, {{getFirstName()}}</h2>
-  </div>
-
-  <div class="header__actions">
-    <div class="workspace-switcher" (click)="$event.stopPropagation()">
-      <button
-        class="workspace-switcher__button"
-        type="button"
-        aria-label="Selecionar workspace"
-        [attr.aria-expanded]="isWorkspaceMenuOpen"
-        (click)="toggleWorkspaceMenu($event)"
-      >
-        <span class="workspace-switcher__name">{{ getSelectedWorkspaceName() }}</span>
-        <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span>
+  <div class="header__context">
+    <div class="menu-anchor" (click)="$event.stopPropagation()">
+      <button class="chip chip--workspace" type="button" aria-label="Trocar de espaço" [attr.aria-expanded]="isWorkspaceMenuOpen" (click)="toggleWorkspaceMenu($event)">
+        <span class="chip__seal"><app-icon name="lock-key-fill" [size]="16" /></span>
+        <span class="chip__name">{{ getSelectedWorkspaceName() }}</span>
+        <app-icon class="chip__caret" name="caret-down-bold" [size]="14" />
       </button>
 
-      <div class="workspace-switcher__menu" *ngIf="isWorkspaceMenuOpen">
-        <p class="workspace-switcher__empty" *ngIf="workspaces.length === 0">Nenhum workspace</p>
-
-        <button
-          class="workspace-switcher__item"
-          type="button"
-          *ngFor="let workspace of workspaces"
-          [class.workspace-switcher__item--active]="workspace.id === selectedWorkspace?.id"
-          (click)="selectWorkspace(workspace, $event)"
-        >
-          <span>{{ workspace.name }}</span>
-          <small>{{ workspace.role }}</small>
-          <span class="material-symbols-outlined" aria-hidden="true" *ngIf="workspace.id === selectedWorkspace?.id">
-            check
-          </span>
-        </button>
-      </div>
-    </div>
-
-    <div class="header__icons" aria-label="Acoes rapidas">
-      <button type="button" aria-label="Pesquisar">
-        <span class="material-symbols-outlined" aria-hidden="true">search</span>
-      </button>
-      <button class="header__notification" type="button" aria-label="Notificacoes">
-        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
-        <span aria-hidden="true"></span>
-      </button>
-      <div class="period-filter" (click)="$event.stopPropagation()">
-        <button
-          class="period-filter__button"
-          type="button"
-          [attr.aria-expanded]="isPeriodMenuOpen"
-          aria-label="Filtrar dashboard por mes"
-          (click)="togglePeriodMenu($event)"
-        >
-          <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
-          <span class="period-filter__label">{{ getSelectedMonthLabel() }}</span>
-        </button>
-
-        <div class="period-filter__menu" *ngIf="isPeriodMenuOpen">
-          <div class="period-filter__quick-actions">
-            <button type="button" aria-label="Mes anterior" (click)="selectPreviousMonth($event)">
-              <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+      @if (isWorkspaceMenuOpen) {
+        <div class="menu menu--workspace">
+          @for (workspace of workspaces(); track workspace.id) {
+            <button type="button" class="menu__item" [class.menu__item--active]="workspace.id === selectedWorkspace()?.id" (click)="selectWorkspace(workspace, $event)">
+              <span class="chip__seal"><app-icon name="lock-key-fill" [size]="16" /></span>
+              <span>{{ workspace.name }}</span>
+              @if (workspace.id === selectedWorkspace()?.id) {
+                <app-icon name="check-bold" [size]="16" />
+              }
             </button>
-            <strong>{{ getSelectedMonthLabel() }}</strong>
-            <button type="button" aria-label="Proximo mes" (click)="selectNextMonth($event)">
-              <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-            </button>
-          </div>
-
-          <label>
-            <span>Periodo do dashboard</span>
-            <input type="month" [value]="selectedMonth" (change)="changeSelectedMonth($event)" />
-          </label>
-          <div class="period-filter__footer">
-            <button type="button" (click)="selectCurrentMonth($event)">Mes atual</button>
-            <button type="button" (click)="closePeriodMenu($event)">Concluir</button>
-          </div>
+          } @empty {
+            <p>Nenhum espaço encontrado</p>
+          }
         </div>
-      </div>
+      }
     </div>
 
-    <a class="header__profile" routerLink="/app/settings" aria-label="Editar perfil">
-      <div>
-        <p>{{ getFirstName() }}</p>
-      </div>
-      <span class="header__avatar" [attr.aria-label]="'Avatar de ' + getUserName()">
-        {{ getUserInitial() }}
-      </span>
-    </a>
+    <div class="menu-anchor" (click)="$event.stopPropagation()">
+      <button class="chip chip--period" type="button" aria-label="Escolher mês" [attr.aria-expanded]="isPeriodMenuOpen" (click)="togglePeriodMenu($event)">
+        <app-icon class="chip__calendar" name="calendar-blank-fill" [size]="18" />
+        {{ getSelectedMonthLabel() }}
+      </button>
+
+      @if (isPeriodMenuOpen) {
+        <div class="menu menu--period">
+          <div class="menu__month">
+            <button type="button" aria-label="Mês anterior" (click)="selectPreviousMonth($event)"><app-icon name="caret-left-bold" [size]="16" /></button>
+            <strong aria-live="polite">{{ getSelectedMonthLabel() }}</strong>
+            <button type="button" aria-label="Próximo mês" (click)="selectNextMonth($event)"><app-icon name="caret-right-bold" [size]="16" /></button>
+          </div>
+          <input type="month" aria-label="Mês" [value]="selectedMonth()" (change)="changeSelectedMonth($event)" />
+          <button type="button" class="menu__current" (click)="selectCurrentMonth($event)">Mês atual</button>
+        </div>
+      }
+    </div>
   </div>
+
+  <a class="square header__search" routerLink="/app/transactions" aria-label="Pesquisar transações">
+    <app-icon name="magnifying-glass-bold" />
+  </a>
+  <button class="square" type="button" aria-label="Notificações">
+    <app-icon name="bell-fill" />
+    <span class="square__dot"></span>
+  </button>
+  <a class="header__profile" routerLink="/app/settings" aria-label="Editar perfil">
+    <span>{{ getFirstName() }}</span>
+    <span class="header__avatar">{{ getUserInitial() }}</span>
+  </a>
 </header>

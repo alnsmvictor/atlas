@@ -1,45 +1,45 @@
 :root {
-  --atlas-bg: #f8fafc;
-  --atlas-background: #f9f9ff;
+  --atlas-bg: #f1f4f3;
+  --atlas-background: #f1f4f3;
   --atlas-surface: #ffffff;
-  --atlas-surface-page: #f9f9ff;
-  --atlas-surface-soft: #f1f5f9;
-  --atlas-surface-container: #e7eeff;
-  --atlas-surface-container-low: #f0f3ff;
-  --atlas-surface-container-high: #dee8ff;
-  --atlas-surface-container-highest: #d8e3fb;
+  --atlas-surface-page: #f1f4f3;
+  --atlas-surface-soft: #f1f4f3;
+  --atlas-surface-container: #e3f6eb;
+  --atlas-surface-container-low: #f1f4f3;
+  --atlas-surface-container-high: #e6ebe9;
+  --atlas-surface-container-highest: #e6ebe9;
   --atlas-surface-container-lowest: #ffffff;
-  --atlas-surface-bright: #f9f9ff;
-  --atlas-surface-variant: #d8e3fb;
+  --atlas-surface-bright: #ffffff;
+  --atlas-surface-variant: #e6ebe9;
 
-  --atlas-primary: #22c55e;
-  --atlas-primary-dark: #006e2f;
-  --atlas-primary-fixed: #6bff8f;
-  --atlas-primary-soft: rgba(34, 197, 94, 0.12);
-  --atlas-primary-container: #22c55e;
+  --atlas-primary: #07804c;
+  --atlas-primary-dark: #07804c;
+  --atlas-primary-fixed: #c5f7db;
+  --atlas-primary-soft: #e3f6eb;
+  --atlas-primary-container: #07804c;
   --atlas-on-primary: #ffffff;
-  --atlas-on-primary-container: #004b1e;
+  --atlas-on-primary-container: #ffffff;
 
-  --atlas-text: #1e293b;
-  --atlas-on-surface: #111c2d;
-  --atlas-text-muted: #475569;
-  --atlas-on-surface-variant: #3d4a3d;
-  --atlas-sidebar: #1e293b;
-  --atlas-inverse-surface: #263143;
-  --atlas-inverse-on-surface: #ecf1ff;
+  --atlas-text: #0e1a15;
+  --atlas-on-surface: #0e1a15;
+  --atlas-text-muted: #5a6862;
+  --atlas-on-surface-variant: #3b4943;
+  --atlas-sidebar: #0e1a15;
+  --atlas-inverse-surface: #0e1a15;
+  --atlas-inverse-on-surface: #ffffff;
 
-  --atlas-border: #e2e8f0;
-  --atlas-outline: #6d7b6c;
-  --atlas-outline-variant: #bccbb9;
-  --atlas-secondary: #5c5f61;
+  --atlas-border: #e8edeb;
+  --atlas-outline: #66756e;
+  --atlas-outline-variant: #e8edeb;
+  --atlas-secondary: #5a6862;
   --atlas-secondary-container: #e0e3e5;
   --atlas-secondary-fixed: #e0e3e5;
   --atlas-secondary-fixed-dim: #c4c7c9;
   --atlas-on-secondary-fixed-variant: #444749;
-  --atlas-tertiary: #006d3e;
-  --atlas-tertiary-container: #57c081;
-  --atlas-error: #ba1a1a;
-  --atlas-error-container: #ffdad6;
+  --atlas-tertiary: #12a866;
+  --atlas-tertiary-container: #12a866;
+  --atlas-error: #ce2c22;
+  --atlas-error-container: #fdecea;
 
   --atlas-radius-sm: 4px;
   --atlas-radius-md: 8px;
@@ -48,6 +48,11 @@
 
   --atlas-shadow-card: 0 4px 20px rgba(30, 41, 59, 0.04);
   --atlas-shadow-modal: 0 12px 32px rgba(30, 41, 59, 0.08);
+
+  --atlas-income: #12a866;
+  --atlas-track: #e6ebe9;
+  --atlas-icon: #93a19b;
+  --atlas-gradient-dark: linear-gradient(117deg, #1f3a2e 14.645%, #0b1712 85.355%);
 
   --atlas-container: 1280px;
 }

@@ -1,17 +1,35 @@
-<div class="app-layout">
-  <app-sidebar [isOpen]="isSidebarOpen" (closeSidebar)="closeSidebar()" />
+<app-sidebar [isOpen]="isSidebarOpen" (closeSidebar)="closeSidebar()" />
 
-  <button
-    class="app-layout__overlay"
-    type="button"
-    aria-label="Fechar menu"
-    [class.app-layout__overlay--visible]="isSidebarOpen"
-    (click)="closeSidebar()"
-  ></button>
+@if (isSidebarOpen) {
+  <button class="overlay" type="button" aria-label="Fechar menu" (click)="closeSidebar()"></button>
+}
 
-  <app-header (menuClick)="toggleSidebar()" />
+<div class="page">
+  <app-header />
 
-  <main class="app-layout__content">
+  <main>
     <router-outlet />
   </main>
 </div>
+
+<nav class="tabs" aria-label="Atalhos">
+  <a routerLink="/app/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">
+    <app-icon name="squares-four-fill" [size]="22" />
+    Dashboard
+  </a>
+  <a routerLink="/app/transactions" routerLinkActive="active" ariaCurrentWhenActive="page">
+    <app-icon name="receipt-fill" [size]="22" />
+    Transações
+  </a>
+  <a class="tabs__new" routerLink="/app/transactions" [queryParams]="{ nova: 1 }" aria-label="Nova transação">
+    <app-icon name="plus-bold" [size]="22" />
+  </a>
+  <a routerLink="/app/cards" routerLinkActive="active" ariaCurrentWhenActive="page">
+    <app-icon name="credit-card-fill" [size]="22" />
+    Cartões
+  </a>
+  <button type="button" aria-controls="menu-lateral" [attr.aria-expanded]="isSidebarOpen" (click)="toggleSidebar()">
+    <app-icon name="list-bold" [size]="22" />
+    Mais
+  </button>
+</nav>
