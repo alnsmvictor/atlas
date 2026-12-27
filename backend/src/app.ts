@@ -16,6 +16,7 @@ import { cardInvoicesRoutes } from "./modules/card-invoices/card-invoices.routes
 import { subscriptionsRoutes } from "./modules/subscriptions/subscriptions.routes";
 import { investmentsRoutes } from "./modules/investments/investments.routes";
 import { categorySpendingRoutes } from "./modules/category-spending/category-spending.routes";
+import { shoppingListsRoutes } from "./modules/shopping-lists/shopping-lists.routes";
 
 export const app = express();
 
@@ -49,6 +50,7 @@ app.use("/api/v1/cards", cardsRoutes);
 app.use("/api/v1/subscriptions", subscriptionsRoutes);
 app.use("/api/v1/investments", investmentsRoutes);
 app.use("/api/v1/category-spending", categorySpendingRoutes);
+app.use("/api/v1/shopping-lists", shoppingListsRoutes);
 app.use("/api/v1", cardInvoicesRoutes);
 
 app.use(notFoundMiddleware);

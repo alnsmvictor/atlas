@@ -1,0 +1,43 @@
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shopping-item-title">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
+  <form class="window window--single" (ngSubmit)="submit()">
+    <header class="top">
+      <h2 id="shopping-item-title">{{ title() }}</h2>
+      <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+    </header>
+    @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
+
+    @if (mode() === "edit") {
+      <label class="field" [class.field--invalid]="wasSubmitted() && !name().trim()">
+        <span>Item</span>
+        <span class="control"><input name="name" type="text" maxlength="80" autocomplete="off" [ngModel]="name()" (ngModelChange)="name.set($event)" /></span>
+        @if (wasSubmitted() && !name().trim()) { <small animate.enter="error-enter">Informe o nome do item.</small> }
+      </label>
+      <label class="field">
+        <span>Quantidade</span>
+        <span class="control"><input name="quantity" type="text" maxlength="40" placeholder="Ex.: 4 pacotes, 1 kg" autocomplete="off" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" /></span>
+      </label>
+    }
+    <div [class.fields]="inCart() && mode() === 'edit'">
+      @if (inCart()) {
+        <label class="field" [class.field--invalid]="wasSubmitted() && priceError()">
+          <span>Preço na prateleira</span>
+          <span class="control">R$ <input #priceInput appMoneyInput name="actual" [ngModel]="actual()" (ngModelChange)="actual.set($event)" /></span>
+          @if (wasSubmitted() && priceError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+        </label>
+      }
+      @if (!inCart() || mode() === "edit") {
+        <label class="field" [class.field--invalid]="wasSubmitted() && !inCart() && priceError()">
+          <span>Preço previsto</span>
+          <span class="control">R$ <input #priceInput appMoneyInput name="expected" [ngModel]="expected()" (ngModelChange)="expected.set($event)" /></span>
+          @if (wasSubmitted() && !inCart() && priceError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+        </label>
+      }
+    </div>
+    <p class="hint">O preço é o total do item, com toda a quantidade.</p>
+    <div class="actions">
+      <button class="button" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
+      <button class="button button--primary" type="submit" [disabled]="isSaving()">{{ isSaving() ? "Salvando…" : mode() === "pick" ? "Pôr no carrinho" : "Salvar" }}</button>
+    </div>
+  </form>
+</div>

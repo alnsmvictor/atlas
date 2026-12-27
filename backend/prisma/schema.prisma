@@ -82,6 +82,7 @@ model Workspace {
   categorySpendingPlans   CategorySpendingPlan[]
   investments             Investment[]
   investmentContributions InvestmentContribution[]
+  shoppingLists           ShoppingList[]
 
   @@map("workspaces")
 }
@@ -196,6 +197,7 @@ model Transaction {
   subscriptionCharges SubscriptionCharge[]
   investmentMovement  InvestmentContribution?
   paidInvoice         CardInvoice?         @relation("InvoicePayments", fields: [cardInvoiceId], references: [id])
+  shoppingItems       ShoppingItem[]
 
   @@index([cardInvoiceId])
   @@index([workspaceId, status, transactionDate])
@@ -220,8 +222,65 @@ model Category {
   transactions      Transaction[]
   subscriptions     Subscription[]
   spendingPlanItems CategorySpendingPlanItem[]
+  shoppingLists     ShoppingList[]
 
   @@map("categories")
+}
+
+enum ShoppingItemStatus {
+  PENDING
+  IN_CART
+  LATER
+  PURCHASED
+}
+
+model ShoppingList {
+  id String @id @default(uuid())
+
+  workspaceId String @map("workspace_id")
+  /// A despesa da compra entra nesta categoria.
+  categoryId  String @map("category_id")
+
+  name String
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id])
+  category  Category       @relation(fields: [categoryId], references: [id])
+  items     ShoppingItem[]
+
+  @@index([workspaceId])
+  @@map("shopping_lists")
+}
+
+model ShoppingItem {
+  id String @id @default(uuid())
+
+  listId        String  @map("list_id")
+  /// A compra em que o item foi pago.
+  transactionId String? @map("transaction_id")
+
+  name     String
+  /// Texto livre: "4 pacotes", "1 kg".
+  quantity String?
+
+  /// Os preços são da linha inteira, não da unidade. O da prateleira só existe no carrinho.
+  expectedPrice Decimal? @map("expected_price")
+  actualPrice   Decimal? @map("actual_price")
+
+  status   ShoppingItemStatus @default(PENDING)
+  pickedAt DateTime?          @map("picked_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  list        ShoppingList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  transaction Transaction? @relation(fields: [transactionId], references: [id])
+
+  @@index([listId, status])
+  @@index([transactionId])
+  @@map("shopping_items")
 }
 
 model CategorySpendingPlan {

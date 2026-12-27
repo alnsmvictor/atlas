@@ -31,6 +31,11 @@ export class TransactionsService {
     }, PRISMA_TRANSACTION_OPTIONS);
   }
 
+  /** Para quem cria a transação junto com outra mudança, em `createInTransaction`. */
+  async validate(workspaceId: string, data: CreateTransactionDTO) {
+    await this.validateTransactionData(workspaceId, data);
+  }
+
   async createInTransaction(
     workspaceId: string,
     data: CreateTransactionDTO,

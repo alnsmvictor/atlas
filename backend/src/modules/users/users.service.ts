@@ -107,6 +107,13 @@ export class UsersService {
             },
           },
         });
+        await tx.shoppingList.deleteMany({
+          where: {
+            workspaceId: {
+              in: ownedWorkspaceIds,
+            },
+          },
+        });
         // Os itens de cada planejamento saem junto com ele.
         await tx.categorySpendingPlan.deleteMany({
           where: {

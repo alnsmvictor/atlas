@@ -45,6 +45,7 @@ export class SidebarComponent {
       label: "Planejamento",
       items: [
         { icon: "chart-pie-slice-fill", label: "Gastos por categoria", route: "/app/category-spending" },
+        { icon: "list-checks-fill", label: "Lista de compras", route: "/app/shopping" },
         { icon: "target-fill", label: "Metas", route: "/app/goals" },
       ],
     },

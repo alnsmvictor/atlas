@@ -76,6 +76,7 @@ export class CategoriesRepository {
                         transactions: true,
                         subscriptions: true,
                         spendingPlanItems: true,
+                        shoppingLists: true,
                     },
                 },
             },

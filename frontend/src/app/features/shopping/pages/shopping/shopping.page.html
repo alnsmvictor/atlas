@@ -1,0 +1,176 @@
+<div class="page">
+  <h1>Lista de compras</h1>
+
+  @if (!hasLoaded()) {
+    <div role="status"><span class="sr-only">Carregando listas…</span><i class="skeleton skeleton--counter"></i></div>
+  } @else if (loadError()) {
+    <section class="state" role="alert"><p>{{ loadError() }}</p><button type="button" (click)="load()">Tentar de novo</button></section>
+  } @else if (view(); as view) {
+    <section class="counter" [class.has-limit]="view.hasLimit" [class.has-later]="view.belt.later.length" [style.--later]="view.belt.laterShare">
+      <header>
+        <div class="main"><h2>{{ view.main.label }}<span class="wide">{{ view.main.suffix }}</span></h2><strong [appCountUp]="view.main.value" [countFormat]="asMoney"></strong></div>
+        <dl>
+          @if (view.hasLimit) {
+            <div><dt>Na lista</dt><dd [appCountUp]="view.onList" [countFormat]="asMoney"></dd></div>
+            <div><dt>Resta no mês</dt><dd [appCountUp]="view.remaining" [countFormat]="asMoney"></dd></div>
+          } @else {
+            <div><dt>{{ view.category }} está sem limite no mês</dt><dd><a routerLink="/app/category-spending">Definir limite</a></dd></div>
+          }
+        </dl>
+        <p>
+          @if (view.hasLimit) { {{ asMoney(view.onList) }} na lista, {{ view.remaining < 0 ? "faltam " + asMoney(-view.remaining) : "restam " + asMoney(view.remaining) }} no mês }
+          @else { {{ view.category }} está sem limite. <a routerLink="/app/category-spending">Definir limite</a> }
+        </p>
+        <div class="tools">
+          <div class="anchor">
+            <button class="picker" type="button" aria-haspopup="true" [attr.aria-expanded]="isListMenuOpen()" (click)="toggleListMenu($event)"><span>{{ list()!.name }}</span><app-icon name="caret-down-bold" [size]="14" /></button>
+            @if (isListMenuOpen()) {
+              <div class="menu menu--lists" animate.enter="menu-enter">
+                @for (option of lists(); track option.id) {
+                  <button type="button" [attr.aria-current]="option === list()" (click)="select(option)"><span>{{ option.name }}</span>@if (option === list()) { <app-icon name="check-bold" [size]="15" /> }</button>
+                }
+                <hr />
+                <button type="button" (click)="listForm.set({ list: null })"><app-icon name="plus-bold" [size]="15" />Nova lista</button>
+                <button type="button" (click)="listForm.set({ list: list() })"><app-icon name="pencil-simple-fill" [size]="16" />Editar esta lista</button>
+              </div>
+            }
+          </div>
+          <button class="add" type="button" (click)="focusNew()"><app-icon name="plus-bold" [size]="16" />Adicionar item</button>
+        </div>
+      </header>
+
+      <div class="belt" aria-hidden="true">
+        <div class="rubber"><i></i><i></i></div>
+        <div class="track">
+          <div class="run" [class.is-early]="view.belt.reader < 16" [class.is-late]="view.belt.reader > 82" [style.--reader]="view.belt.reader">
+            <p class="sum sum--cart"><span>No carrinho</span><strong [appCountUp]="view.cart" [countFormat]="asMoney"></strong></p>
+            <p class="sum sum--pending"><span>Falta pegar</span><strong [appCountUp]="view.pending" [countFormat]="asMoney"></strong></p>
+            @for (slot of view.belt.slots; track slot.item.id) {
+              <div class="slot" animate.enter="fade-enter" [class.is-in-cart]="slot.inCart" [style.left.%]="slot.left" [style.width.%]="slot.width">
+                <div class="object" [attr.data-copies]="slot.copies.length" [style.--h]="slot.photo?.height ?? 74">@for (copy of slot.copies; track copy) { @if (slot.photo; as photo) { <img [src]="photo.src" alt="" /> } @else { <span class="box"><app-icon name="package-fill" [size]="34" /></span> } }</div>
+                <i></i>
+                <p><strong>{{ slot.item.name }}</strong><span>{{ slot.label }}</span></p>
+              </div>
+            } @empty { <p class="nothing">Os itens com preço aparecem aqui, em cima da esteira.</p> }
+            @if (view.belt.free; as free) { <div class="slot slot--free" [style.left.%]="free.left" [style.width.%]="free.width"><i></i><p><strong>Livre</strong><span>{{ asMoney(view.room) }}</span></p></div> }
+            <div class="reader"><i></i><b></b><span><app-icon name="barcode-bold" [size]="22" /></span></div>
+            @if (view.belt.limit !== null) { <div class="limit" [style.left.%]="view.belt.limit"><span class="wide">Limite do mês</span><span class="narrow">Limite</span></div> }
+          </div>
+          @if (view.belt.later.length) {
+            <div class="run run--later">
+              <p class="sum"><span>Para depois</span><strong [appCountUp]="view.later" [countFormat]="asMoney"></strong></p>
+              @for (slot of view.belt.later; track slot.item.id) {
+                <div class="slot slot--later" animate.enter="fade-enter" [style.left.%]="slot.left" [style.width.%]="slot.width">
+                  <div class="object" [attr.data-copies]="slot.copies.length" [style.--h]="slot.photo?.height ?? 74">@for (copy of slot.copies; track copy) { @if (slot.photo; as photo) { <img [src]="photo.src" alt="" /> } @else { <span class="box"><app-icon name="package-fill" [size]="34" /></span> } }</div>
+                  <i></i>
+                  <p><strong>{{ slot.item.name }}</strong><span>{{ slot.label }}</span></p>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <div class="below">
+      <section class="items">
+        <header><h2>{{ list()!.name }}</h2><span>{{ view.count }}</span></header>
+        <form (ngSubmit)="add()">
+          <input #nameInput name="name" type="text" maxlength="80" aria-label="Item" placeholder="O que falta comprar?" autocomplete="off" enterkeyhint="done" [ngModel]="newName()" (ngModelChange)="newName.set($event)" />
+          <input class="wide" name="quantity" type="text" maxlength="40" aria-label="Quantidade" placeholder="Qtd. 1" autocomplete="off" [ngModel]="newQuantity()" (ngModelChange)="newQuantity.set($event)" />
+          <label class="price wide" [class.is-empty]="!newPrice()"><span>Preço previsto</span><input appMoneyInput name="price" aria-label="Preço previsto" [ngModel]="newPrice()" (ngModelChange)="newPrice.set($event)" /></label>
+          <button type="submit" aria-label="Adicionar item" [disabled]="isAdding()"><app-icon name="plus-bold" [size]="18" /></button>
+        </form>
+        @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
+        @if (lastPurchase()) { <p class="done" role="status" animate.enter="error-enter"><app-icon name="check-circle-fill" [size]="20" /><span>{{ lastPurchase() }} <a routerLink="/app/transactions">Ver em Transações</a></span></p> }
+
+        @for (group of view.groups; track group.status) {
+          <h3><span>{{ group.title }}</span><span [appCountUp]="group.total" [countFormat]="asMoney"></span></h3>
+          <ul>
+            @for (row of group.rows; track row.item.id) {
+              <li animate.enter="fade-enter" [class.is-later]="group.status === 'LATER'">
+                <button class="check" type="button" role="checkbox" [attr.aria-checked]="group.status === 'IN_CART'" [attr.aria-label]="row.item.name + ' no carrinho'" (click)="toggle(row.item)"><i>@if (group.status === "IN_CART") { <app-icon name="check-bold" [size]="16" /> }</i></button>
+                <span class="photo" aria-hidden="true">@if (row.photo; as photo) { <img [src]="photo.src" alt="" /> } @else { <app-icon name="package-fill" [size]="22" /> }</span>
+                <button class="data" type="button" data-still [attr.aria-label]="'Editar ' + row.item.name" (click)="itemForm.set({ item: row.item, mode: 'edit' })"><strong>{{ row.item.name }}</strong><small class="wide">{{ row.detail }}{{ row.suffix }}</small><small class="narrow">{{ row.shortDetail }}</small></button>
+                @if (row.price) {
+                  <button class="value" type="button" data-still [attr.aria-label]="'Mudar o preço de ' + row.item.name" (click)="itemForm.set({ item: row.item, mode: 'price' })"><strong>{{ row.price }}</strong>@if (row.expected) { <small>{{ row.expected }}</small> }</button>
+                } @else {
+                  <button class="chip chip--price" type="button" (click)="itemForm.set({ item: row.item, mode: 'price' })">Pôr preço</button>
+                }
+                @if (group.status === "LATER") { <button class="chip wide" type="button" (click)="move(row.item, 'PENDING')">Pôr na lista</button> }
+                @if (group.status === "PENDING") { <button class="tool wide" type="button" [attr.aria-label]="'Deixar ' + row.item.name + ' para depois'" title="Deixar para depois" (click)="move(row.item, 'LATER')"><app-icon name="clock-fill" [size]="16" /></button> }
+                <button class="tool wide" type="button" [attr.aria-label]="'Excluir ' + row.item.name" title="Excluir" (click)="remove(row.item)"><app-icon name="trash-fill" [size]="16" /></button>
+                <div class="anchor narrow">
+                  <button class="more" type="button" [attr.aria-label]="'Mais opções de ' + row.item.name" [attr.aria-expanded]="openMenu()?.id === row.item.id" (click)="toggleItemMenu($event, row.item.id)"><app-icon name="dots-three-vertical-bold" [size]="20" /></button>
+                  @if (openMenu(); as open) {
+                    @if (open.id === row.item.id) {
+                      <div class="menu" animate.enter="menu-enter" [class.menu--up]="open.isUp">
+                        <button type="button" (click)="itemForm.set({ item: row.item, mode: 'edit' })"><app-icon name="pencil-simple-fill" [size]="16" />Editar</button>
+                        @if (group.status === "LATER") { <button type="button" (click)="move(row.item, 'PENDING')"><app-icon name="list-checks-fill" [size]="16" />Pôr na lista</button> }
+                        @else { <button type="button" (click)="move(row.item, 'LATER')"><app-icon name="clock-fill" [size]="16" />Deixar para depois</button> }
+                        <button class="danger" type="button" (click)="remove(row.item)"><app-icon name="trash-fill" [size]="16" />Excluir</button>
+                      </div>
+                    }
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        } @empty {
+          <p class="none">Nada na lista ainda. Escreva o primeiro item aí em cima.</p>
+        }
+      </section>
+
+      <aside>
+        <section class="ticket" aria-label="Cupom do carrinho">
+          <i class="outlet"></i>
+          <div class="shadow"><div class="coupon">
+            <h2>Cupom de {{ list()!.name }}</h2>
+            <p>{{ view.category }}, {{ today }}</p>
+            <ul>@for (line of view.coupon; track line.id) { <li animate.enter="print-enter"><span>{{ line.name }}</span><strong>{{ line.price }}</strong></li> } @empty { <li class="blank">Marque um item da lista para ele passar no leitor.</li> }</ul>
+            <div class="total"><span>No carrinho</span><strong [appCountUp]="view.cart" [countFormat]="asMoney"></strong></div>
+            <button class="finish" type="button" [disabled]="!view.coupon.length" (click)="isCheckingOut.set(true)"><app-icon name="receipt-fill" [size]="18" />Finalizar compra</button>
+            <small>Cria uma despesa em {{ view.category }}. O que falta pegar continua na lista.</small>
+          </div></div>
+        </section>
+        <section class="others">
+          <h2>Outras listas</h2>
+          @for (other of others(); track other.list.id) {
+            <button class="other" type="button" (click)="select(other.list)">
+              <span class="seal" [style.color]="other.color" [style.background]="other.background"><app-icon [name]="other.icon" [size]="21" /></span>
+              <span class="other__data"><strong>{{ other.list.name }}</strong><small>{{ other.detail }}</small></span>
+              <strong>{{ asMoney(other.total) }}</strong>
+              <app-icon name="caret-right-bold" [size]="14" />
+            </button>
+          }
+          <button class="new" type="button" (click)="listForm.set({ list: null })"><app-icon name="plus-bold" [size]="16" />Nova lista</button>
+        </section>
+      </aside>
+    </div>
+
+    <div class="bar">
+      <p><span>No carrinho</span><strong [appCountUp]="view.cart" [countFormat]="asMoney"></strong></p>
+      <button class="finish" type="button" [disabled]="!view.coupon.length" (click)="isCheckingOut.set(true)"><app-icon name="receipt-fill" [size]="18" />Finalizar compra</button>
+    </div>
+  } @else {
+    <section class="counter counter--empty" appFitHeight>
+      <div class="main"><h2>Na lista</h2><strong>R$ 0,00</strong></div>
+      <div class="invite">
+        <h2>Nenhuma lista de compras</h2>
+        <p>Anote o que quer comprar, veja se cabe no mês e transforme o carrinho em despesa.</p>
+        <button type="button" (click)="listForm.set({ list: null })"><app-icon name="plus-bold" [size]="17" />Nova lista</button>
+      </div>
+      <div class="belt" aria-hidden="true"><div class="rubber"><i></i><i></i></div><div class="track"><div class="run"><div class="reader"><i></i><b></b><span><app-icon name="barcode-bold" [size]="22" /></span></div></div></div></div>
+    </section>
+  }
+</div>
+
+@if (listForm(); as form) {
+  <app-shopping-list-form animate.leave="window-leave" [list]="form.list" (closed)="listForm.set(null)" (saved)="onListSaved($event)" (deleted)="onListDeleted($event)" />
+}
+@if (itemForm(); as form) {
+  <app-shopping-item-form animate.leave="window-leave" [listId]="list()!.id" [item]="form.item" [mode]="form.mode" (closed)="itemForm.set(null)" (saved)="onItemSaved($event)" />
+}
+@if (isCheckingOut() && list(); as current) {
+  <app-shopping-checkout animate.leave="window-leave" [list]="current" (closed)="isCheckingOut.set(false)" (finished)="onFinished($event)" />
+}

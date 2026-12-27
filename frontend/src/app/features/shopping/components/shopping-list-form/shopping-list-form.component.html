@@ -1,0 +1,46 @@
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shopping-list-title">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
+  <form class="window window--single" (ngSubmit)="submit()">
+    <header class="top">
+      <h2 id="shopping-list-title">{{ title() }}</h2>
+      <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+    </header>
+    @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
+
+    @if (isConfirming()) {
+      <p class="lead">Os itens desta lista serão apagados. As compras já finalizadas continuam em Transações.</p>
+      <div class="actions">
+        <button class="button" type="button" [disabled]="isSaving()" (click)="isConfirming.set(false)">Voltar</button>
+        <button class="button button--danger" type="button" [disabled]="isSaving()" (click)="remove()">{{ isSaving() ? "Excluindo…" : "Excluir lista" }}</button>
+      </div>
+    } @else {
+      <label class="field" [class.field--invalid]="wasSubmitted() && nameError()">
+        <span>Nome</span>
+        <span class="control"><input #nameInput name="name" type="text" maxlength="60" placeholder="Ex.: Mercado do mês" autocomplete="off" [ngModel]="name()" (ngModelChange)="name.set($event)" /></span>
+        @if (wasSubmitted() && nameError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+      </label>
+      @if (categories()?.length === 0) {
+        <p class="lead">A lista precisa de uma categoria de despesa, e ainda não há nenhuma. <a routerLink="/app/transactions">Criar em Transações</a></p>
+      } @else {
+        <label class="field" [class.field--invalid]="wasSubmitted() && !categoryId()">
+          <span>Categoria</span>
+          <span class="control control--category">
+            <i class="seal" [style.background]="seal().color"><app-icon [name]="seal().icon" [size]="17" /></i>
+            <select name="category" [class.is-empty]="!categoryId()" [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event)">
+              <option value="" disabled>Escolha</option>
+              @for (category of categories() ?? []; track category.id) { <option [value]="category.id">{{ category.name }}</option> }
+            </select>
+            <app-icon name="caret-down-bold" [size]="13" />
+          </span>
+          @if (wasSubmitted() && !categoryId()) { <small animate.enter="error-enter">Escolha a categoria.</small> }
+        </label>
+        <p class="hint">Ao finalizar a compra, a despesa entra nesta categoria.</p>
+      }
+      <div class="actions">
+        <button class="button" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
+        <button class="button button--primary" type="submit" [disabled]="isSaving() || !categories()?.length">{{ isSaving() ? "Salvando…" : list() ? "Salvar alterações" : "Criar lista" }}</button>
+      </div>
+      @if (list()) { <button class="remove" type="button" [disabled]="isSaving()" (click)="isConfirming.set(true)"><app-icon name="trash-fill" [size]="17" />Excluir lista</button> }
+    }
+  </form>
+</div>
