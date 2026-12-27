@@ -398,6 +398,8 @@ model Subscription {
 
   billingCycle    SubscriptionBillingCycle @map("billing_cycle")
   nextBillingDate DateTime                 @map("next_billing_date")
+  /// O dia escolhido (1 a 31). Meses mais curtos cobram no último dia, sem perder o dia original.
+  billingDay      Int?                     @map("billing_day")
 
   status SubscriptionStatus @default(ACTIVE)
 

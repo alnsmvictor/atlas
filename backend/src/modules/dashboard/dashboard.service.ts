@@ -1,5 +1,6 @@
 import { dashboardRepository } from "./dashboard.repository";
 import { cardInvoicesService } from "../card-invoices/card-invoices.service";
+import { today } from "../../shared/utils/dates";
 import { subscriptionsService } from "../subscriptions/subscriptions.service";
 
 interface DashboardPeriodInput {
@@ -39,8 +40,6 @@ export class DashboardService {
   }
 
   async overview(workspaceId: string, periodInput?: DashboardPeriodInput) {
-    await subscriptionsService.processDueSubscriptions(workspaceId);
-    await cardInvoicesService.refreshInvoiceStatuses(workspaceId);
     const requestedPeriod = this.resolvePeriod(periodInput);
     const summary = await this.summary(workspaceId, requestedPeriod);
     const cardInvoices = await dashboardRepository.getCardInvoicesForPeriod(
@@ -158,7 +157,7 @@ export class DashboardService {
   }
 
   private getCurrentPeriod() {
-    const now = new Date();
+    const now = today();
 
     return {
       monthKey: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,

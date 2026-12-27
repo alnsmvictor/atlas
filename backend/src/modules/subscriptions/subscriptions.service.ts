@@ -2,10 +2,13 @@ import { accountsRepository } from "../accounts/accounts.repository";
 import { cardsRepository } from "../cards/cards.repository";
 import { categoriesRepository } from "../categories/categories.repository";
 import { AppError } from "../../shared/errors/AppError";
+import { atNoon, today } from "../../shared/utils/dates";
 import { prisma } from "../../shared/database/prisma";
 import { transactionsService } from "../transactions/transactions.service";
 import { subscriptionsRepository } from "./subscriptions.repository";
 import { CreateSubscriptionDTO, UpdateSubscriptionDTO } from "./subscriptions.types";
+
+type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 const PRISMA_TRANSACTION_OPTIONS = {
   maxWait: 10000,
@@ -26,6 +29,7 @@ export class SubscriptionsService {
       amount: data.amount,
       billingCycle: data.billingCycle,
       nextBillingDate: data.nextBillingDate,
+      billingDay: data.nextBillingDate.getDate(),
       color: data.color,
       icon: data.icon,
     });
@@ -66,19 +70,34 @@ export class SubscriptionsService {
 
     await this.validateRelations(workspaceId, data);
 
-    return subscriptionsRepository.update(id, {
-      accountId: data.accountId ?? null,
-      cardId: data.cardId ?? null,
-      categoryId: data.categoryId,
-      name: data.name,
-      description: data.description,
-      amount: data.amount,
-      billingCycle: data.billingCycle,
-      nextBillingDate: data.nextBillingDate,
-      status: data.status,
-      color: data.color,
-      icon: data.icon,
-    });
+    return prisma.$transaction(async (tx) => {
+      await subscriptionsRepository.lock(id, tx);
+
+      const isSameDate = atNoon(subscription.nextBillingDate).getTime() === atNoon(data.nextBillingDate).getTime();
+      const billingDay = (isSameDate && subscription.billingDay) || data.nextBillingDate.getDate();
+      const isResuming = data.status === "ACTIVE" && subscription.status !== "ACTIVE";
+
+      return subscriptionsRepository.update(
+        id,
+        {
+          accountId: data.accountId ?? null,
+          cardId: data.cardId ?? null,
+          categoryId: data.categoryId,
+          name: data.name,
+          description: data.description,
+          amount: data.amount,
+          billingCycle: data.billingCycle,
+          nextBillingDate: isResuming
+            ? this.skipPastDates(data.nextBillingDate, data.billingCycle, billingDay)
+            : data.nextBillingDate,
+          billingDay,
+          status: data.status,
+          color: data.color,
+          icon: data.icon,
+        },
+        tx
+      );
+    }, PRISMA_TRANSACTION_OPTIONS);
   }
 
   async delete(id: string, workspaceId: string) {
@@ -88,107 +107,92 @@ export class SubscriptionsService {
       throw new AppError("Assinatura não encontrada", 404);
     }
 
-    await subscriptionsRepository.delete(id);
+    await prisma.$transaction((tx) => subscriptionsRepository.delete(id, tx), PRISMA_TRANSACTION_OPTIONS);
 
     return {
       message: "Assinatura removida com sucesso",
     };
   }
 
+  /** Lança o que venceu até hoje. Cada cobrança é uma transação, e quem chega junto espera a vez. */
   async processDueSubscriptions(workspaceId: string) {
-    const today = this.startOfLocalDay(new Date());
-    const subscriptions = await subscriptionsRepository.findDueByWorkspace(workspaceId, today);
+    const subscriptions = await subscriptionsRepository.findDueByWorkspace(workspaceId, today());
 
-    for (const subscription of subscriptions) {
-      let referenceDate = this.startOfLocalDay(subscription.nextBillingDate);
+    for (const { id } of subscriptions) {
+      let hasMore = true;
 
-      while (referenceDate <= today) {
-        await prisma.$transaction(async (tx) => {
-          const currentSubscription = await subscriptionsRepository.findById(subscription.id, workspaceId, tx);
-
-          if (!currentSubscription || currentSubscription.status !== "ACTIVE") {
-            return;
-          }
-
-          if (!currentSubscription.accountId && !currentSubscription.cardId) {
-            await subscriptionsRepository.update(
-              currentSubscription.id,
-              {
-                accountId: null,
-                cardId: null,
-                categoryId: currentSubscription.categoryId,
-                name: currentSubscription.name,
-                description: currentSubscription.description,
-                amount: Number(currentSubscription.amount),
-                billingCycle: currentSubscription.billingCycle,
-                nextBillingDate: this.addBillingCycle(referenceDate, currentSubscription.billingCycle),
-                status: "PAUSED",
-                color: currentSubscription.color,
-                icon: currentSubscription.icon,
-              },
-              tx
-            );
-            return;
-          }
-
-          const existingCharge = await subscriptionsRepository.findCharge(
-            currentSubscription.id,
-            referenceDate,
-            tx
-          );
-
-          if (!existingCharge) {
-            const transaction = await transactionsService.createInTransaction(
-              workspaceId,
-              {
-                type: "EXPENSE",
-                amount: Number(currentSubscription.amount),
-                description: currentSubscription.name,
-                sourceAccountId: currentSubscription.accountId ?? undefined,
-                cardId: currentSubscription.cardId ?? undefined,
-                categoryId: currentSubscription.categoryId ?? undefined,
-                notes: currentSubscription.description ?? undefined,
-                transactionDate: referenceDate,
-                installmentsCount: 1,
-              },
-              tx,
-              "SUBSCRIPTION_CHARGE"
-            );
-
-            await subscriptionsRepository.createCharge(
-              {
-                workspaceId,
-                subscriptionId: currentSubscription.id,
-                transactionId: transaction.id,
-                referenceDate,
-                amount: Number(currentSubscription.amount),
-              },
-              tx
-            );
-          }
-
-          await subscriptionsRepository.update(
-            currentSubscription.id,
-            {
-              accountId: currentSubscription.accountId,
-              cardId: currentSubscription.cardId,
-              categoryId: currentSubscription.categoryId,
-              name: currentSubscription.name,
-              description: currentSubscription.description,
-              amount: Number(currentSubscription.amount),
-              billingCycle: currentSubscription.billingCycle,
-              nextBillingDate: this.addBillingCycle(referenceDate, currentSubscription.billingCycle),
-              status: currentSubscription.status,
-              color: currentSubscription.color,
-              icon: currentSubscription.icon,
-            },
-            tx
-          );
-        }, PRISMA_TRANSACTION_OPTIONS);
-
-        referenceDate = this.addBillingCycle(referenceDate, subscription.billingCycle);
+      while (hasMore) {
+        hasMore = await prisma.$transaction((tx) => this.chargeNext(id, workspaceId, tx), PRISMA_TRANSACTION_OPTIONS);
       }
     }
+  }
+
+  /** Lança uma cobrança vencida e avança a data. Devolve `false` quando não há mais o que lançar. */
+  private async chargeNext(id: string, workspaceId: string, tx: PrismaTransaction) {
+    await subscriptionsRepository.lock(id, tx);
+
+    const subscription = await subscriptionsRepository.findById(id, workspaceId, tx);
+
+    if (!subscription || subscription.status !== "ACTIVE") {
+      return false;
+    }
+
+    const referenceDate = atNoon(subscription.nextBillingDate);
+
+    if (referenceDate > today()) {
+      return false;
+    }
+
+    const canCharge = subscription.card ? subscription.card.status === "ACTIVE" : subscription.account?.isActive;
+
+    if (!canCharge) {
+      await subscriptionsRepository.pauseAll({ workspaceId, id }, tx);
+      return false;
+    }
+
+    if (!(await subscriptionsRepository.findCharge(id, referenceDate, tx))) {
+      const amount = Number(subscription.amount);
+      const transaction = await transactionsService.createInTransaction(
+        workspaceId,
+        {
+          type: "EXPENSE",
+          amount,
+          description: subscription.name,
+          sourceAccountId: subscription.accountId ?? undefined,
+          cardId: subscription.cardId ?? undefined,
+          categoryId: subscription.categoryId ?? undefined,
+          notes: subscription.description ?? undefined,
+          transactionDate: referenceDate,
+          installmentsCount: 1,
+        },
+        tx,
+        "SUBSCRIPTION_CHARGE"
+      );
+
+      await subscriptionsRepository.createCharge(
+        { workspaceId, subscriptionId: id, transactionId: transaction.id, referenceDate, amount },
+        tx
+      );
+    }
+
+    await subscriptionsRepository.advance(
+      id,
+      this.addBillingCycle(referenceDate, subscription.billingCycle, subscription.billingDay ?? referenceDate.getDate()),
+      tx
+    );
+
+    return true;
+  }
+
+  /** Quem volta de uma pausa retoma no próximo vencimento, sem cobrar o tempo parado. */
+  private skipPastDates(date: Date, billingCycle: CreateSubscriptionDTO["billingCycle"], billingDay: number) {
+    let next = atNoon(date);
+
+    while (next < today()) {
+      next = this.addBillingCycle(next, billingCycle, billingDay);
+    }
+
+    return next;
   }
 
   private async validateRelations(
@@ -236,7 +240,7 @@ export class SubscriptionsService {
     }
   }
 
-  private addBillingCycle(date: Date, billingCycle: CreateSubscriptionDTO["billingCycle"]) {
+  private addBillingCycle(date: Date, billingCycle: CreateSubscriptionDTO["billingCycle"], billingDay: number) {
     const monthsByCycle: Record<CreateSubscriptionDTO["billingCycle"], number> = {
       MONTHLY: 1,
       BIMONTHLY: 2,
@@ -244,15 +248,10 @@ export class SubscriptionsService {
       SEMIANNUAL: 6,
       ANNUAL: 12,
     };
-    const desiredDay = date.getDate();
     const target = new Date(date.getFullYear(), date.getMonth() + monthsByCycle[billingCycle], 1);
     const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
 
-    return new Date(target.getFullYear(), target.getMonth(), Math.min(desiredDay, lastDay), 12);
-  }
-
-  private startOfLocalDay(date: Date) {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+    return new Date(target.getFullYear(), target.getMonth(), Math.min(billingDay, lastDay), 12);
   }
 }
 

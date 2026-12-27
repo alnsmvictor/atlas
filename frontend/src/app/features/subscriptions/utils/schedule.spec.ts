@@ -1,4 +1,4 @@
-import { chargeDays, chargeWindow, monthlyAmount, windowTitle } from "./schedule";
+import { chargeDays, chargeWindow, monthlyAmount, resumeDate, windowTitle } from "./schedule";
 
 const year = chargeWindow(new Date(2027, 0, 1));
 const charged = (days: (number | null)[]): string => days.map((day) => day ?? "-").join(" ");
@@ -10,7 +10,16 @@ describe("cobranças do rolo", () => {
   });
 
   it("no fim do mês, segue a mesma conta da API", () => {
-    expect(chargeDays("2027-01-31", "MONTHLY", year).slice(0, 3)).toEqual([31, 28, 28]);
+    expect(chargeDays("2027-01-31", "MONTHLY", year).slice(0, 4)).toEqual([31, 28, 31, 30]);
+    expect(chargeDays("2027-02-28", "MONTHLY", year, 31).slice(1, 4)).toEqual([28, 31, 30]);
+  });
+
+  it("retoma no próximo vencimento, sem cobrar o tempo parado", () => {
+    const today = new Date(2027, 3, 10);
+    expect(resumeDate("2026-12-28", "MONTHLY", 28, today)).toBe("2027-04-28");
+    expect(resumeDate("2027-02-28", "MONTHLY", 31, today)).toBe("2027-04-30");
+    expect(resumeDate("2027-04-10", "MONTHLY", null, today)).toBe("2027-04-10");
+    expect(resumeDate("2027-06-01", "MONTHLY", null, today)).toBe("2027-06-01");
   });
 
   it("divide cada ciclo pelo número de meses", () => {

@@ -2,6 +2,8 @@ import { accountsRepository } from "./accounts.repository";
 import { CreateAccountDTO, UpdateAccountDTO } from "./accounts.types";
 import { AppError } from "../../shared/errors/AppError";
 import { prisma } from "../../shared/database/prisma";
+import { today } from "../../shared/utils/dates";
+import { subscriptionsRepository } from "../subscriptions/subscriptions.repository";
 import { transactionsRepository } from "../transactions/transactions.repository";
 
 const PRISMA_TRANSACTION_OPTIONS = {
@@ -86,7 +88,7 @@ export class AccountsService {
               description: "Ajuste de saldo",
               destinationAccountId: adjustment > 0 ? id : undefined,
               sourceAccountId: adjustment < 0 ? id : undefined,
-              transactionDate: new Date(),
+              transactionDate: today(),
               notes: `Saldo ajustado de ${currentBalance.toFixed(2)} para ${data.currentBalance.toFixed(2)}`,
             },
             tx
@@ -105,7 +107,10 @@ export class AccountsService {
       throw new AppError("Conta nao encontrada", 404);
     }
 
-    await accountsRepository.deactivate(id);
+    await prisma.$transaction(async (tx) => {
+      await accountsRepository.deactivate(id, tx);
+      await subscriptionsRepository.pauseAll({ workspaceId, accountId: id }, tx);
+    }, PRISMA_TRANSACTION_OPTIONS);
 
     return {
       message: "Conta removida com sucesso",

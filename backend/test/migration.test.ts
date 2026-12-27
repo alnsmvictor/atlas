@@ -38,3 +38,27 @@ it("liga os pagamentos antigos às faturas sem inventar vínculo", async () => {
   const invoices = await database.query<{ id: string; paid: number }>(`SELECT id, paid_amount::float AS paid FROM card_invoices`);
   expect(Object.fromEntries(invoices.rows.map((row) => [row.id, row.paid]))).toEqual({ dobro: 200, sobra: 100, aberta: 0, i2: 0, i3: 40 });
 });
+
+it("recupera o dia 31 só de quem foi encurtado pelo mês", async () => {
+  const name = "20261227010000_add_subscription_billing_day";
+  const database = new PGlite();
+  for (const item of migrationNames().filter((migration) => migration < name)) await runMigration(database, item);
+
+  await database.exec(`
+    INSERT INTO users VALUES ('u','Ana','a@a.com','x',now(),now());
+    INSERT INTO workspaces (id,owner_id,name,type,updated_at) VALUES ('w','u','Casa','PERSONAL',now());
+    INSERT INTO subscriptions (id,workspace_id,name,amount,billing_cycle,next_billing_date,updated_at) VALUES
+      ('encurtada','w','A',1,'MONTHLY','2026-12-30 12:00',now()),
+      ('comum','w','B',1,'MONTHLY','2026-12-10 12:00',now()),
+      ('mudou','w','C',1,'MONTHLY','2027-01-10 12:00',now()),
+      ('nova','w','D',1,'MONTHLY','2027-02-28 12:00',now());
+    INSERT INTO transactions (id,workspace_id,type,amount,description,transaction_date,updated_at) VALUES ('t','w','EXPENSE',1,'x',now(),now());
+    INSERT INTO subscription_charges (id,workspace_id,subscription_id,transaction_id,reference_date,amount) VALUES
+      ('1','w','encurtada','t','2026-10-31 12:00',1), ('2','w','encurtada','t','2026-11-30 12:00',1),
+      ('3','w','mudou','t','2026-11-20 12:00',1), ('4','w','comum','t','2026-11-10 12:00',1);
+  `);
+  await runMigration(database, name);
+
+  const { rows } = await database.query<{ id: string; billing_day: number }>(`SELECT id, billing_day FROM subscriptions`);
+  expect(Object.fromEntries(rows.map((row) => [row.id, row.billing_day]))).toEqual({ encurtada: 31, comum: 10, mudou: 10, nova: 28 });
+});

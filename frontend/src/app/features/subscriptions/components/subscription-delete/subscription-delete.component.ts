@@ -21,7 +21,7 @@ import { chargeDays, chargeWindow, cycleLabel, monthlyTotal, subscriptionVisual 
           <h2 id="subscription-delete-title">Excluir assinatura</h2>
           <button class="square square--desktop" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
         </header>
-        <p class="question">Tem certeza que deseja excluir esta assinatura?</p>
+        <p class="question">Tem certeza que deseja excluir esta assinatura? As cobranças já lançadas continuam em Transações.</p>
         <div class="base" aria-hidden="true">
           <div class="half half--start">
             <div class="half__paper">
@@ -34,7 +34,7 @@ import { chargeDays, chargeWindow, cycleLabel, monthlyTotal, subscriptionVisual 
           </div>
         </div>
         <section class="sheet-end">
-          <p class="question question--mobile">Tem certeza que deseja excluir esta assinatura?</p>
+          <p class="question question--mobile">Tem certeza que deseja excluir esta assinatura? As cobranças já lançadas continuam em Transações.</p>
           @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
           <div class="change">
             <span>Assinaturas por mês</span>
@@ -70,9 +70,9 @@ export class SubscriptionDeleteComponent implements AfterViewInit {
   readonly visual = computed(() => subscriptionVisual(this.subscription()));
   readonly detail = computed(() => `${money(toNumber(this.subscription().amount))}, ${cycleLabel(this.subscription().billingCycle).toLowerCase()}`);
   readonly months = computed(() => {
-    const { nextBillingDate, billingCycle } = this.subscription();
+    const { nextBillingDate, billingCycle, billingDay } = this.subscription();
     const months = chargeWindow(parseDay(nextBillingDate));
-    const days = chargeDays(nextBillingDate, billingCycle, months);
+    const days = chargeDays(nextBillingDate, billingCycle, months, billingDay);
     return months.map((month, index) => ({ short: month.short, day: days[index] }));
   });
   readonly before = computed(() => monthlyTotal(this.subscriptions()));

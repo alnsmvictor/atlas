@@ -4,6 +4,7 @@ import { accountsRepository } from "../accounts/accounts.repository";
 import { cardInvoicesRepository } from "../card-invoices/card-invoices.repository";
 import { cardInvoicesService } from "../card-invoices/card-invoices.service";
 import { cardsRepository } from "./cards.repository";
+import { subscriptionsRepository } from "../subscriptions/subscriptions.repository";
 import { CreateCardDTO, UpdateCardDTO } from "./cards.types";
 
 type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -105,6 +106,7 @@ export class CardsService {
       await cardsRepository.lock(id, tx);
       await this.ensureNoDebt(id, workspaceId, tx);
       await cardsRepository.delete(id, tx);
+      await subscriptionsRepository.pauseAll({ workspaceId, cardId: id }, tx);
     }, PRISMA_TRANSACTION_OPTIONS);
 
     return {

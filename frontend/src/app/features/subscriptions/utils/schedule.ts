@@ -1,7 +1,7 @@
 import { Subscription, SubscriptionBillingCycle, SubscriptionStatus } from "../../../core/models/subscription.model";
 import { IconName } from "../../../shared/components/icon/icons";
 import { isHex, underWhiteText } from "../../../shared/utils/color";
-import { dayMonth, monthName, parseDay, toNumber } from "../../../shared/utils/finance";
+import { dayMonth, monthName, parseDay, toDateInput, toNumber } from "../../../shared/utils/finance";
 
 export const CYCLES: { value: SubscriptionBillingCycle; label: string; months: number }[] = [
   { value: "MONTHLY", label: "Mensal", months: 1 },
@@ -80,22 +80,37 @@ export const windowTitle = (months: ChargeMonth[]): string => {
   return first === last ? `em ${first}` : "em 12 meses";
 };
 
-/** O dia da cobrança em cada mês da janela. Repete a conta da API: cada data sai da anterior. */
-export function chargeDays(nextBillingDate: string, cycle: SubscriptionBillingCycle, months: ChargeMonth[]): (number | null)[] {
+/** A cobrança seguinte. Mês mais curto cobra no último dia, sem perder o dia escolhido. Repete a conta da API. */
+function nextCharge(date: Date, cycle: SubscriptionBillingCycle, billingDay: number): Date {
+  const target = new Date(date.getFullYear(), date.getMonth() + cycleOf(cycle).months, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  return new Date(target.getFullYear(), target.getMonth(), Math.min(billingDay, lastDay));
+}
+
+/** O dia da cobrança em cada mês da janela. */
+export function chargeDays(nextBillingDate: string, cycle: SubscriptionBillingCycle, months: ChargeMonth[], billingDay?: number | null): (number | null)[] {
   const days: (number | null)[] = months.map(() => null);
   const start = months[0].date;
   let date = parseDay(nextBillingDate);
+  const chosenDay = billingDay || date.getDate();
 
   for (let guard = 0; guard < 600; guard++) {
     const index = (date.getFullYear() - start.getFullYear()) * 12 + date.getMonth() - start.getMonth();
     if (index >= months.length || Number.isNaN(index)) break;
     if (index >= 0) days[index] = date.getDate();
-
-    const target = new Date(date.getFullYear(), date.getMonth() + cycleOf(cycle).months, 1);
-    const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
-    date = new Date(target.getFullYear(), target.getMonth(), Math.min(date.getDate(), lastDay));
+    date = nextCharge(date, cycle, chosenDay);
   }
   return days;
+}
+
+/** Quem volta de uma pausa retoma no próximo vencimento: o tempo parado não é cobrado. */
+export function resumeDate(nextBillingDate: string, cycle: SubscriptionBillingCycle, billingDay?: number | null, today = new Date()): string {
+  const now = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let date = parseDay(nextBillingDate);
+  const chosenDay = billingDay || date.getDate();
+
+  while (date < now) date = nextCharge(date, cycle, chosenDay);
+  return toDateInput(date);
 }
 
 export const daysUntil = (date: Date): number => {

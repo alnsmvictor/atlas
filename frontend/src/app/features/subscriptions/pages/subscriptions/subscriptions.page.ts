@@ -75,7 +75,7 @@ export class SubscriptionsPage implements OnInit {
         method: `${cycle}, ${subscription.cardId ? "cartão" : "conta"}`,
         situation: `${cycle}, ${isActive ? dayMonth(parseDay(subscription.nextBillingDate)) : subscription.status === "PAUSED" ? "pausada" : "cancelada"}`,
         amount: toNumber(subscription.amount),
-        days: chargeDays(subscription.nextBillingDate, subscription.billingCycle, this.months()),
+        days: chargeDays(subscription.nextBillingDate, subscription.billingCycle, this.months(), subscription.billingDay),
       };
     }),
   );

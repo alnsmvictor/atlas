@@ -102,6 +102,28 @@ export class UsersService {
             },
           },
         });
+        // Os itens de cada planejamento saem junto com ele.
+        await tx.categorySpendingPlan.deleteMany({
+          where: {
+            workspaceId: {
+              in: ownedWorkspaceIds,
+            },
+          },
+        });
+        await tx.investmentContribution.deleteMany({
+          where: {
+            workspaceId: {
+              in: ownedWorkspaceIds,
+            },
+          },
+        });
+        await tx.investment.deleteMany({
+          where: {
+            workspaceId: {
+              in: ownedWorkspaceIds,
+            },
+          },
+        });
         await tx.category.deleteMany({
           where: {
             workspaceId: {

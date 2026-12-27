@@ -27,7 +27,7 @@ import { cardSubtitle, invoiceTitle } from "../../utils/invoices";
             <h2 id="card-delete-title">Excluir cartão</h2>
             <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
           </header>
-          <p class="sheet__question">Tem certeza que deseja excluir este cartão?</p>
+          <p class="sheet__question">Tem certeza que deseja excluir este cartão? As assinaturas pagas por ele ficam pausadas.</p>
           @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
           <ng-container [ngTemplateOutlet]="actions" />
         </section>

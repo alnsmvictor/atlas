@@ -68,8 +68,8 @@ export class AccountsRepository {
         });
     }
 
-    async deactivate(id: string) {
-        return prisma.account.update({
+    async deactivate(id: string, tx: PrismaTransaction = prisma) {
+        return tx.account.update({
             where: {
                 id,
             },

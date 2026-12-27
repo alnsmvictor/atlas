@@ -21,6 +21,7 @@ export class SubscriptionsRepository {
       amount: number;
       billingCycle: SubscriptionBillingCycle;
       nextBillingDate: Date;
+      billingDay: number;
       color?: string;
       icon?: string;
     },
@@ -66,6 +67,7 @@ export class SubscriptionsRepository {
       amount: number;
       billingCycle: SubscriptionBillingCycle;
       nextBillingDate: Date;
+      billingDay: number;
       status: SubscriptionStatus;
       color?: string | null;
       icon?: string | null;
@@ -81,7 +83,46 @@ export class SubscriptionsRepository {
     });
   }
 
-  async delete(id: string, tx: PrismaTransaction = prisma) {
+  /** Segura a assinatura até o fim da transação: duas telas abertas juntas não lançam a mesma cobrança. */
+  async lock(id: string, tx: PrismaTransaction) {
+    await tx.$queryRaw`SELECT "id" FROM "subscriptions" WHERE "id" = ${id} FOR UPDATE`;
+  }
+
+  async advance(id: string, nextBillingDate: Date, tx: PrismaTransaction) {
+    return tx.subscription.update({
+      where: {
+        id,
+      },
+      data: {
+        nextBillingDate,
+      },
+    });
+  }
+
+  /** Sem conta ou cartão para cobrar, a assinatura espera a pessoa escolher outro. */
+  async pauseAll(
+    where: { workspaceId: string; id?: string; accountId?: string; cardId?: string },
+    tx: PrismaTransaction
+  ) {
+    return tx.subscription.updateMany({
+      where: {
+        ...where,
+        status: "ACTIVE",
+      },
+      data: {
+        status: "PAUSED",
+      },
+    });
+  }
+
+  /** As cobranças já lançadas continuam em Transações; some só o vínculo com a assinatura. */
+  async delete(id: string, tx: PrismaTransaction) {
+    await tx.subscriptionCharge.deleteMany({
+      where: {
+        subscriptionId: id,
+      },
+    });
+
     return tx.subscription.delete({
       where: {
         id,
@@ -89,8 +130,8 @@ export class SubscriptionsRepository {
     });
   }
 
-  async findDueByWorkspace(workspaceId: string, dueDate: Date, tx: PrismaTransaction = prisma) {
-    return tx.subscription.findMany({
+  async findDueByWorkspace(workspaceId: string, dueDate: Date) {
+    return prisma.subscription.findMany({
       where: {
         workspaceId,
         status: "ACTIVE",
@@ -98,7 +139,9 @@ export class SubscriptionsRepository {
           lte: dueDate,
         },
       },
-      include: this.subscriptionInclude,
+      select: {
+        id: true,
+      },
       orderBy: {
         nextBillingDate: "asc",
       },

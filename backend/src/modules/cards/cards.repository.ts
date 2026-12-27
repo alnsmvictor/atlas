@@ -1,17 +1,19 @@
 import { prisma } from "../../shared/database/prisma";
+import { atNoon, today } from "../../shared/utils/dates";
 
 type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 type CurrentInvoiceData = { dueDate: Date; totalAmount: unknown; paidAmount: unknown };
 
 /** A próxima fatura a vencer com valor a pagar; sem nenhuma, a atrasada mais recente. */
-export function pickCurrentInvoice<T extends CurrentInvoiceData>(unpaid: T[], now = new Date()): T | null {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+export function pickCurrentInvoice<T extends CurrentInvoiceData>(unpaid: T[]): T | null {
+  const now = today();
+  const isAhead = (invoice: T) => atNoon(invoice.dueDate) >= now;
   const byDueDate = [...unpaid].sort((first, second) => first.dueDate.getTime() - second.dueDate.getTime());
   const withDebt = byDueDate.filter((invoice) => Number(invoice.totalAmount) > Number(invoice.paidAmount));
-  const next = withDebt.find((invoice) => invoice.dueDate >= today);
+  const next = withDebt.find(isAhead);
 
-  return next ?? withDebt[withDebt.length - 1] ?? byDueDate.find((invoice) => invoice.dueDate >= today) ?? null;
+  return next ?? withDebt[withDebt.length - 1] ?? byDueDate.find(isAhead) ?? null;
 }
 
 export class CardsRepository {

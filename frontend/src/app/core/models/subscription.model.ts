@@ -21,6 +21,8 @@ export interface Subscription {
   amount: string;
   billingCycle: SubscriptionBillingCycle;
   nextBillingDate: string;
+  /** O dia escolhido. A data pode cair antes dele nos meses mais curtos. */
+  billingDay?: number | null;
   status: SubscriptionStatus;
   color: string | null;
   icon: string | null;

@@ -15,7 +15,7 @@ import { SlidingPillDirective } from "../../../../shared/motion/sliding-pill.dir
 import { inkOn } from "../../../../shared/utils/color";
 import { apiErrorMessage, joinWords, money, parseDay, toNumber } from "../../../../shared/utils/finance";
 import { brandLabel } from "../../../../shared/utils/wallet-visual";
-import { CYCLES, INACTIVE_COLOR, STATUSES, SUBSCRIPTION_COLORS, SUBSCRIPTION_ICONS, chargeDays, chargeWindow, cycleLabel, monthlyAmount, monthlyTotal, subscriptionVisual, windowTitle } from "../../utils/schedule";
+import { CYCLES, INACTIVE_COLOR, STATUSES, SUBSCRIPTION_COLORS, SUBSCRIPTION_ICONS, chargeDays, chargeWindow, cycleLabel, monthlyAmount, monthlyTotal, resumeDate, subscriptionVisual, windowTitle } from "../../utils/schedule";
 
 const plain = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -92,13 +92,21 @@ export class SubscriptionFormComponent implements OnInit, AfterViewInit {
   );
   readonly isInvalid = computed(() => !!(this.nameError() || this.amountError() || this.dateError() || this.methodError()));
 
+  readonly isResuming = computed(() => this.value().status === "ACTIVE" && !!this.subscription() && this.subscription()!.status !== "ACTIVE");
+  /** Sem mudar a data, vale o dia escolhido antes; com outra data, o dia dela. */
+  private readonly billingDay = computed(() =>
+    this.subscription()?.nextBillingDate.slice(0, 10) === this.value().nextBillingDate ? this.subscription()?.billingDay : null,
+  );
+
   readonly strip = computed(() => {
     const value = this.value();
     const isActive = value.status === "ACTIVE";
     const isBlank = !!(this.nameError() && this.amountError());
     const hasDate = !this.dateError();
-    const months = chargeWindow(hasDate ? parseDay(value.nextBillingDate) : new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1));
-    const days = hasDate && isActive ? chargeDays(value.nextBillingDate, value.billingCycle, months) : months.map(() => null);
+    const billingDay = this.billingDay();
+    const firstDate = hasDate && this.isResuming() ? resumeDate(value.nextBillingDate, value.billingCycle, billingDay) : value.nextBillingDate;
+    const months = chargeWindow(hasDate ? parseDay(firstDate) : new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1));
+    const days = hasDate && isActive ? chargeDays(firstDate, value.billingCycle, months, billingDay) : months.map(() => null);
     const visual = subscriptionVisual(value);
     const missing = joinWords([this.amountError() && "o valor", this.dateError() && "a data"].filter(Boolean));
     const count = missing ? 0 : days.filter(Boolean).length;
@@ -139,7 +147,8 @@ export class SubscriptionFormComponent implements OnInit, AfterViewInit {
       billingCycle: subscription.billingCycle,
       nextBillingDate: subscription.nextBillingDate.slice(0, 10),
       method: subscription.cardId ? "CARD" : "ACCOUNT",
-      accountId: subscription.accountId ?? "",
+      // Conta excluída não serve mais: o campo volta vazio e pede outra.
+      accountId: this.accounts().length && !this.accounts().some((account) => account.id === subscription.accountId) ? "" : (subscription.accountId ?? ""),
       cardId: subscription.cardId ?? "",
       categoryId: subscription.categoryId ?? "",
       color: subscriptionVisual(subscription).color,

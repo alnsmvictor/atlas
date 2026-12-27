@@ -26,7 +26,7 @@ import { accountTypeLabel, accountVisual } from "../../../../shared/utils/wallet
             <h2 id="account-delete-title">Excluir conta?</h2>
             <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
           </header>
-          <p class="sheet__question">Tem certeza que deseja excluir {{ account().name }}? Ela deixará de aparecer nas listas do Atlas.</p>
+          <p class="sheet__question">Tem certeza que deseja excluir {{ account().name }}? Ela deixa de aparecer nas listas, e as assinaturas pagas por ela ficam pausadas.</p>
           @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
           <ng-container [ngTemplateOutlet]="actions" />
         </section>

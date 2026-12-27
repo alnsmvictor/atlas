@@ -1,6 +1,7 @@
 import { Prisma, TransactionStatus } from "@prisma/client";
 import { prisma } from "../../shared/database/prisma";
 import { AppError } from "../../shared/errors/AppError";
+import { atNoon, today } from "../../shared/utils/dates";
 import { accountsRepository } from "../accounts/accounts.repository";
 import { cardsRepository } from "../cards/cards.repository";
 import { transactionsRepository } from "../transactions/transactions.repository";
@@ -152,7 +153,7 @@ export class CardInvoicesService {
           description: `Pagamento de fatura ${target.card.name}`,
           sourceAccountId: accountId,
           cardInvoiceId: invoiceId,
-          transactionDate: this.startOfLocalDay(new Date()),
+          transactionDate: today(),
           notes: `Pagamento da fatura ${target.referenceMonth}/${target.referenceYear}`,
         },
         tx
@@ -323,14 +324,14 @@ export class CardInvoicesService {
   }
 
   private getInvoiceStatus(invoice: { closingDate: Date; dueDate: Date }, total: number, paid: number): InvoiceStatus {
-    const today = this.startOfLocalDay(new Date());
-    const isClosed = today > this.startOfLocalDay(invoice.closingDate);
+    const now = today();
+    const isClosed = now > atNoon(invoice.closingDate);
 
     if (paid >= total && (paid > 0 || isClosed)) {
       return "PAID";
     }
 
-    if (today > this.startOfLocalDay(invoice.dueDate)) {
+    if (now > atNoon(invoice.dueDate)) {
       return "OVERDUE";
     }
 
@@ -350,10 +351,6 @@ export class CardInvoicesService {
   private getValidDay(year: number, month: number, day: number) {
     const lastDay = new Date(year, month, 0).getDate();
     return Math.min(day, lastDay);
-  }
-
-  private startOfLocalDay(date: Date) {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
   }
 }
 
