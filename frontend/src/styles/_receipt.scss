@@ -1,0 +1,7 @@
+// O que sai impresso na maquininha pequena, nas janelas de cartão.
+@mixin paper {
+  h3 { font-size: 16px; font-weight: 600; line-height: 22px; }
+  app-card-machine p { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; }
+  .paper__total { font-size: 32px; font-weight: 600; line-height: 38px; letter-spacing: -1.3px; white-space: nowrap; }
+  .paper__dates { div { display: flex; height: 38px; align-items: center; justify-content: space-between; } div + div { border-top: 1px solid var(--atlas-border); } dt { color: var(--atlas-text-muted); } dd { font-weight: 600; } }
+}

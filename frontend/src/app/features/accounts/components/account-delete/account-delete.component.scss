@@ -1,0 +1,19 @@
+@use "../../../../../styles/window";
+@use "../../../../../styles/wallet";
+@include window.base;
+@include wallet.wallet;
+
+// A conta já aparece fora do bolso.
+.wallet { padding-top: 150px; }
+.wallet__card p strong { font-size: 28px; line-height: 34px; }
+
+// Só depois da resposta ela sai de vez, por cima.
+:host(.is-finishing.window-leave) .wallet__card { animation: take-out 420ms var(--ease-in) forwards; }
+@keyframes take-out { to { opacity: 0; transform: translateY(-120px); } }
+@media (prefers-reduced-motion: reduce) { :host(.is-finishing.window-leave) .wallet__card { animation: none; } }
+
+@media (max-width: 1060px) {
+  .wallet { padding-top: 184px; }
+  .wallet__back { top: 78px; }
+  .wallet__card { top: 14px; rotate: -3deg; }
+}

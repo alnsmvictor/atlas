@@ -1,0 +1,117 @@
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="account-form-title">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
+
+  <form class="window" [formGroup]="form" (ngSubmit)="submit()">
+    <header class="mobile-top">
+      <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      <strong>{{ isEdit() ? "Editar conta" : "Nova conta" }}</strong>
+    </header>
+
+    <section class="sheet">
+      <header class="sheet__top">
+        <h2 id="account-form-title">{{ isEdit() ? "Editar conta" : "Nova conta" }}</h2>
+        <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      </header>
+
+      <div class="fields fields--names">
+        <label class="field" [class.field--invalid]="wasSubmitted() && nameError()">
+          <span>Nome da conta</span>
+          <span class="control"><input #nameInput type="text" formControlName="name" maxlength="60" placeholder="Nubank" autocomplete="off" /></span>
+          @if (wasSubmitted() && nameError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+        </label>
+        <label class="field" [class.field--invalid]="wasSubmitted() && institutionError()">
+          <span>Instituição</span>
+          <span class="control"><input type="text" formControlName="institution" maxlength="60" placeholder="Nubank" autocomplete="off" /></span>
+          @if (wasSubmitted() && institutionError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+        </label>
+      </div>
+
+      <div class="chips" role="group" aria-label="Instituições rápidas">
+        @for (institution of institutions; track institution) {
+          <button type="button" [attr.aria-pressed]="value().institution === institution" (click)="selectInstitution(institution)">{{ institution }}</button>
+        }
+      </div>
+
+      <div class="field">
+        <span>Tipo de conta</span>
+        <div class="types" role="group" aria-label="Tipo de conta">
+          @for (type of types; track type.value) {
+            <button type="button" [attr.aria-pressed]="value().type === type.value" (click)="selectType(type.value)">
+              <app-icon [name]="type.icon" [size]="22" /><span><strong>{{ type.label }}</strong>{{ type.helper }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="fields fields--money" [class.fields--three]="isEdit()">
+        <label class="field"><span>Moeda</span><span class="control"><input type="text" formControlName="currency" maxlength="3" autocomplete="off" /></span></label>
+        <label class="field"><span>Saldo inicial</span><span class="control">R$ <input appMoneyInput allowNegative formControlName="initialBalance" [readOnly]="isEdit()" /></span></label>
+        @if (isEdit()) {
+          <label class="field"><span>Saldo atual</span><span class="control">R$ <input appMoneyInput allowNegative formControlName="currentBalance" /></span></label>
+        }
+      </div>
+
+      <label class="field"><span>Descrição</span><span class="control"><input type="text" formControlName="description" maxlength="120" placeholder="Conta principal" autocomplete="off" /></span></label>
+
+      <div class="fields fields--look">
+        <div class="field">
+          <span>Cor</span>
+          <div class="swatches" role="group" aria-label="Cor">
+            @for (color of colors; track color) {
+              <button type="button" [style.background]="color" [attr.aria-label]="'Cor ' + color" [attr.aria-pressed]="value().color.toLowerCase() === color.toLowerCase()" (click)="form.controls.color.setValue(color.toLowerCase())">
+                @if (value().color.toLowerCase() === color.toLowerCase()) { <app-icon name="check-bold" [size]="15" /> }
+              </button>
+            }
+            <label [class.is-active]="isCustomColor()" [style.background]="isCustomColor() ? value().color : null">
+              <input type="color" aria-label="Outra cor" formControlName="color" /><app-icon name="palette-fill" [size]="17" />
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <span>Ícone</span>
+          <div class="icons" role="group" aria-label="Ícone">
+            @for (option of icons; track option.value) {
+              <button type="button" [attr.aria-label]="option.label" [attr.aria-pressed]="value().icon === option.value" (click)="form.controls.icon.setValue(option.value)"><app-icon [name]="option.icon" /></button>
+            }
+          </div>
+        </div>
+      </div>
+
+      @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
+      <ng-container [ngTemplateOutlet]="actions" />
+    </section>
+
+    <div class="object wallet" [style.--behind]="behind().length">
+      <div class="wallet__back"></div>
+      @for (item of behind(); track item.id; let i = $index) { <i class="wallet__other" [style.--i]="i" [style.background]="item.color"></i> }
+      <div class="wallet__card" [class.is-blank]="isBlank()" [style.background-image]="isBlank() ? null : visual().gradient">
+        <div>
+          <span class="wallet__seal"><app-icon [name]="visual().icon" [size]="23" /></span>
+          <span class="wallet__name"><strong>{{ value().name.trim() || "Nome da conta" }}</strong><small>{{ isBlank() ? "Instituição" : subtitle() }}</small></span>
+        </div>
+        <p><small>Saldo</small><strong>{{ asMoney(balance()) }}</strong></p>
+      </div>
+      <app-pocket class="wallet__pocket">
+        <div class="wallet__total">
+          <span>{{ total().label }}, {{ isBlank() ? "hoje" : isEdit() ? "depois de salvar" : "depois de criar" }}</span>
+          <strong [appCountUp]="isBlank() ? total().today : total().after" [countFormat]="asMoney" [countDuration]="240"></strong>
+          @if (!isBlank()) {
+            <dl>
+              <div><dt>Hoje</dt><dd>{{ asMoney(total().today) }}</dd></div>
+              <div><dt>{{ isEdit() ? "Ajuste" : "Entra" }}</dt><dd>{{ signedMoney(total().difference) }}</dd></div>
+            </dl>
+          }
+        </div>
+      </app-pocket>
+    </div>
+
+    <div class="mobile-actions"><ng-container [ngTemplateOutlet]="actions" /></div>
+  </form>
+</div>
+
+<ng-template #actions>
+  <div class="actions">
+    <button class="button" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
+    <button class="button button--primary" type="submit" [disabled]="isSaving()">{{ isSaving() ? "Salvando…" : isEdit() ? "Salvar alterações" : "Criar conta" }}</button>
+  </div>
+</ng-template>

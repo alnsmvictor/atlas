@@ -19,7 +19,7 @@ import {
   toNumber,
   transactionVisual,
   typeLabel,
-} from "../../utils/finance";
+} from "../../../../shared/utils/finance";
 
 const VISIBLE_PURCHASES = 2;
 

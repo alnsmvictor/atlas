@@ -1,743 +1,299 @@
-import { CommonModule } from "@angular/common";
-import { Component, OnInit, computed, inject, signal } from "@angular/core";
-import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from "@angular/core";
 import { finalize } from "rxjs";
 import { Account } from "../../../../core/models/account.model";
-import {
-  Card,
-  CardBrand,
-  CardInvoice,
-  CardInvoiceInstallment,
-  CardInvoiceStatus,
-  CardStatus,
-  CreateCardRequest,
-  UpdateCardRequest,
-} from "../../../../core/models/card.model";
-import { Transaction } from "../../../../core/models/transaction.model";
+import { Card, CardInvoice, CardInvoiceInstallment } from "../../../../core/models/card.model";
+import { Category } from "../../../../core/models/category.model";
 import { AccountsService } from "../../../../core/services/accounts.service";
 import { CardsService } from "../../../../core/services/cards.service";
-import { TransactionsService } from "../../../../core/services/transaction.service";
+import { CategoriesService } from "../../../../core/services/categories.service";
+import { CardMachineComponent } from "../../../../shared/components/card-machine/card-machine.component";
+import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
+import { MotionService } from "../../../../shared/motion/motion";
+import { SlidingPillDirective } from "../../../../shared/motion/sliding-pill.directive";
+import { getCategoryVisual } from "../../../../shared/utils/category-visual";
+import { dayMonth, invoiceTotal, money, parseDay, toNumber } from "../../../../shared/utils/finance";
+import { cardVisual } from "../../../../shared/utils/wallet-visual";
+import { CardDeleteComponent } from "../../components/card-delete/card-delete.component";
+import { CardFormComponent } from "../../components/card-form/card-form.component";
+import { EmptyMachineComponent } from "../../components/empty-machine/empty-machine.component";
+import { PayInvoiceComponent } from "../../components/pay-invoice/pay-invoice.component";
+import { cardSubtitle, currentInvoice, dueTime, invoiceName, invoiceTitle, startOfToday } from "../../utils/invoices";
 
-type CardModalMode = "create" | "edit";
-type CardsTab = "invoice" | "history" | "installments";
-type InvoiceFilter = "CURRENT" | "PREVIOUS" | "FUTURE" | "PAID" | "OPEN" | "OVERDUE";
+type InvoiceFilter = "PAID" | "PREVIOUS" | "FUTURE" | "OPEN" | "OVERDUE";
+type Tab = "history" | "installments";
+
+const PAGE_SIZE = 6;
+const capitalize = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
 
 @Component({
   selector: "app-cards-page",
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [
+    IconComponent,
+    CardMachineComponent,
+    CountUpDirective,
+    SlidingPillDirective,
+    CardDeleteComponent,
+    CardFormComponent,
+    EmptyMachineComponent,
+    PayInvoiceComponent,
+  ],
   templateUrl: "./cards.page.html",
   styleUrl: "./cards.page.scss",
 })
 export class CardsPage implements OnInit {
-  private readonly accountsService = inject(AccountsService);
   private readonly cardsService = inject(CardsService);
-  private readonly transactionsService = inject(TransactionsService);
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly accountsService = inject(AccountsService);
+  private readonly categoriesService = inject(CategoriesService);
+  private readonly motion = inject(MotionService);
+  private readonly stamp = viewChild<ElementRef<HTMLElement>>("stamp");
 
   readonly cards = signal<Card[]>([]);
+  readonly invoices = signal<CardInvoice[]>([]);
   readonly accounts = signal<Account[]>([]);
-  readonly transactions = signal<Transaction[]>([]);
-  readonly selectedCard = signal<Card | null>(null);
-  readonly selectedInvoices = signal<CardInvoice[]>([]);
-  readonly cardToDelete = signal<Card | null>(null);
-  readonly activeTab = signal<CardsTab>("invoice");
-  readonly mode = signal<CardModalMode>("create");
-  readonly cardTransactionsLimit = signal(6);
-  readonly invoicesLimit = signal(6);
-  readonly installmentsLimit = signal(5);
-  readonly invoiceFilter = signal<InvoiceFilter>("CURRENT");
-  readonly isLoading = signal(false);
-  readonly isInvoicesLoading = signal(false);
-  readonly isSubmitting = signal(false);
-  readonly isDeleting = signal(false);
-  readonly isPayingInvoice = signal(false);
-  readonly isCardModalOpen = signal(false);
-  readonly invoiceToPay = signal<CardInvoice | null>(null);
-  readonly isCardModalClosing = signal(false);
+  readonly categories = signal<Category[]>([]);
+  readonly hasLoaded = signal(false);
+  readonly areInvoicesReady = signal(false);
   readonly errorMessage = signal("");
-  readonly modalErrorMessage = signal("");
-  readonly deleteErrorMessage = signal("");
-  readonly paymentErrorMessage = signal("");
+  readonly invoicesError = signal(false);
+  readonly selectedId = signal("");
+  readonly justPaid = signal<{ invoiceId: string; account: string } | null>(null);
 
-  readonly brands: CardBrand[] = ["VISA", "MASTERCARD", "ELO", "AMEX", "HIPERCARD", "OTHER"];
-  readonly statuses: CardStatus[] = ["ACTIVE", "INACTIVE", "BLOCKED"];
-  readonly invoiceFilters: Array<{ value: InvoiceFilter; label: string }> = [
-    { value: "CURRENT", label: "Fatura atual" },
-    { value: "PREVIOUS", label: "Faturas anteriores" },
-    { value: "FUTURE", label: "Faturas futuras" },
-    { value: "PAID", label: "Pagas" },
-    { value: "OPEN", label: "Em aberto" },
-    { value: "OVERDUE", label: "Atrasadas" },
+  readonly tab = signal<Tab>("history");
+  readonly filter = signal<InvoiceFilter>("PAID");
+  readonly purchasesLimit = signal(PAGE_SIZE);
+  readonly invoicesLimit = signal(PAGE_SIZE);
+  readonly installmentsLimit = signal(PAGE_SIZE);
+
+  readonly isFormOpen = signal(false);
+  readonly cardToEdit = signal<Card | null>(null);
+  readonly cardToDelete = signal<Card | null>(null);
+  readonly invoiceToPay = signal<CardInvoice | null>(null);
+
+  readonly filters: { value: InvoiceFilter; label: string; title: string }[] = [
+    { value: "PAID", label: "Pagas", title: "Faturas anteriores" },
+    { value: "PREVIOUS", label: "Fechadas", title: "Faturas anteriores" },
+    { value: "FUTURE", label: "Futuras", title: "Próximas faturas" },
+    { value: "OPEN", label: "Em aberto", title: "Faturas em aberto" },
+    { value: "OVERDUE", label: "Atrasadas", title: "Faturas atrasadas" },
   ];
-  readonly colors = ["#1E293B", "#22C55E", "#006E2F", "#3B82F6", "#8B5CF6", "#F59E0B"];
-  readonly icons = ["credit_card", "contactless", "finance_chip", "shield", "payments", "account_balance"];
+  readonly asMoney = money;
 
-  readonly cardForm = this.formBuilder.nonNullable.group({
-    name: ["", [Validators.required, Validators.minLength(2)]],
-    institution: [""],
-    brand: ["VISA" as CardBrand, [Validators.required]],
-    limit: [0, [Validators.required, Validators.min(0.01)]],
-    closingDay: [1, [Validators.required, Validators.min(1), Validators.max(31)]],
-    dueDay: [1, [Validators.required, Validators.min(1), Validators.max(31)]],
-    color: ["#1E293B"],
-    icon: ["credit_card"],
-    status: ["ACTIVE" as CardStatus, [Validators.required]],
+  readonly card = computed(() => this.cards().find((card) => card.id === this.selectedId()) ?? this.cards()[0] ?? null);
+  readonly current = computed(() => {
+    const card = this.card();
+    return currentInvoice(this.invoices()) ?? (this.areInvoicesReady() ? null : card?.currentInvoice ?? null);
   });
 
-  readonly paymentForm = this.formBuilder.nonNullable.group({
-    accountId: ["", [Validators.required]],
+  readonly machine = computed(() => {
+    const card = this.card();
+    return card && {
+      card,
+      visual: cardVisual(card),
+      subtitle: cardSubtitle(card),
+      status: { ACTIVE: "Ativo", INACTIVE: "Inativo", BLOCKED: "Bloqueado" }[card.status],
+      limit: toNumber(card.limit),
+      used: toNumber(card.usedLimit),
+    };
   });
 
-  readonly currentInvoice = computed(() => {
-    const card = this.selectedCard();
-    const invoices = this.selectedInvoices().filter((invoice) => invoice.status !== "PAID");
-    const today = this.startOfLocalDay(new Date());
+  /** A fatura impressa: a que acabou de ser paga fica com o carimbo até a pessoa sair dela. */
+  readonly printed = computed(() => {
+    const paid = this.justPaid();
+    const invoice = (paid && this.invoices().find((item) => item.id === paid.invoiceId)) || this.current();
+    if (!invoice) return null;
 
-    const nextPayableInvoice = [...invoices]
-      .filter((invoice) => this.startOfLocalDay(this.parseDateForDisplay(invoice.dueDate)) >= today)
-      .sort((first, second) => this.compareInvoiceDueDate(first, second))[0];
+    const installments = [...(invoice.installments ?? [])].sort((a, b) => this.purchaseDay(b).localeCompare(this.purchaseDay(a)));
+    return {
+      invoice,
+      isPaid: invoice.status === "PAID",
+      isOverdue: invoice.status === "OVERDUE",
+      title: invoice.status === "PAID" ? `Fatura de ${invoiceName(invoice)}` : invoiceTitle(invoice.status),
+      total: invoiceTotal(invoice),
+      opening: dayMonth(parseDay(invoice.openingDate)),
+      closing: dayMonth(parseDay(invoice.closingDate)),
+      due: dayMonth(parseDay(invoice.dueDate)),
+      paidWith: paid?.account ?? "",
+      paidAt: new Intl.DateTimeFormat("pt-BR").format(invoice.paidAt ? new Date(invoice.paidAt) : new Date()),
+      purchases: installments.map((installment) => this.toPurchase(installment)),
+    };
+  });
+  readonly visiblePurchases = computed(() => this.printed()?.purchases.slice(0, this.purchasesLimit()) ?? []);
+  readonly nextPurchases = computed(() => Math.min(PAGE_SIZE, Math.max(0, (this.printed()?.purchases.length ?? 0) - this.purchasesLimit())));
 
-    if (nextPayableInvoice) {
-      return nextPayableInvoice;
+  /** Só imprime de novo quando muda o cartão ou a fatura. */
+  readonly printKey = computed(() => (this.areInvoicesReady() ? `${this.card()?.id}-${this.printed()?.invoice.id ?? "vazia"}` : ""));
+
+  readonly filterTitle = computed(() => this.filters.find((filter) => filter.value === this.filter())!.title);
+  readonly history = computed(() => {
+    const today = startOfToday();
+    const invoices = this.invoices().filter((invoice) => {
+      if (this.filter() === "PREVIOUS") return parseDay(invoice.closingDate) < today;
+      if (this.filter() === "FUTURE") return parseDay(invoice.openingDate) > today;
+      return invoice.status === this.filter();
+    });
+    const isAhead = this.filter() === "FUTURE" || this.filter() === "OPEN";
+    const max = Math.max(1, ...invoices.map(invoiceTotal));
+
+    return invoices
+      .sort((a, b) => (isAhead ? dueTime(a) - dueTime(b) : dueTime(b) - dueTime(a)))
+      .map((invoice) => ({
+        id: invoice.id,
+        name: capitalize(invoiceName(invoice)) + (invoice.referenceYear === today.getFullYear() ? "" : ` de ${invoice.referenceYear}`),
+        total: money(invoiceTotal(invoice)),
+        share: (invoiceTotal(invoice) / max) * 100,
+        isOverdue: invoice.status === "OVERDUE",
+        situation:
+          invoice.status === "PAID"
+            ? `Paga${invoice.paidAt ? `, ${dayMonth(new Date(invoice.paidAt))}` : ""}`
+            : `${invoice.status === "OVERDUE" ? "Venceu" : "Vence"} ${dayMonth(parseDay(invoice.dueDate))}`,
+      }));
+  });
+
+  readonly installments = computed(() => {
+    const groups = new Map<string, { title: string; total: number; amount: string; left: number; paid: number }>();
+
+    for (const invoice of this.invoices()) {
+      for (const item of invoice.installments ?? []) {
+        if (item.totalInstallments <= 1) continue;
+        const group = groups.get(item.transactionId) ?? {
+          title: item.transaction?.description || "Compra parcelada",
+          total: item.totalInstallments,
+          amount: money(toNumber(item.amount)),
+          left: 0,
+          paid: 0,
+        };
+        if (invoice.status === "PAID") group.paid++;
+        else group.left += toNumber(item.amount);
+        groups.set(item.transactionId, group);
+      }
     }
 
-    const latestOverdueInvoice = [...invoices]
-      .filter((invoice) => this.startOfLocalDay(this.parseDateForDisplay(invoice.dueDate)) < today)
-      .sort((first, second) => this.compareInvoiceDueDate(second, first))[0];
-
-    return latestOverdueInvoice ?? card?.currentInvoice ?? null;
+    // Quem ainda tem parcela a pagar vem primeiro.
+    return [...groups].map(([id, group]) => ({ id, ...group })).sort((a, b) => b.left - a.left);
   });
-
-  readonly selectedCardTransactions = computed(() => {
-    const card = this.selectedCard();
-
-    if (!card) {
-      return [];
-    }
-
-    return this.transactions().filter((transaction) => transaction.cardId === card.id);
-  });
-
-  readonly selectedInstallmentTransactions = computed(() =>
-    this.selectedCardTransactions().filter((transaction) => Number(transaction.installmentsCount ?? 1) > 1)
-  );
-
-  readonly selectedInvoiceInstallments = computed(() =>
-    this.selectedInvoices().flatMap((invoice) => invoice.installments ?? [])
-  );
 
   ngOnInit(): void {
+    this.load();
     this.loadAccounts();
-    this.loadCards();
-    this.loadTransactions();
+    this.categoriesService.getAll().subscribe({ next: (categories) => this.categories.set(categories), error: () => undefined });
   }
 
-  loadAccounts(): void {
-    this.accountsService.getAll().subscribe({
-      next: (accounts) => {
-        this.accounts.set(accounts);
-      },
-      error: () => {
-        this.accounts.set([]);
-      },
-    });
-  }
-
-  loadCards(selectedCardId?: string): void {
-    this.isLoading.set(true);
+  load(selectedId = this.selectedId()): void {
     this.errorMessage.set("");
-
-    this.cardsService.getAll().pipe(
-      finalize(() => {
-        this.isLoading.set(false);
-      })
-    ).subscribe({
+    this.cardsService.getAll().pipe(finalize(() => this.hasLoaded.set(true))).subscribe({
       next: (cards) => {
         this.cards.set(cards);
-        const selected = cards.find((card) => card.id === selectedCardId) ?? cards[0] ?? null;
-        this.selectCard(selected);
+        this.selectedId.set((cards.find((card) => card.id === selectedId) ?? cards[0])?.id ?? "");
+        this.loadInvoices();
       },
-      error: () => {
-        this.errorMessage.set("Nao foi possivel carregar seus cartoes.");
-      },
+      error: () => this.errorMessage.set("Não foi possível carregar seus cartões."),
     });
   }
 
-  selectCard(card: Card | null): void {
-    this.selectedCard.set(card);
-    this.selectedInvoices.set(card?.invoices ?? []);
-    this.activeTab.set("invoice");
-    this.cardTransactionsLimit.set(6);
-    this.invoicesLimit.set(6);
-    this.installmentsLimit.set(5);
-    this.invoiceFilter.set("CURRENT");
+  loadInvoices(): void {
+    const cardId = this.card()?.id;
+    this.invoicesError.set(false);
+    if (!cardId) return;
 
-    if (card) {
-      this.loadInvoices(card.id);
-    }
-  }
-
-  loadInvoices(cardId: string): void {
-    this.isInvoicesLoading.set(true);
-
-    this.cardsService.getInvoices(cardId).pipe(
-      finalize(() => {
-        this.isInvoicesLoading.set(false);
-      })
-    ).subscribe({
+    this.cardsService.getInvoices(cardId).subscribe({
       next: (invoices) => {
-        this.selectedInvoices.set(invoices);
+        if (cardId !== this.card()?.id) return;
+        this.invoices.set(invoices);
+        this.areInvoicesReady.set(true);
+        if (this.justPaid()) requestAnimationFrame(() => requestAnimationFrame(() => this.pressStamp()));
       },
       error: () => {
-        this.selectedInvoices.set([]);
+        if (cardId === this.card()?.id) this.invoicesError.set(true);
       },
     });
   }
 
-  openPayInvoiceModal(invoice: CardInvoice): void {
-    this.paymentErrorMessage.set("");
-    this.invoiceToPay.set(invoice);
-    this.paymentForm.reset({
-      accountId: this.accounts()[0]?.id ?? "",
-    });
+  select(card: Card): void {
+    if (card.id === this.card()?.id) return;
+    this.selectedId.set(card.id);
+    this.resetCard();
+    this.loadInvoices();
   }
 
-  closePayInvoiceModal(): void {
-    if (this.isPayingInvoice()) {
-      return;
-    }
-
-    this.invoiceToPay.set(null);
-    this.paymentErrorMessage.set("");
-    this.paymentForm.reset({ accountId: "" });
+  thumbnail(card: Card): { visual: string; used: number } {
+    const limit = toNumber(card.limit);
+    return { visual: cardVisual(card).gradient, used: limit > 0 ? Math.min(100, (toNumber(card.usedLimit) / limit) * 100) : 0 };
   }
 
-  submitInvoicePayment(): void {
-    const invoice = this.invoiceToPay();
-    const selectedCardId = this.selectedCard()?.id;
-
-    if (!invoice || !selectedCardId) {
-      return;
-    }
-
-    if (this.paymentForm.invalid) {
-      this.paymentForm.markAllAsTouched();
-      this.paymentErrorMessage.set("Selecione a conta para pagar a fatura.");
-      return;
-    }
-
-    if (!this.canPaySelectedInvoice()) {
-      this.paymentErrorMessage.set("Saldo insuficiente para pagar esta fatura.");
-      return;
-    }
-
-    this.isPayingInvoice.set(true);
-    this.paymentErrorMessage.set("");
-
-    this.cardsService.payInvoice(invoice.id, this.paymentForm.getRawValue()).pipe(
-      finalize(() => {
-        this.isPayingInvoice.set(false);
-      })
-    ).subscribe({
-      next: () => {
-        this.invoiceToPay.set(null);
-        this.paymentForm.reset({ accountId: "" });
-        this.loadCards(selectedCardId);
-        this.loadInvoices(selectedCardId);
-      },
-      error: () => {
-        this.paymentErrorMessage.set("Nao foi possivel pagar esta fatura.");
-      },
-    });
+  setFilter(event: Event): void {
+    this.filter.set((event.target as HTMLSelectElement).value as InvoiceFilter);
+    this.invoicesLimit.set(PAGE_SIZE);
   }
 
-  loadTransactions(): void {
-    this.transactionsService.getAll().subscribe({
-      next: (transactions) => {
-        this.transactions.set(transactions.filter((transaction) => transaction.type === "EXPENSE" && !!transaction.cardId));
-        this.cardTransactionsLimit.set(6);
-        this.installmentsLimit.set(5);
-      },
-      error: () => {
-        this.transactions.set([]);
-      },
-    });
+  openForm(card: Card | null = null): void {
+    this.cardToEdit.set(card);
+    this.isFormOpen.set(true);
   }
 
-  openCreateModal(): void {
-    this.mode.set("create");
-    this.modalErrorMessage.set("");
-    this.resetCardForm();
-    this.isCardModalClosing.set(false);
-    this.isCardModalOpen.set(true);
+  onSaved(id: string): void {
+    this.isFormOpen.set(false);
+    this.resetCard();
+    this.load(id);
   }
 
-  openEditModal(card: Card): void {
-    this.mode.set("edit");
-    this.modalErrorMessage.set("");
-    this.fillCardForm(card);
-    this.selectedCard.set(card);
-    this.isCardModalClosing.set(false);
-    this.isCardModalOpen.set(true);
-  }
-
-  closeCardModal(): void {
-    if (this.isSubmitting()) {
-      return;
-    }
-
-    this.isCardModalClosing.set(true);
-    window.setTimeout(() => {
-      this.isCardModalOpen.set(false);
-      this.isCardModalClosing.set(false);
-      this.modalErrorMessage.set("");
-      this.resetCardForm();
-    }, 220);
-  }
-
-  submitCard(): void {
-    this.modalErrorMessage.set("");
-
-    if (this.cardForm.invalid) {
-      this.cardForm.markAllAsTouched();
-      this.modalErrorMessage.set("Preencha os campos obrigatorios para salvar o cartao.");
-      return;
-    }
-
-    if (this.mode() === "edit") {
-      this.updateCard();
-      return;
-    }
-
-    this.createCard();
-  }
-
-  openDeleteConfirmation(card: Card): void {
-    this.deleteErrorMessage.set("");
-    this.cardToDelete.set(card);
-  }
-
-  closeDeleteConfirmation(): void {
-    if (this.isDeleting()) {
-      return;
-    }
-
+  onDeleted(): void {
     this.cardToDelete.set(null);
-    this.deleteErrorMessage.set("");
+    this.resetCard();
+    this.load("");
   }
 
-  confirmDeleteCard(): void {
-    const card = this.cardToDelete();
+  onPaid(account: string): void {
+    this.justPaid.set({ invoiceId: this.invoiceToPay()!.id, account });
+    this.invoiceToPay.set(null);
+    this.load();
+    this.loadAccounts();
+  }
 
-    if (!card) {
-      return;
-    }
+  /** Depois de ver o carimbo, a pessoa pode seguir para a próxima fatura. */
+  showNext(): void {
+    this.justPaid.set(null);
+    this.purchasesLimit.set(PAGE_SIZE);
+  }
 
-    this.isDeleting.set(true);
-    this.deleteErrorMessage.set("");
-
-    this.cardsService.delete(card.id).pipe(
-      finalize(() => {
-        this.isDeleting.set(false);
-      })
-    ).subscribe({
-      next: () => {
-        this.cardToDelete.set(null);
-        this.loadCards();
-      },
-      error: () => {
-        this.deleteErrorMessage.set("Nao foi possivel excluir este cartao.");
-      },
+  private loadAccounts(): void {
+    this.accountsService.getAll().subscribe({
+      next: (accounts) => this.accounts.set(accounts.filter((account) => account.isActive)),
+      error: () => this.accounts.set([]),
     });
   }
 
-  setTab(tab: CardsTab): void {
-    this.activeTab.set(tab);
+  private resetCard(): void {
+    this.justPaid.set(null);
+    this.invoices.set([]);
+    this.areInvoicesReady.set(false);
+    this.purchasesLimit.set(PAGE_SIZE);
+    this.invoicesLimit.set(PAGE_SIZE);
+    this.installmentsLimit.set(PAGE_SIZE);
   }
 
-  setInvoiceFilter(filter: InvoiceFilter): void {
-    this.invoiceFilter.set(filter);
-    this.invoicesLimit.set(6);
+  /** O carimbo desce e bate no papel. */
+  private pressStamp(): void {
+    this.motion.play(this.stamp()?.nativeElement, [{ opacity: 0, transform: "scale(1.9)" }, { opacity: 1, transform: "scale(0.94)", offset: 0.75 }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-in" });
   }
 
-  selectColor(color: string): void {
-    this.cardForm.controls.color.setValue(color);
+  private purchaseDay(installment: CardInvoiceInstallment): string {
+    return installment.transaction?.transactionDate?.slice(0, 10) ?? "";
   }
 
-  isCustomCardColor(): boolean {
-    return !this.colors.includes(this.cardForm.controls.color.value);
-  }
+  private toPurchase(installment: CardInvoiceInstallment) {
+    const categoryId = installment.transaction?.categoryId;
+    const category = this.categories().find((item) => item.id === categoryId);
+    const day = this.purchaseDay(installment);
+    const count = installment.totalInstallments > 1 ? `${installment.installmentNumber} de ${installment.totalInstallments}` : "1x";
 
-  selectIcon(icon: string): void {
-    this.cardForm.controls.icon.setValue(icon);
-  }
-
-  hasFieldError(field: keyof typeof this.cardForm.controls, error: string): boolean {
-    const control = this.cardForm.controls[field];
-    return control.hasError(error) && (control.dirty || control.touched);
-  }
-
-  getUsed(card: Card): number {
-    return this.toNumber(card.usedLimit);
-  }
-
-  getLimit(card: Card): number {
-    return this.toNumber(card.limit);
-  }
-
-  getAvailable(card: Card): number {
-    return typeof card.availableLimit === "number"
-      ? card.availableLimit
-      : this.getLimit(card) - this.getUsed(card);
-  }
-
-  getUsagePercentage(card: Card): number {
-    const limit = this.getLimit(card);
-    return limit > 0 ? Math.round((this.getUsed(card) / limit) * 100) : 0;
-  }
-
-  getLimitedPercentage(card: Card): number {
-    return Math.min(Math.max(this.getUsagePercentage(card), 0), 100);
-  }
-
-  getUsageBadge(card: Card): string {
-    const percentage = this.getUsagePercentage(card);
-
-    if (percentage > 80) {
-      return "Alto uso";
-    }
-
-    if (percentage > 50) {
-      return "Atencao";
-    }
-
-    return "Saudavel";
-  }
-
-  getUsageTone(card: Card): "healthy" | "warning" | "danger" {
-    const percentage = this.getUsagePercentage(card);
-    return percentage > 80 ? "danger" : percentage > 50 ? "warning" : "healthy";
-  }
-
-  getCardColor(card: Card): string {
-    return card.color || "#1E293B";
-  }
-
-  getCardIcon(card: Card): string {
-    return card.icon || "credit_card";
-  }
-
-  getBrandLabel(brand: CardBrand): string {
-    return brand === "OTHER" ? "OUTRA" : brand;
-  }
-
-  getInvoiceStatusLabel(status: CardInvoiceStatus): string {
-    const labels: Record<CardInvoiceStatus, string> = {
-      OPEN: "Aberta",
-      CLOSED: "Fechada",
-      PAID: "Paga",
-      OVERDUE: "Atrasada",
+    return {
+      id: installment.id,
+      title: installment.transaction?.description || "Compra",
+      detail: [day && dayMonth(parseDay(day)), count].filter(Boolean).join(", "),
+      amount: money(toNumber(installment.amount)),
+      visual: getCategoryVisual(category, "EXPENSE"),
     };
-
-    return labels[status];
-  }
-
-  getStatusLabel(status: CardStatus): string {
-    const labels: Record<CardStatus, string> = {
-      ACTIVE: "Ativo",
-      INACTIVE: "Inativo",
-      BLOCKED: "Bloqueado",
-    };
-
-    return labels[status];
-  }
-
-  formatCurrency(value: number | string): string {
-    return new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    }).format(this.toNumber(value));
-  }
-
-  formatDate(date: string | null): string {
-    if (!date) {
-      return "--";
-    }
-
-    const parsedDate = this.parseDateForDisplay(date);
-
-    if (Number.isNaN(parsedDate.getTime())) {
-      return "--";
-    }
-
-    return new Intl.DateTimeFormat("pt-BR", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    }).format(parsedDate);
-  }
-
-  formatInvoicePeriod(invoice: CardInvoice): string {
-    return `${String(invoice.referenceMonth).padStart(2, "0")}/${invoice.referenceYear}`;
-  }
-
-  formatInvoiceOpeningDate(invoice: CardInvoice): string {
-    return this.formatDate(invoice.openingDate);
-  }
-
-  getInvoiceTotal(invoice: CardInvoice): number {
-    const installmentsTotal = invoice.installments?.reduce(
-      (total, installment) => total + this.toNumber(installment.amount),
-      0
-    ) ?? 0;
-
-    return Math.max(this.toNumber(invoice.totalAmount), installmentsTotal);
-  }
-
-  visibleCardTransactions(): Transaction[] {
-    return this.selectedCardTransactions().slice(0, this.cardTransactionsLimit());
-  }
-
-  visibleInvoices(): CardInvoice[] {
-    return this.filteredInvoices().slice(0, this.invoicesLimit());
-  }
-
-  visibleInstallmentTransactions(): Transaction[] {
-    return this.selectedInstallmentTransactions().slice(0, this.installmentsLimit());
-  }
-
-  visibleInvoiceInstallments(): CardInvoiceInstallment[] {
-    return this.selectedInvoiceInstallments().slice(0, this.installmentsLimit());
-  }
-
-  canShowMoreCardTransactions(): boolean {
-    return this.selectedCardTransactions().length > this.cardTransactionsLimit();
-  }
-
-  canShowMoreInvoices(): boolean {
-    return this.filteredInvoices().length > this.invoicesLimit();
-  }
-
-  canShowMoreInstallments(): boolean {
-    return this.selectedInvoiceInstallments().length > this.installmentsLimit();
-  }
-
-  showMoreCardTransactions(): void {
-    this.cardTransactionsLimit.update((limit) => limit + 6);
-  }
-
-  showMoreInvoices(): void {
-    this.invoicesLimit.update((limit) => limit + 6);
-  }
-
-  showMoreInstallments(): void {
-    this.installmentsLimit.update((limit) => limit + 5);
-  }
-
-  getInstallmentsLabel(transaction: Transaction): string {
-    const installmentsCount = Number(transaction.installmentsCount ?? 1);
-    return installmentsCount > 1 ? `${installmentsCount}x` : "A vista";
-  }
-
-  getInstallmentTitle(installment: CardInvoiceInstallment): string {
-    return installment.transaction?.description || "Compra parcelada";
-  }
-
-  getInstallmentSubtitle(installment: CardInvoiceInstallment): string {
-    return `${installment.installmentNumber}/${installment.totalInstallments} · Fatura ${this.getInvoicePeriodById(installment.invoiceId)}`;
-  }
-
-  getInvoicePeriodById(invoiceId: string): string {
-    const invoice = this.selectedInvoices().find((item) => item.id === invoiceId);
-    return invoice ? this.formatInvoicePeriod(invoice) : "--";
-  }
-
-  selectedPaymentAccount(): Account | null {
-    const accountId = this.paymentForm.controls.accountId.value;
-    return this.accounts().find((account) => account.id === accountId) ?? null;
-  }
-
-  canPaySelectedInvoice(): boolean {
-    const invoice = this.invoiceToPay();
-    const account = this.selectedPaymentAccount();
-
-    if (!invoice || !account) {
-      return false;
-    }
-
-    return this.toNumber(account.currentBalance) >= this.getInvoiceTotal(invoice);
-  }
-
-  filteredInvoices(): CardInvoice[] {
-    const today = this.startOfLocalDay(new Date());
-
-    return this.selectedInvoices().filter((invoice) => {
-      const openingDate = this.startOfLocalDay(this.parseDateForDisplay(invoice.openingDate));
-      const closingDate = this.startOfLocalDay(this.parseDateForDisplay(invoice.closingDate));
-
-      switch (this.invoiceFilter()) {
-        case "CURRENT":
-          return invoice.status === "OPEN" && openingDate <= today && today <= closingDate;
-        case "PREVIOUS":
-          return closingDate < today;
-        case "FUTURE":
-          return openingDate > today;
-        case "PAID":
-          return invoice.status === "PAID";
-        case "OPEN":
-          return invoice.status === "OPEN";
-        case "OVERDUE":
-          return invoice.status === "OVERDUE";
-      }
-    });
-  }
-
-  private createCard(): void {
-    this.isSubmitting.set(true);
-
-    this.cardsService.create(this.buildCreatePayload()).pipe(
-      finalize(() => {
-        this.isSubmitting.set(false);
-      })
-    ).subscribe({
-      next: (card) => {
-        this.finishSubmit(card.id);
-      },
-      error: () => {
-        this.modalErrorMessage.set("Nao foi possivel salvar este cartao.");
-      },
-    });
-  }
-
-  private updateCard(): void {
-    const card = this.selectedCard();
-
-    if (!card) {
-      this.modalErrorMessage.set("Nao foi possivel salvar este cartao.");
-      return;
-    }
-
-    this.isSubmitting.set(true);
-
-    this.cardsService.update(card.id, this.buildUpdatePayload()).pipe(
-      finalize(() => {
-        this.isSubmitting.set(false);
-      })
-    ).subscribe({
-      next: (updatedCard) => {
-        this.finishSubmit(updatedCard.id);
-      },
-      error: () => {
-        this.modalErrorMessage.set("Nao foi possivel salvar este cartao.");
-      },
-    });
-  }
-
-  private finishSubmit(selectedCardId: string): void {
-    this.isCardModalOpen.set(false);
-    this.isCardModalClosing.set(false);
-    this.resetCardForm();
-    this.loadCards(selectedCardId);
-    this.loadTransactions();
-  }
-
-  private buildCreatePayload(): CreateCardRequest {
-    const formValue = this.cardForm.getRawValue();
-    const payload: CreateCardRequest = {
-      name: formValue.name.trim(),
-      brand: formValue.brand,
-      limit: this.toNumber(formValue.limit),
-      closingDay: this.toNumber(formValue.closingDay),
-      dueDay: this.toNumber(formValue.dueDay),
-    };
-
-    this.assignOptionalFields(payload, formValue);
-    return payload;
-  }
-
-  private buildUpdatePayload(): UpdateCardRequest {
-    const formValue = this.cardForm.getRawValue();
-    const payload: UpdateCardRequest = {
-      ...this.buildCreatePayload(),
-      status: formValue.status,
-    };
-
-    return payload;
-  }
-
-  private assignOptionalFields(
-    payload: CreateCardRequest,
-    formValue: ReturnType<typeof this.cardForm.getRawValue>
-  ): void {
-    const institution = formValue.institution.trim();
-    const color = formValue.color.trim();
-    const icon = formValue.icon.trim();
-
-    if (institution) {
-      payload.institution = institution;
-    }
-
-    if (color) {
-      payload.color = color;
-    }
-
-    if (icon) {
-      payload.icon = icon;
-    }
-  }
-
-  private fillCardForm(card: Card): void {
-    this.cardForm.reset({
-      name: card.name,
-      institution: card.institution ?? "",
-      brand: card.brand,
-      limit: this.toNumber(card.limit),
-      closingDay: card.closingDay,
-      dueDay: card.dueDay,
-      color: card.color || "#1E293B",
-      icon: card.icon || "credit_card",
-      status: card.status,
-    });
-  }
-
-  private resetCardForm(): void {
-    this.mode.set("create");
-    this.cardForm.reset({
-      name: "",
-      institution: "",
-      brand: "VISA",
-      limit: 0,
-      closingDay: 1,
-      dueDay: 1,
-      color: "#1E293B",
-      icon: "credit_card",
-      status: "ACTIVE",
-    });
-  }
-
-  private toNumber(value: number | string): number {
-    const amount = Number(value);
-    return Number.isFinite(amount) ? amount : 0;
-  }
-
-  private parseDateForDisplay(date: string): Date {
-    const dateOnly = date.slice(0, 10);
-
-    if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
-      const [year, month, day] = dateOnly.split("-").map(Number);
-      return new Date(year, month - 1, day);
-    }
-
-    return new Date(date);
-  }
-
-  private startOfLocalDay(date: Date): Date {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  }
-
-  private compareInvoiceDueDate(first: CardInvoice, second: CardInvoice): number {
-    return this.startOfLocalDay(this.parseDateForDisplay(first.dueDate)).getTime()
-      - this.startOfLocalDay(this.parseDateForDisplay(second.dueDate)).getTime();
   }
 }

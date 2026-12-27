@@ -24,7 +24,7 @@ import {
   toNumber,
   transactionVisual,
   typeLabel,
-} from "../../utils/finance";
+} from "../../../../shared/utils/finance";
 
 interface Change {
   label: string;

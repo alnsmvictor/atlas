@@ -29,12 +29,13 @@ import {
   invoiceDelta,
   invoiceDueDate,
   invoiceMonth,
+  isInvestment,
   joinWords,
   money,
   movementOf,
   toDateInput,
   toNumber,
-} from "../../utils/finance";
+} from "../../../../shared/utils/finance";
 
 type PaymentMethod = "ACCOUNT" | "CARD";
 type RequiredField = "amount" | "description" | "source" | "destination" | "card" | "date";
@@ -354,8 +355,10 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
     const isTransfer = next.type === "TRANSFER";
     const isExpense = next.type === "EXPENSE";
     const source = accounts.find((account) => account.id === next.sourceAccountId);
-    const total = accounts.reduce((sum, account) => sum + toNumber(account.currentBalance), 0);
-    const totalAfter = accounts.reduce((sum, account) => sum + after(account.id), 0);
+    // Se a conta é de investimento, o total mostrado precisa incluir os investimentos.
+    const counted = isInvestment(main) ? accounts : accounts.filter((account) => !isInvestment(account));
+    const total = counted.reduce((sum, account) => sum + toNumber(account.currentBalance), 0);
+    const totalAfter = counted.reduce((sum, account) => sum + after(account.id), 0);
 
     return {
       value: after(main.id),
@@ -374,7 +377,7 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
       section:
         isTransfer && source
           ? { title: source.name, before: money(balance(source.id)), after: after(source.id) }
-          : { title: "Saldo em contas", before: money(total), after: totalAfter },
+          : { title: isInvestment(main) ? "Total com investimentos" : "Saldo em contas", before: money(total), after: totalAfter },
     };
   }
 }

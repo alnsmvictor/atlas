@@ -1,0 +1,37 @@
+// Carteira com uma conta em destaque, usada nas janelas de criar, editar e excluir conta.
+@mixin wallet {
+  .wallet { --lift: calc(var(--behind, 0) * 26px); position: relative; padding-top: calc(var(--lift) + 186px); }
+  .wallet__back { position: absolute; inset: calc(var(--lift) + 44px) 0 0; background: #033a22; border-radius: 22px 22px 30px 30px; }
+  .wallet__other { position: absolute; top: calc(var(--i) * 26px); right: 22px; left: 22px; height: 180px; border-radius: 18px; box-shadow: 0 -3px 12px #0e1a1526; }
+  .wallet__card {
+    position: absolute;
+    top: var(--lift);
+    right: 12px;
+    left: 12px;
+    display: flex;
+    height: 250px;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px;
+    color: #fff;
+    border-radius: 20px;
+    box-shadow: 0 -6px 22px #0e1a1547;
+    > div { display: flex; align-items: center; gap: 13px; }
+    small { color: #ffffffe6; font-size: 14px; line-height: 19px; }
+    p { display: grid; strong { font-size: 32px; font-weight: 600; line-height: 38px; letter-spacing: -1.2px; white-space: nowrap; } }
+  }
+  .wallet__seal { display: grid; width: 46px; height: 46px; flex: none; place-items: center; background: #ffffff2b; border-radius: 15px; }
+  .wallet__name { display: grid; min-width: 0; strong, small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } strong { font-size: 17px; font-weight: 600; line-height: 23px; } }
+  .wallet__pocket { min-height: 172px; padding: 44px 28px 30px; }
+  .wallet__total {
+    color: #e3f6eb;
+    font-weight: 500;
+    > strong { display: block; margin-top: 2px; color: #fff; font-size: 38px; font-weight: 600; line-height: 46px; letter-spacing: -1.6px; white-space: nowrap; }
+    dl { margin-top: 12px; }
+    dl div { display: flex; height: 42px; align-items: center; justify-content: space-between; gap: 12px; }
+    dl div + div { border-top: 1px solid #ffffff2e; }
+    dt { font-weight: 400; }
+    dd { color: #fff; font-size: 16px; font-weight: 600; line-height: 22px; white-space: nowrap; }
+  }
+  @media (max-width: 1060px) { .wallet__pocket { min-height: 150px; } }
+}

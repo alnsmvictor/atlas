@@ -1,495 +1,133 @@
-<div class="cards-page">
-  <header class="cards-page__header">
-    <div>
-      <span>Atlas Cards</span>
-      <h1>Meus cartões</h1>
-      <p>Gerencie limites, faturas e histórico real dos cartões do workspace.</p>
-    </div>
+<div class="cards">
+  <h1>Cartões</h1>
 
-    <button class="cards-primary-action" type="button" (click)="openCreateModal()">
-      <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      <span>Novo cartão</span>
-    </button>
-  </header>
+  @if (!hasLoaded()) {
+    <div class="layout" role="status"><span class="sr-only">Carregando cartões…</span><i class="skeleton skeleton--machine"></i><i class="skeleton skeleton--machine"></i></div>
+  } @else if (errorMessage()) {
+    <section class="state" role="alert"><p>{{ errorMessage() }}</p><button type="button" (click)="load()">Tentar de novo</button></section>
+  } @else if (!cards().length) {
+    <app-empty-machine animate.leave="fade-leave" (create)="openForm()" />
+  } @else {
+    @if (machine(); as open) {
+      <div class="layout">
+        <app-card-machine class="machine" [large]="true" [visual]="open.visual" [name]="open.card.name" [subtitle]="open.subtitle" [status]="open.status" [limit]="open.limit" [used]="open.used" [printKey]="printKey()">
+          @if (invoicesError()) {
+            <div class="notice"><p>Não foi possível carregar as faturas.</p><button class="more" type="button" (click)="loadInvoices()">Tentar de novo</button></div>
+          } @else if (!areInvoicesReady()) {
+            <div class="notice" role="status"><span class="sr-only">Carregando faturas…</span><i class="skeleton skeleton--line"></i><i class="skeleton skeleton--line"></i><i class="skeleton skeleton--line"></i></div>
+          } @else if (printed(); as bill) {
+            @if (bill.isPaid) {
+              <div class="bill bill--paid"><h2>{{ bill.title }}</h2><strong>{{ asMoney(bill.total) }}</strong></div>
+              <dl class="rows">
+                @if (bill.paidWith) { <div><dt>Paga com</dt><dd>{{ bill.paidWith }}</dd></div> }
+                <div><dt>Vencimento</dt><dd>{{ bill.due }}</dd></div>
+              </dl>
+              <p class="paid"><app-icon name="check-bold" [size]="16" />Fatura paga</p>
+              @if (current()) { <button class="more" type="button" (click)="showNext()">Ver a próxima fatura</button> }
+            } @else {
+              <header class="bill">
+                <div><h2 [class.is-overdue]="bill.isOverdue">{{ bill.title }}</h2><strong [appCountUp]="bill.total" [countFormat]="asMoney"></strong></div>
+                @if (bill.total > 0) { <button class="button button--primary" type="button" (click)="invoiceToPay.set(bill.invoice)"><app-icon name="money-fill" [size]="19" />Pagar fatura</button> }
+              </header>
+              <dl class="dates">
+                <div><dt>Abertura</dt><dd>{{ bill.opening }}</dd></div>
+                <div><dt>Fechamento</dt><dd>{{ bill.closing }}</dd></div>
+                <div><dt>Vencimento</dt><dd [class.is-overdue]="bill.isOverdue">{{ bill.due }}</dd></div>
+              </dl>
+              <i class="perforation"></i>
+              <section class="purchases">
+                <h3>{{ bill.purchases.length }} {{ bill.purchases.length === 1 ? "compra" : "compras" }}</h3>
+                <ul>
+                  @for (purchase of visiblePurchases(); track purchase.id) {
+                    <li animate.enter="fade-enter">
+                      <span class="seal" [style.color]="purchase.visual.color" [style.background]="purchase.visual.background"><app-icon [name]="purchase.visual.icon" [size]="21" /></span>
+                      <span><strong>{{ purchase.title }}</strong><small>{{ purchase.detail }}</small></span>
+                      <strong>{{ purchase.amount }}</strong>
+                    </li>
+                  } @empty {
+                    <li class="empty">Nenhuma compra nesta fatura.</li>
+                  }
+                </ul>
+              </section>
+              @if (nextPurchases(); as count) { <button class="more" type="button" (click)="purchasesLimit.set(purchasesLimit() + 6)">Ver mais {{ count }} {{ count === 1 ? "compra" : "compras" }}<app-icon name="caret-down-bold" [size]="13" /></button> }
+            }
+          } @else {
+            <div class="notice"><h2>Nenhuma fatura aberta</h2><p>As próximas compras neste cartão aparecem aqui.</p></div>
+          }
+          @if (printed()?.isPaid) { <div class="stamp" machine-stamp #stamp><strong>Paga</strong><span>{{ printed()?.paidAt }}</span></div> }
+        </app-card-machine>
 
-  <div class="cards-alert cards-alert--error" *ngIf="!isLoading() && errorMessage()" role="alert">
-    <span class="material-symbols-outlined" aria-hidden="true">error</span>
-    <p>{{ errorMessage() }}</p>
-  </div>
-
-  <section class="cards-state" *ngIf="isLoading()">
-    <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
-    <p>Carregando cartoes...</p>
-  </section>
-
-  <section class="empty-state" *ngIf="!isLoading() && !errorMessage() && cards().length === 0">
-    <div>
-      <span class="material-symbols-outlined" aria-hidden="true">credit_card</span>
-    </div>
-    <h2>Nenhum cartão cadastrado</h2>
-    <p>Cadastre seu primeiro cartão para acompanhar limite e faturas.</p>
-    <button class="cards-primary-action" type="button" (click)="openCreateModal()">
-      <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      <span>Novo cartão</span>
-    </button>
-  </section>
-
-  <ng-container *ngIf="!isLoading() && !errorMessage() && cards().length > 0">
-    <section class="cards-carousel" aria-label="Galeria de cartoes">
-      <article
-        class="credit-card"
-        *ngFor="let card of cards()"
-        [class.credit-card--selected]="card.id === selectedCard()?.id"
-        [style.background]="getCardColor(card)"
-        (click)="selectCard(card)"
-      >
-        <div class="credit-card__glow"></div>
-        <header>
-          <div>
-            <span>{{ getBrandLabel(card.brand) }}</span>
-            <h2>{{ card.name }}</h2>
-          </div>
-          <span class="material-symbols-outlined" aria-hidden="true">{{ getCardIcon(card) }}</span>
-        </header>
-
-        <p class="credit-card__number">•••• •••• ••••</p>
-
-        <footer>
-          <div>
-            <span>Limite</span>
-            <strong>{{ formatCurrency(card.limit) }}</strong>
-          </div>
-          <div>
-            <span>Status</span>
-            <strong>{{ getStatusLabel(card.status) }}</strong>
-          </div>
-        </footer>
-      </article>
-    </section>
-
-    <section class="cards-detail" *ngIf="selectedCard() as card">
-      <main class="cards-detail__main">
-        <section class="invoice-panel invoice-panel--featured" *ngIf="activeTab() === 'invoice'">
-          <header>
-            <div>
-              <h2>Fatura atual</h2>
-              <p>{{ card.name }} {{ card.institution ? '- ' + card.institution : '' }}</p>
+        <div class="side">
+          <section class="panel">
+            <h2>Meus cartões</h2>
+            <div class="list" appSlidingPill=".list__item--selected">
+              @for (item of cards(); track item.id) {
+                @let look = thumbnail(item);
+                <button class="list__item" type="button" [class.list__item--selected]="item.id === open.card.id" [attr.aria-pressed]="item.id === open.card.id" (click)="select(item)">
+                  <span class="thumbnail" [style.background-image]="look.visual"><i><b [style.width.%]="look.used"></b></i></span>
+                  <span><strong>{{ item.name }}</strong><small>Fecha dia {{ item.closingDay }}, vence dia {{ item.dueDay }}</small></span>
+                  @if (item.id === open.card.id) { <app-icon name="check-bold" [size]="18" animate.enter="fade-enter" /> }
+                </button>
+              }
             </div>
-            <div class="invoice-panel__actions">
-              <span *ngIf="isInvoicesLoading()">Carregando...</span>
-              <button type="button" aria-label="Editar cartao" title="Editar cartao" (click)="openEditModal(card)">
-                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-              </button>
-              <button class="invoice-panel__danger-action" type="button" aria-label="Excluir cartao" title="Excluir cartao" (click)="openDeleteConfirmation(card)">
-                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-              </button>
+            <button class="new" type="button" (click)="openForm()"><app-icon name="plus-bold" [size]="18" />Novo cartão</button>
+          </section>
+
+          <section class="panel panel--history">
+            <div class="segmented" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Histórico ou parcelamentos">
+              <button type="button" [attr.aria-pressed]="tab() === 'history'" (click)="tab.set('history')">Histórico</button>
+              <button type="button" [attr.aria-pressed]="tab() === 'installments'" (click)="tab.set('installments')">Parcelamentos</button>
             </div>
-          </header>
 
-          <div class="invoice-summary" *ngIf="currentInvoice() as invoice; else noOpenInvoice">
-            <article class="invoice-summary__total">
-              <span>Total</span>
-              <strong>{{ formatCurrency(getInvoiceTotal(invoice)) }}</strong>
-            </article>
-            <article>
-              <span>Abertura</span>
-              <strong>{{ formatInvoiceOpeningDate(invoice) }}</strong>
-            </article>
-            <article>
-              <span>Fechamento</span>
-              <strong>{{ formatDate(invoice.closingDate) }}</strong>
-            </article>
-            <article>
-              <span>Vencimento / limite</span>
-              <strong>{{ formatDate(invoice.dueDate) }}</strong>
-            </article>
-            <article class="invoice-summary__status">
-              <span>Status</span>
-              <strong>{{ getInvoiceStatusLabel(invoice.status) }}</strong>
-            </article>
+            @if (tab() === "history") {
+              <header>
+                <h3>{{ filterTitle() }}</h3>
+                <label class="select">
+                  <select aria-label="Filtrar faturas" (change)="setFilter($event)">
+                    @for (option of filters; track option.value) { <option [value]="option.value" [selected]="option.value === filter()">{{ option.label }}</option> }
+                  </select>
+                  <app-icon name="caret-down-bold" [size]="13" />
+                </label>
+              </header>
+              <ul class="bars">
+                @for (invoice of history().slice(0, invoicesLimit()); track invoice.id; let i = $index) {
+                  <li animate.enter="fade-enter"><strong>{{ invoice.name }}</strong><strong>{{ invoice.total }}</strong><span class="bar"><i [style.width.%]="invoice.share" [style.--i]="i"></i></span><small [class.is-overdue]="invoice.isOverdue">{{ invoice.situation }}</small></li>
+                } @empty {
+                  <li class="empty">{{ areInvoicesReady() ? "Nenhuma fatura por aqui." : "Carregando faturas…" }}</li>
+                }
+              </ul>
+              @if (history().length > invoicesLimit()) { <button class="more" type="button" (click)="invoicesLimit.set(invoicesLimit() + 6)">Ver mais faturas<app-icon name="caret-down-bold" [size]="13" /></button> }
+            } @else {
+              <header><h3>Compras parceladas</h3></header>
+              <ul class="bars">
+                @for (item of installments().slice(0, installmentsLimit()); track item.id; let i = $index) {
+                  <li animate.enter="fade-enter"><strong>{{ item.title }}</strong><strong>{{ item.total }}x de {{ item.amount }}</strong><span class="bar bar--track"><i [style.width.%]="(item.paid / item.total) * 100" [style.--i]="i"></i></span><small>{{ item.left > 0 ? "Faltam " + asMoney(item.left) : "Quitada" }}</small></li>
+                } @empty {
+                  <li class="empty">Nenhuma compra parcelada neste cartão.</li>
+                }
+              </ul>
+              @if (installments().length > installmentsLimit()) { <button class="more" type="button" (click)="installmentsLimit.set(installmentsLimit() + 6)">Ver mais parcelamentos<app-icon name="caret-down-bold" [size]="13" /></button> }
+            }
+          </section>
+
+          <div class="actions">
+            <button class="button button--primary" type="button" (click)="openForm(open.card)"><app-icon name="pencil-simple-fill" [size]="17" />Editar</button>
+            <button class="button" type="button" (click)="cardToDelete.set(open.card)"><app-icon name="trash-fill" [size]="17" />Excluir</button>
           </div>
-
-          <button
-            class="invoice-pay-button"
-            type="button"
-            *ngIf="currentInvoice() as invoice"
-            [disabled]="invoice.status === 'PAID'"
-            (click)="openPayInvoiceModal(invoice)"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">payments</span>
-            <span>{{ invoice.status === 'PAID' ? 'Fatura paga' : 'Pagar fatura' }}</span>
-          </button>
-
-          <div class="invoice-list" *ngIf="selectedCardTransactions().length > 0; else noCardTransactions">
-            <article *ngFor="let transaction of visibleCardTransactions()">
-              <div>
-                <strong>{{ transaction.description }}</strong>
-                <span>{{ formatDate(transaction.transactionDate) }} · {{ getInstallmentsLabel(transaction) }}</span>
-              </div>
-              <p>{{ transaction.status }}</p>
-              <strong>{{ formatCurrency(transaction.amount) }}</strong>
-            </article>
-            <button class="invoice-list__more" type="button" *ngIf="canShowMoreCardTransactions()" (click)="showMoreCardTransactions()">
-              Ver mais compras
-            </button>
-          </div>
-
-        </section>
-
-        <section class="card-utilization">
-          <div class="card-utilization__header">
-            <div>
-              <h2>Utilização de limite</h2>
-              <p>{{ card.name }} {{ card.institution ? '- ' + card.institution : '' }}</p>
-            </div>
-            <div>
-              <strong>{{ formatCurrency(getUsed(card)) }}</strong>
-              <span>/ {{ formatCurrency(getLimit(card)) }}</span>
-            </div>
-          </div>
-
-          <div class="card-utilization__bar">
-            <i [style.width.%]="getLimitedPercentage(card)"></i>
-          </div>
-
-          <div class="card-utilization__footer">
-            <span>{{ getUsagePercentage(card) }}% usado</span>
-            <span [class]="'usage-badge usage-badge--' + getUsageTone(card)">
-              {{ getUsageBadge(card) }}
-            </span>
-          </div>
-
-          <div class="limit-grid">
-            <article>
-              <span>Utilizado</span>
-              <strong>{{ formatCurrency(getUsed(card)) }}</strong>
-            </article>
-            <article>
-              <span>Disponível</span>
-              <strong>{{ formatCurrency(getAvailable(card)) }}</strong>
-            </article>
-            <article>
-              <span>Fechamento</span>
-              <strong>Dia {{ card.closingDay }}</strong>
-            </article>
-            <article>
-              <span>Vencimento / limite</span>
-              <strong>Dia {{ card.dueDay }}</strong>
-            </article>
-          </div>
-        </section>
-
-        <nav class="cards-tabs" aria-label="Detalhes do cartao">
-          <button type="button" [class.cards-tab--active]="activeTab() === 'invoice'" (click)="setTab('invoice')">
-            Fatura
-          </button>
-          <button type="button" [class.cards-tab--active]="activeTab() === 'history'" (click)="setTab('history')">
-            Histórico
-          </button>
-          <button type="button" [class.cards-tab--active]="activeTab() === 'installments'" (click)="setTab('installments')">
-            Parcelamentos
-          </button>
-        </nav>
-
-        <section class="invoice-panel" *ngIf="activeTab() === 'history'">
-          <header>
-            <h2>Histórico de faturas</h2>
-            <span *ngIf="isInvoicesLoading()">Carregando...</span>
-          </header>
-
-          <div class="invoice-filter-bar" aria-label="Filtros de faturas">
-            <button
-              type="button"
-              *ngFor="let filter of invoiceFilters"
-              [class.invoice-filter-bar__button--active]="invoiceFilter() === filter.value"
-              (click)="setInvoiceFilter(filter.value)"
-            >
-              {{ filter.label }}
-            </button>
-          </div>
-
-          <div class="invoice-list" *ngIf="filteredInvoices().length > 0; else noInvoices">
-            <article *ngFor="let invoice of visibleInvoices()">
-              <div>
-                <strong>{{ formatInvoicePeriod(invoice) }}</strong>
-                <span>{{ formatDate(invoice.openingDate) }} ate {{ formatDate(invoice.closingDate) }} · Limite {{ formatDate(invoice.dueDate) }}</span>
-              </div>
-              <p>{{ getInvoiceStatusLabel(invoice.status) }}</p>
-              <strong>{{ formatCurrency(getInvoiceTotal(invoice)) }}</strong>
-            </article>
-            <button class="invoice-list__more" type="button" *ngIf="canShowMoreInvoices()" (click)="showMoreInvoices()">
-              Ver mais faturas
-            </button>
-          </div>
-        </section>
-
-        <section class="invoice-panel" *ngIf="activeTab() === 'installments'">
-          <div class="invoice-list" *ngIf="selectedInvoiceInstallments().length > 0; else noInstallments">
-            <article *ngFor="let installment of visibleInvoiceInstallments()">
-              <div>
-                <strong>{{ getInstallmentTitle(installment) }}</strong>
-                <span>{{ getInstallmentSubtitle(installment) }}</span>
-              </div>
-              <p>Parcela</p>
-              <strong>{{ formatCurrency(installment.amount) }}</strong>
-            </article>
-            <button class="invoice-list__more" type="button" *ngIf="canShowMoreInstallments()" (click)="showMoreInstallments()">
-              Ver mais parcelamentos
-            </button>
-          </div>
-        </section>
-      </main>
-
-    </section>
-  </ng-container>
-
-  <button class="cards-fab" type="button" aria-label="Add New" (click)="openCreateModal()">
-    <span class="material-symbols-outlined" aria-hidden="true">add</span>
-  </button>
-
-  <div
-    class="card-modal"
-    *ngIf="isCardModalOpen()"
-    [class.card-modal--closing]="isCardModalClosing()"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="card-modal-title"
-  >
-    <button class="card-modal__backdrop" type="button" aria-label="Fechar" (click)="closeCardModal()"></button>
-    <section class="card-modal__sheet">
-      <header class="card-modal__header">
-        <div>
-          <span>Atlas Cards</span>
-          <h2 id="card-modal-title">{{ mode() === 'edit' ? 'Editar cartão' : 'Novo cartão' }}</h2>
-          <p>{{ mode() === 'edit' ? 'Atualize dados e status do cartão.' : 'Cadastre um cartão para acompanhar limite e faturas.' }}</p>
         </div>
-        <button type="button" aria-label="Fechar" (click)="closeCardModal()">
-          <span class="material-symbols-outlined" aria-hidden="true">close</span>
-        </button>
-      </header>
-
-      <form class="card-form" [formGroup]="cardForm" (ngSubmit)="submitCard()">
-        <div class="card-preview" [style.background]="cardForm.controls.color.value">
-          <header>
-            <span>{{ cardForm.controls.brand.value }}</span>
-            <span class="material-symbols-outlined" aria-hidden="true">{{ cardForm.controls.icon.value }}</span>
-          </header>
-          <strong>{{ cardForm.controls.name.value || 'Atlas Card' }}</strong>
-          <p>•••• •••• ••••</p>
-          <span>{{ formatCurrency(cardForm.controls.limit.value) }}</span>
-        </div>
-
-        <div class="card-form__grid">
-          <label class="card-field">
-            <span>Nome</span>
-            <input type="text" formControlName="name" placeholder="Atlas Black" />
-            <small *ngIf="hasFieldError('name', 'required')">Informe o nome do cartão.</small>
-            <small *ngIf="hasFieldError('name', 'minlength')">Use pelo menos 2 caracteres.</small>
-          </label>
-
-          <label class="card-field">
-            <span>Instituição</span>
-            <input type="text" formControlName="institution" placeholder="Banco Atlas" />
-          </label>
-
-          <label class="card-field">
-            <span>Bandeira</span>
-            <select formControlName="brand">
-              <option *ngFor="let brand of brands" [value]="brand">{{ getBrandLabel(brand) }}</option>
-            </select>
-          </label>
-
-          <label class="card-field">
-            <span>Limite</span>
-            <input type="number" min="0.01" step="0.01" formControlName="limit" />
-            <small *ngIf="hasFieldError('limit', 'required')">Informe o limite.</small>
-            <small *ngIf="hasFieldError('limit', 'min')">O limite deve ser maior que zero.</small>
-          </label>
-
-          <label class="card-field">
-            <span>Fechamento</span>
-            <input type="number" min="1" max="31" formControlName="closingDay" />
-            <small *ngIf="hasFieldError('closingDay', 'min') || hasFieldError('closingDay', 'max')">Use um dia entre 1 e 31.</small>
-          </label>
-
-          <label class="card-field">
-            <span>Vencimento</span>
-            <input type="number" min="1" max="31" formControlName="dueDay" />
-            <small *ngIf="hasFieldError('dueDay', 'min') || hasFieldError('dueDay', 'max')">Use um dia entre 1 e 31.</small>
-          </label>
-
-          <label class="card-field" *ngIf="mode() === 'edit'">
-            <span>Status</span>
-            <select formControlName="status">
-              <option *ngFor="let status of statuses" [value]="status">{{ getStatusLabel(status) }}</option>
-            </select>
-          </label>
-        </div>
-
-        <section class="card-picker">
-          <span>Icone</span>
-          <div class="card-icon-grid">
-            <button
-              type="button"
-              *ngFor="let icon of icons"
-              class="card-icon-option"
-              [class.card-icon-option--active]="cardForm.controls.icon.value === icon"
-              (click)="selectIcon(icon)"
-            >
-              <span class="material-symbols-outlined" aria-hidden="true">{{ icon }}</span>
-            </button>
-          </div>
-        </section>
-
-        <section class="card-picker">
-          <span>Cor</span>
-          <div class="card-color-row">
-            <button
-              type="button"
-              *ngFor="let color of colors"
-              class="card-color-option"
-              [style.background]="color"
-              [style.color]="color"
-              [class.card-color-option--active]="cardForm.controls.color.value === color"
-              (click)="selectColor(color)"
-            ></button>
-            <label
-              class="card-color-custom"
-              [class.card-color-option--active]="isCustomCardColor()"
-              [style.--custom-color]="cardForm.controls.color.value"
-              aria-label="Selecionar cor personalizada"
-            >
-              <input type="color" formControlName="color" />
-              <span class="material-symbols-outlined" aria-hidden="true">palette</span>
-            </label>
-          </div>
-        </section>
-
-        <div class="cards-alert cards-alert--error" *ngIf="modalErrorMessage()" role="alert">
-          <span class="material-symbols-outlined" aria-hidden="true">error</span>
-          <p>{{ modalErrorMessage() }}</p>
-        </div>
-
-        <footer class="card-modal__actions">
-          <button class="cards-secondary-action" type="button" (click)="closeCardModal()" [disabled]="isSubmitting()">Cancelar</button>
-          <button class="cards-primary-action" type="submit" [disabled]="isSubmitting()">
-            <span class="cards-spinner" *ngIf="isSubmitting()" aria-hidden="true"></span>
-            <span>{{ isSubmitting() ? 'Salvando...' : (mode() === 'edit' ? 'Salvar alteracoes' : 'Criar cartao') }}</span>
-          </button>
-        </footer>
-      </form>
-    </section>
-  </div>
-
-  <div class="card-modal" *ngIf="cardToDelete()" role="dialog" aria-modal="true" aria-labelledby="delete-card-title">
-    <button class="card-modal__backdrop" type="button" aria-label="Cancelar exclusao" (click)="closeDeleteConfirmation()"></button>
-    <section class="card-modal__sheet card-modal__sheet--small">
-      <header class="card-modal__header">
-        <div>
-          <span>Atlas Cards</span>
-          <h2 id="delete-card-title">Excluir cartão</h2>
-          <p>Tem certeza que deseja excluir este cartão?</p>
-        </div>
-      </header>
-      <div class="card-delete">
-        <div class="cards-alert cards-alert--error" *ngIf="deleteErrorMessage()" role="alert">
-          <span class="material-symbols-outlined" aria-hidden="true">error</span>
-          <p>{{ deleteErrorMessage() }}</p>
-        </div>
-        <footer class="card-modal__actions">
-          <button class="cards-secondary-action" type="button" (click)="closeDeleteConfirmation()" [disabled]="isDeleting()">Cancelar</button>
-          <button class="cards-danger-action" type="button" (click)="confirmDeleteCard()" [disabled]="isDeleting()">
-            <span class="cards-spinner" *ngIf="isDeleting()" aria-hidden="true"></span>
-            <span>{{ isDeleting() ? 'Excluindo...' : 'Excluir' }}</span>
-          </button>
-        </footer>
       </div>
-    </section>
-  </div>
-
-  <div class="card-modal" *ngIf="invoiceToPay()" role="dialog" aria-modal="true" aria-labelledby="pay-invoice-title">
-    <button class="card-modal__backdrop" type="button" aria-label="Cancelar pagamento" (click)="closePayInvoiceModal()"></button>
-    <section class="card-modal__sheet card-modal__sheet--small">
-      <header class="card-modal__header">
-        <div>
-          <span>Atlas Cards</span>
-          <h2 id="pay-invoice-title">Pagar fatura</h2>
-          <p>Escolha a conta que sera usada para quitar esta fatura.</p>
-        </div>
-      </header>
-
-      <form class="card-delete" [formGroup]="paymentForm" (ngSubmit)="submitInvoicePayment()">
-        <div class="payment-summary" *ngIf="invoiceToPay() as invoice">
-          <span>Fatura {{ formatInvoicePeriod(invoice) }} · {{ selectedCard()?.name }}</span>
-          <span>Valor da fatura</span>
-          <strong>{{ formatCurrency(getInvoiceTotal(invoice)) }}</strong>
-          <small>Vencimento / limite {{ formatDate(invoice.dueDate) }}</small>
-        </div>
-
-        <label class="card-field">
-          <span>Conta de pagamento</span>
-          <select formControlName="accountId">
-            <option value="" disabled>Selecione uma conta</option>
-            <option *ngFor="let account of accounts()" [value]="account.id">
-              {{ account.name }} - {{ formatCurrency(account.currentBalance) }}
-            </option>
-          </select>
-          <small *ngIf="paymentForm.controls.accountId.invalid && paymentForm.controls.accountId.touched">
-            Selecione a conta para pagamento.
-          </small>
-        </label>
-
-        <div class="payment-account-balance" *ngIf="selectedPaymentAccount() as account">
-          <span>Saldo da conta</span>
-          <strong>{{ formatCurrency(account.currentBalance) }}</strong>
-        </div>
-
-        <div class="cards-alert cards-alert--error" *ngIf="invoiceToPay() && paymentForm.valid && !canPaySelectedInvoice()" role="alert">
-          <span class="material-symbols-outlined" aria-hidden="true">error</span>
-          <p>Saldo insuficiente para pagar esta fatura.</p>
-        </div>
-
-        <div class="cards-alert cards-alert--error" *ngIf="paymentErrorMessage()" role="alert">
-          <span class="material-symbols-outlined" aria-hidden="true">error</span>
-          <p>{{ paymentErrorMessage() }}</p>
-        </div>
-
-        <footer class="card-modal__actions">
-          <button class="cards-secondary-action" type="button" (click)="closePayInvoiceModal()" [disabled]="isPayingInvoice()">Cancelar</button>
-          <button class="cards-primary-action" type="submit" [disabled]="isPayingInvoice() || !canPaySelectedInvoice()">
-            <span class="cards-spinner" *ngIf="isPayingInvoice()" aria-hidden="true"></span>
-            <span>{{ isPayingInvoice() ? 'Pagando...' : 'Pagar fatura' }}</span>
-          </button>
-        </footer>
-      </form>
-    </section>
-  </div>
-
-  <ng-template #noOpenInvoice>
-    <div class="invoice-coming-soon invoice-coming-soon--large">
-      <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
-      <h2>Nenhuma fatura aberta</h2>
-    </div>
-  </ng-template>
-
-  <ng-template #noInvoices>
-    <div class="invoice-coming-soon invoice-coming-soon--large">
-      <span class="material-symbols-outlined" aria-hidden="true">history</span>
-      <h2>Nenhuma fatura encontrada</h2>
-    </div>
-  </ng-template>
-
-  <ng-template #noCardTransactions>
-    <div class="invoice-coming-soon">
-      <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
-      <p>Nenhuma compra encontrada para este cartão.</p>
-    </div>
-  </ng-template>
-
-  <ng-template #noInstallments>
-    <div class="invoice-coming-soon invoice-coming-soon--large">
-      <span class="material-symbols-outlined" aria-hidden="true">pending_actions</span>
-      <h2>Nenhum parcelamento encontrado</h2>
-    </div>
-  </ng-template>
+    }
+  }
 </div>
+
+@if (isFormOpen()) {
+  <app-card-form animate.leave="window-leave" [card]="cardToEdit()" [invoice]="cardToEdit() ? current() : null" (closed)="isFormOpen.set(false)" (saved)="onSaved($event)" />
+}
+@if (cardToDelete(); as card) {
+  <app-card-delete animate.leave="window-leave" [card]="card" [invoice]="current()" (closed)="cardToDelete.set(null)" (deleted)="onDeleted()" />
+}
+@if (invoiceToPay(); as invoice) {
+  @if (card(); as card) {
+    <app-pay-invoice animate.leave="window-leave" [card]="card" [invoice]="invoice" [accounts]="accounts()" (closed)="invoiceToPay.set(null)" (paid)="onPaid($event)" />
+  }
+}

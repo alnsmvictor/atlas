@@ -37,7 +37,7 @@ import {
   toNumber,
   transactionVisual,
   typeLabel,
-} from "../../utils/finance";
+} from "../../../../shared/utils/finance";
 
 type Situation = "Pago" | "Na fatura" | "Pendente" | "Cancelada";
 
@@ -229,6 +229,9 @@ export class TransactionsPage implements OnInit, OnDestroy {
       this.notice.set("");
       this.loadLimits(month);
     });
+
+    // "Ver todas" em Contas chega aqui já filtrado.
+    this.paymentId.set(this.route.snapshot.queryParamMap.get("conta") ?? "");
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       if (!params.has("nova")) return;

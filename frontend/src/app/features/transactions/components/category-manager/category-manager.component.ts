@@ -18,7 +18,7 @@ import {
   markAsChosen,
   stampChoice,
 } from "../../../../shared/utils/category-visual";
-import { apiErrorMessage } from "../../utils/finance";
+import { apiErrorMessage } from "../../../../shared/utils/finance";
 import { StampComponent } from "./stamp.component";
 
 const normalize = (name: string): string => name.trim().toLocaleLowerCase("pt-BR");

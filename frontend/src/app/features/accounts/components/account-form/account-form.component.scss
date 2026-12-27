@@ -1,0 +1,31 @@
+@use "../../../../../styles/window";
+@use "../../../../../styles/wallet";
+@include window.base;
+@include window.fields;
+@include wallet.wallet;
+
+.fields--three { grid-template-columns: 110px 1fr 1fr; }
+.types {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  button { display: flex; flex-direction: column; gap: 6px; padding: 12px 11px; text-align: left; background: var(--atlas-background); border-radius: 16px; }
+  app-icon { color: var(--atlas-icon); transition: color var(--motion-touch) var(--ease-out); }
+  span { color: var(--atlas-text-muted); font-size: 13px; line-height: 18px; }
+  strong { display: block; color: var(--atlas-text); font-size: 14px; font-weight: 600; line-height: 19px; }
+  [aria-pressed="true"] { background: var(--atlas-primary-soft); box-shadow: inset 0 0 0 2px var(--atlas-primary); app-icon, strong { color: var(--atlas-primary); } }
+}
+.wallet__card { transition: background-color var(--motion-switch) var(--ease-out); }
+.wallet__card.is-blank { color: var(--atlas-text-muted); background: #e6ece9; box-shadow: none; outline: 1.5px dashed #9daaa4; outline-offset: -1.5px; small { color: inherit; } .wallet__seal { color: #93a19b; background: #d3dcd7; } }
+
+// Ao salvar, a conta entra no bolso.
+:host(.is-finishing.window-leave) .wallet__card { animation: store 420ms var(--ease-object) forwards; }
+@keyframes store { 25% { transform: translateY(-14px); } to { transform: translateY(150px); } }
+@media (prefers-reduced-motion: reduce) { :host(.is-finishing.window-leave) .wallet__card { animation: none; } }
+
+@media (max-width: 1060px) {
+  .fields { gap: 14px 12px; }
+  .fields--names, .fields--look { grid-template-columns: 1fr; }
+  .fields--three { grid-template-columns: 1fr 1fr; .field:first-child { grid-column: 1 / -1; } }
+  .types { grid-template-columns: 1fr 1fr; button { gap: 4px; padding: 12px 14px; } }
+}

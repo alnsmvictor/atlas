@@ -30,6 +30,7 @@ export const routes: Routes = [
       },
       {
         path: "accounts",
+        data: { title: "Contas" },
         loadComponent: () =>
           import("./features/accounts/pages/accounts/accounts.page").then(
             (m) => m.AccountsPage,
@@ -37,6 +38,7 @@ export const routes: Routes = [
       },
       {
         path: "cards",
+        data: { title: "Cartões" },
         loadComponent: () =>
           import("./features/cards/pages/cards/cards.page").then(
             (m) => m.CardsPage,

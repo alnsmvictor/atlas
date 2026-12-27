@@ -1,0 +1,28 @@
+@use "../../../../../styles/window";
+@use "../../../../../styles/receipt";
+@include window.base;
+@include window.fields;
+@include receipt.paper;
+
+.brands { button { height: 38px; } [aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--atlas-primary); } }
+.fields--limit { grid-template-columns: 1fr 126px 126px; }
+.segmented {
+  position: relative;
+  display: flex;
+  height: 46px;
+  gap: 2px;
+  padding: 4px;
+  background: #e3e9e6;
+  border-radius: 14px;
+  button { flex: 1; color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; background: none; border-radius: 11px; }
+  [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; }
+}
+.field .hint { color: var(--atlas-text-muted); font-weight: 400; }
+.icons { gap: 6px; button { width: 36px; height: 36px; border-radius: 12px; } }
+
+@media (max-width: 1060px) {
+  .fields { gap: 14px 12px; }
+  .fields--names, .fields--look { grid-template-columns: 1fr; }
+  .fields--limit { grid-template-columns: 1fr 1fr; .field:first-child { grid-column: 1 / -1; } }
+  .icons { gap: 10px; button { width: 42px; height: 42px; } }
+}

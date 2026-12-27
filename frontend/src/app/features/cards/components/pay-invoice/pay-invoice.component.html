@@ -1,0 +1,74 @@
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="pay-invoice-title">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
+
+  <div class="slip">
+    <header class="mobile-top">
+      <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      <strong>Pagar fatura</strong>
+    </header>
+
+    <div class="slip__shadow">
+      <section class="paper">
+        <h2 id="pay-invoice-title">Pagar fatura</h2>
+        <div class="bill"><span>Fatura de {{ month() }}, {{ card().name }}</span><strong>{{ asMoney(total()) }}</strong><small>Vence em {{ due() }}</small></div>
+        <i class="perforation"></i>
+
+        <div class="accounts" role="radiogroup" aria-labelledby="pay-account-label">
+          <span id="pay-account-label">Conta de pagamento</span>
+          @for (option of options(); track option.account.id) {
+            @let isSelected = option.account.id === accountId();
+            <button type="button" role="radio" [attr.aria-checked]="isSelected" [class.is-short]="isSelected && missing() > 0" (click)="accountId.set(option.account.id)">
+              <span class="accounts__seal" [style.background]="option.visual.color"><app-icon [name]="option.visual.icon" [size]="21" /></span>
+              <span class="accounts__text"><strong>{{ option.account.name }}</strong><span>{{ asMoney(option.balance) }}</span></span>
+              <i class="accounts__mark">@if (isSelected) { <app-icon [name]="missing() > 0 ? 'x-bold' : 'check-bold'" [size]="13" /> }</i>
+            </button>
+          } @empty {
+            <p>Cadastre uma conta para pagar esta fatura.</p>
+          }
+          @if (selected() && missing() > 0) { <small animate.enter="error-enter">Saldo insuficiente para pagar esta fatura.</small> }
+        </div>
+
+        @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
+        <ng-container [ngTemplateOutlet]="actions" />
+      </section>
+
+      <aside class="stub" [class.stub--empty]="!canPay()">
+        <div class="stub__top">
+          <span>Depois de pagar</span>
+          <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+        </div>
+
+        @if (selected(); as option) {
+          @if (canPay()) {
+            <div class="stub__main"><strong aria-hidden="true" [appCountUp]="option.balance - total()" [countFormat]="asMoney" [countDuration]="240"></strong><p>É o novo saldo de {{ option.account.name }}.</p><p class="sr-only" aria-live="polite">{{ option.account.name }} fica com {{ asMoney(option.balance - total()) }}.</p></div>
+            <dl>
+              <div><dt>Hoje</dt><dd>{{ asMoney(option.balance) }}</dd></div>
+              <div><dt>Sai</dt><dd>− {{ asMoney(total()) }}</dd></div>
+            </dl>
+            <section>
+              <h3>Limite livre do cartão</h3>
+              <div class="stub__bar"><i [style.width.%]="limit().freeShare"></i><b [style.width.%]="limit().backShare"></b></div>
+              <dl class="stub__change"><div><dt>Hoje</dt><dd>{{ asMoney(limit().free) }}</dd></div><div><dt>Depois</dt><dd>{{ asMoney(limit().after) }}</dd></div></dl>
+            </section>
+          } @else {
+            <div class="stub__main" aria-live="polite"><strong>Faltam {{ asMoney(missing()) }}</strong><p>Escolha outra conta para pagar esta fatura.</p></div>
+            <dl>
+              <div><dt>Saldo da conta</dt><dd>{{ asMoney(option.balance) }}</dd></div>
+              <div><dt>Valor da fatura</dt><dd>{{ asMoney(total()) }}</dd></div>
+            </dl>
+            <section><h3>A conta cobre {{ coverage() }}% da fatura</h3><div class="stub__bar"><b [style.width.%]="coverage()"></b></div></section>
+          }
+        }
+      </aside>
+    </div>
+
+    <div class="mobile-actions"><ng-container [ngTemplateOutlet]="actions" /></div>
+  </div>
+</div>
+
+<ng-template #actions>
+  <div class="actions">
+    <button class="button" type="button" [disabled]="isPaying()" (click)="close()">Cancelar</button>
+    <button class="button button--primary" type="button" [class.is-blocked]="!canPay()" [disabled]="isPaying() || !canPay()" (click)="submit()">{{ isPaying() ? "Pagando…" : "Pagar fatura" }}</button>
+  </div>
+</ng-template>

@@ -19,6 +19,8 @@ import { MotionService } from "../../../../shared/motion/motion";
 import { SlidingPillDirective } from "../../../../shared/motion/sliding-pill.directive";
 import { IconName } from "../../../../shared/components/icon/icons";
 import { getCategoryVisual } from "../../../../shared/utils/category-visual";
+import { availableBalance } from "../../../../shared/utils/finance";
+import { accountVisual } from "../../../../shared/utils/wallet-visual";
 import { EmptyStartComponent } from "../../components/empty-start/empty-start.component";
 
 type SpendingView = "realized" | "predicted";
@@ -67,14 +69,15 @@ export class DashboardPage implements OnInit, OnDestroy {
     const overview = this.overview();
     return !!overview && !overview.balancesByAccount.length && !overview.summary.transactions;
   });
-  readonly balance = computed(() => this.toNumber(this.overview()?.summary.balance));
+  /** Mesma conta da tela Contas: investimento fica fora do saldo disponível. */
+  readonly balance = computed(() => availableBalance(this.accounts()));
   readonly accounts = computed<AccountBalance[]>(() => this.overview()?.balancesByAccount ?? []);
   readonly topAccounts = computed(() => this.accounts().slice(0, 2));
   readonly transactions = computed<RecentTransaction[]>(() => this.overview()?.recentTransactions ?? []);
   readonly transactionCount = computed(() => this.overview()?.summary.transactions ?? 0);
   readonly goals = computed(() => this.allGoals().filter((goal) => goal.status === "ACTIVE").slice(0, 3));
   readonly invested = computed(() => this.toNumber(this.investments()?.currentPortfolioValue));
-  readonly netWorth = computed(() => this.balance() + this.invested() - this.invoice().total);
+  readonly netWorth = computed(() => this.toNumber(this.overview()?.summary.balance) + this.invested() - this.invoice().total);
 
   readonly invoice = computed(() => {
     const open = this.cards()
@@ -251,8 +254,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   }
 
   accountIcon(account: AccountBalance): IconName {
-    const icons: Record<string, IconName> = { SAVINGS: "lock-key-fill", INVESTMENT: "chart-line-up-fill", CASH: "money-fill" };
-    return icons[account.type] ?? "bank-fill";
+    return accountVisual(account).icon;
   }
 
   accountType(account: AccountBalance): string {

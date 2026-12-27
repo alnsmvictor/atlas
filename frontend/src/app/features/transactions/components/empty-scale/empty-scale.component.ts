@@ -2,7 +2,7 @@ import { Component, computed, input, output } from "@angular/core";
 import { TransactionType } from "../../../../core/models/transaction.model";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
 import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
-import { money } from "../../utils/finance";
+import { money } from "../../../../shared/utils/finance";
 
 export interface FirstTransaction {
   type: TransactionType;

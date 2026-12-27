@@ -18,6 +18,7 @@ export interface CardInvoiceInstallment {
     amount: string;
     transactionDate: string;
     status: string;
+    categoryId?: string | null;
   };
 }
 

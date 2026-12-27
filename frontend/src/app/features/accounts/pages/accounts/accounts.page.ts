@@ -1,407 +1,218 @@
-import { CommonModule } from "@angular/common";
-import { Component, OnInit, computed, inject, signal } from "@angular/core";
-import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
-import { ActivatedRoute, Router } from "@angular/router";
+import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from "@angular/core";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { finalize } from "rxjs";
-import { Account, AccountType, CreateAccountRequest, UpdateAccountRequest } from "../../../../core/models/account.model";
+import { Account } from "../../../../core/models/account.model";
+import { Category } from "../../../../core/models/category.model";
+import { Transaction } from "../../../../core/models/transaction.model";
 import { AccountsService } from "../../../../core/services/accounts.service";
+import { CategoriesService } from "../../../../core/services/categories.service";
+import { DashboardPeriodService } from "../../../../core/services/dashboard-period.service";
+import { TransactionsService } from "../../../../core/services/transaction.service";
+import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { PocketComponent } from "../../../../shared/components/pocket/pocket.component";
+import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
+import { EASE_OBJECT, MotionService } from "../../../../shared/motion/motion";
+import {
+  accountDelta,
+  availableBalance,
+  dayMonth,
+  money,
+  monthName,
+  movementOf,
+  parseDay,
+  toNumber,
+  transactionVisual,
+} from "../../../../shared/utils/finance";
+import { accountTypeLabel, accountVisual } from "../../../../shared/utils/wallet-visual";
+import { AccountDeleteComponent } from "../../components/account-delete/account-delete.component";
+import { AccountFormComponent } from "../../components/account-form/account-form.component";
+import { EmptyWalletComponent } from "../../components/empty-wallet/empty-wallet.component";
 
-interface SummaryCard {
-  icon: string;
-  label: string;
-  value: string;
-  helper: string;
-  tone: "primary" | "neutral";
-}
+const LATEST = 4;
 
 @Component({
   selector: "app-accounts-page",
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [RouterLink, IconComponent, PocketComponent, CountUpDirective, AccountDeleteComponent, AccountFormComponent, EmptyWalletComponent],
   templateUrl: "./accounts.page.html",
   styleUrl: "./accounts.page.scss",
 })
 export class AccountsPage implements OnInit {
   private readonly accountsService = inject(AccountsService);
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly transactionsService = inject(TransactionsService);
+  private readonly categoriesService = inject(CategoriesService);
+  private readonly periodService = inject(DashboardPeriodService);
+  private readonly motion = inject(MotionService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly wallet = viewChild<ElementRef<HTMLElement>>("wallet");
 
   readonly accounts = signal<Account[]>([]);
-  readonly isLoading = signal(false);
+  readonly transactions = signal<Transaction[]>([]);
+  readonly categories = signal<Category[]>([]);
+  readonly hasLoaded = signal(false);
+  readonly intro = signal(false);
   readonly errorMessage = signal("");
-  readonly isCreateModalOpen = signal(false);
-  readonly isCreateModalClosing = signal(false);
-  readonly isCreating = signal(false);
-  readonly isDeleting = signal(false);
-  readonly visibleAccountsLimit = signal(9);
-  readonly createErrorMessage = signal("");
-  readonly mode = signal<"create" | "edit">("create");
-  readonly selectedAccount = signal<Account | null>(null);
-  readonly accountPendingDelete = signal<Account | null>(null);
-  readonly deleteErrorMessage = signal("");
+  readonly movementsError = signal(false);
+  readonly selectedId = signal("");
+  readonly isFormOpen = signal(false);
+  readonly accountToEdit = signal<Account | null>(null);
+  readonly accountToDelete = signal<Account | null>(null);
 
-  readonly accountTypes: Array<{ value: AccountType; label: string; helper: string; icon: string }> = [
-    { value: "CHECKING", label: "Corrente", helper: "Uso diario", icon: "account_balance" },
-    { value: "SAVINGS", label: "Poupanca", helper: "Reserva", icon: "savings" },
-    { value: "INVESTMENT", label: "Investimento", helper: "Carteira", icon: "monitoring" },
-    { value: "CASH", label: "Dinheiro", helper: "Fisico", icon: "payments" },
-  ];
+  readonly month = toSignal(this.periodService.selectedMonth$, { requireSync: true });
+  readonly monthLabel = computed(() => monthName(parseDay(`${this.month()}-01`)));
+  readonly asMoney = money;
 
-  readonly quickInstitutions = ["Nubank", "Itau", "Inter"];
-  readonly colorOptions = ["#22C55E", "#006E2F", "#117ACA", "#CC9900", "#7C3AED", "#BA1A1A"];
-  readonly iconOptions = [
-    { value: "account_balance", label: "Banco" },
-    { value: "savings", label: "Poupanca" },
-    { value: "monitoring", label: "Investimento" },
-    { value: "payments", label: "Dinheiro" },
-    { value: "wallet", label: "Carteira" },
-  ];
+  readonly selected = computed(() => this.accounts().find((account) => account.id === this.selectedId()) ?? this.accounts()[0] ?? null);
+  readonly available = computed(() => availableBalance(this.accounts()));
+  readonly total = computed(() => this.accounts().reduce((sum, account) => sum + toNumber(account.currentBalance), 0));
 
-  readonly accountForm = this.formBuilder.nonNullable.group({
-    name: ["", [Validators.required, Validators.minLength(2)]],
-    institution: ["", [Validators.required]],
-    type: ["CHECKING" as AccountType, [Validators.required]],
-    currency: ["BRL", [Validators.required]],
-    description: [""],
-    initialBalance: [0, [Validators.required]],
-    currentBalance: [0, [Validators.required]],
-    color: ["#22C55E"],
-    icon: ["account_balance"],
+  readonly cards = computed(() => {
+    const accounts = this.accounts();
+    const selected = this.selected();
+    // A escolhida fica na frente, encostada no bolso; as outras mantêm a ordem atrás dela.
+    const stack = [...accounts.filter((account) => account.id !== selected?.id).reverse(), ...(selected ? [selected] : [])];
+
+    return accounts.map((account) => ({
+      account,
+      visual: accountVisual(account),
+      subtitle: [accountTypeLabel(account.type), account.institution].filter(Boolean).join(", "),
+      position: stack.indexOf(account),
+      isSelected: account === selected,
+    }));
   });
 
-  readonly totalBalance = computed(() =>
-    this.accounts().reduce((total, account) => total + this.toNumber(account.currentBalance), 0)
-  );
-
-  readonly mainAccount = computed(() => {
-    const [firstAccount] = this.accounts();
-
-    if (!firstAccount) {
-      return null;
-    }
-
-    return this.accounts().reduce((largest, account) =>
-      this.toNumber(account.currentBalance) > this.toNumber(largest.currentBalance) ? account : largest
-    );
+  /** Quanto cada conta pesa no total. Conta no vermelho não ocupa a barra. */
+  readonly shares = computed(() => {
+    const positives = this.accounts().filter((account) => toNumber(account.currentBalance) > 0);
+    const sum = positives.reduce((total, account) => total + toNumber(account.currentBalance), 0);
+    return positives.map((account) => {
+      const percentage = (toNumber(account.currentBalance) / sum) * 100;
+      return {
+        id: account.id,
+        name: account.name,
+        color: accountVisual(account).light,
+        percentage,
+        label: `${new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(percentage)}%`,
+      };
+    });
   });
 
-  readonly summaryCards = computed<SummaryCard[]>(() => [
-    {
-      icon: "account_balance_wallet",
-      label: "Saldo Total",
-      value: this.formatCurrency(this.totalBalance()),
-      helper: "Soma das contas retornadas",
-      tone: "primary",
-    },
-    {
-      icon: "account_balance",
-      label: "Total de Contas",
-      value: String(this.accounts().length),
-      helper: "Contas retornadas pela API",
-      tone: "neutral",
-    },
-    {
-      icon: "workspace_premium",
-      label: "Conta Principal",
-      value: this.mainAccount()?.name ?? "Nenhuma",
-      helper: this.mainAccount() ? this.formatCurrency(this.mainAccount()?.currentBalance ?? "0") : "R$ 0,00",
-      tone: "primary",
-    },
-  ]);
+  readonly statement = computed(() => {
+    const account = this.selected();
+    if (!account) return null;
+
+    const start = `${this.month()}-01`;
+    const movements = this.transactions()
+      .filter((transaction) => transaction.status !== "CANCELED")
+      .map((transaction) => ({ transaction, date: transaction.transactionDate.slice(0, 10), delta: accountDelta(movementOf(transaction), account.id) }))
+      .filter((item) => item.delta !== 0);
+    const inMonth = movements.filter((item) => item.date.startsWith(this.month()));
+    const balance = toNumber(account.currentBalance);
+    const income = inMonth.reduce((sum, item) => sum + Math.max(0, item.delta), 0);
+    const expense = inMonth.reduce((sum, item) => sum + Math.max(0, -item.delta), 0);
+    // O saldo de hoje menos tudo que aconteceu do começo do mês para cá.
+    const opening = balance - movements.filter((item) => item.date >= start).reduce((sum, item) => sum + item.delta, 0);
+    const scale = Math.max(Math.abs(opening), income, expense) || 1;
+
+    return {
+      account,
+      visual: accountVisual(account),
+      balance,
+      subtitle: [account.institution, account.description].filter(Boolean).join(", ") || accountTypeLabel(account.type),
+      lines: [
+        { label: `Começou ${this.monthLabel()} com`, text: money(opening), share: (Math.abs(opening) / scale) * 100, color: accountVisual(account).light, tone: "" },
+        { label: "Entrou", text: `${income ? "+ " : ""}${money(income)}`, share: (income / scale) * 100, color: "var(--atlas-income)", tone: income ? "positive" : "" },
+        { label: "Saiu", text: `${expense ? "− " : ""}${money(expense)}`, share: (expense / scale) * 100, color: "#a9b5b0", tone: "" },
+      ],
+      latest: inMonth.slice(0, LATEST).map(({ transaction, date, delta }) => ({
+        id: transaction.id,
+        title: this.titleOf(transaction, delta),
+        visual: transactionVisual(transaction, this.categories().find((category) => category.id === transaction.categoryId)),
+        day: dayMonth(parseDay(date)),
+        amount: `${delta > 0 ? "+" : "−"} ${money(Math.abs(delta))}`,
+        isIncome: delta > 0,
+      })),
+    };
+  });
 
   ngOnInit(): void {
-    this.loadAccounts();
+    this.load();
+    this.categoriesService.getAll().subscribe({ next: (categories) => this.categories.set(categories), error: () => undefined });
 
-    // O Início vazio manda para cá já com o formulário aberto.
-    if (this.route.snapshot.queryParamMap.has("nova")) {
-      this.openCreateModal();
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      if (!params.has("nova")) return;
+
+      this.openForm();
       this.router.navigate([], { relativeTo: this.route, queryParams: { nova: null }, queryParamsHandling: "merge", replaceUrl: true });
-    }
+    });
   }
 
-  loadAccounts(): void {
-    this.isLoading.set(true);
+  load(): void {
     this.errorMessage.set("");
-
-    this.accountsService.getAll().pipe(
-      finalize(() => {
-        this.isLoading.set(false);
-      })
-    ).subscribe({
+    this.accountsService.getAll().pipe(finalize(() => this.hasLoaded.set(true))).subscribe({
       next: (accounts) => {
+        if (!this.hasLoaded()) this.intro.set(this.motion.firstVisit("contas"));
         this.accounts.set(accounts);
-        this.visibleAccountsLimit.set(9);
       },
-      error: () => {
-        this.errorMessage.set("Nao foi possivel carregar suas contas.");
-      },
+      error: () => this.errorMessage.set("Não foi possível carregar suas contas."),
+    });
+    this.loadMovements();
+  }
+
+  loadMovements(): void {
+    this.movementsError.set(false);
+    this.transactionsService.getAll().subscribe({
+      next: (transactions) => this.transactions.set(transactions),
+      error: () => this.movementsError.set(true),
     });
   }
 
-  openCreateModal(): void {
-    this.mode.set("create");
-    this.selectedAccount.set(null);
-    this.createErrorMessage.set("");
-    this.isCreateModalClosing.set(false);
-    this.resetAccountForm();
-    this.isCreateModalOpen.set(true);
-  }
+  /** A conta sobe do bolso e desce na frente das outras. */
+  select(account: Account): void {
+    if (account.id === this.selected()?.id) return;
 
-  openEditModal(account: Account): void {
-    this.mode.set("edit");
-    this.selectedAccount.set(account);
-    this.createErrorMessage.set("");
-    this.isCreateModalClosing.set(false);
-    this.accountForm.reset({
-      name: account.name,
-      institution: account.institution ?? "",
-      type: account.type,
-      currency: account.currency,
-      description: account.description ?? "",
-      initialBalance: this.toNumber(account.initialBalance),
-      currentBalance: this.toNumber(account.currentBalance),
-      color: account.color ?? "#22C55E",
-      icon: this.getAccountIcon(account),
-    });
-    this.isCreateModalOpen.set(true);
-  }
+    const card = this.wallet()?.nativeElement.querySelector<HTMLElement>(`[data-account="${account.id}"]`);
+    const from = card?.offsetTop ?? 0;
+    this.selectedId.set(account.id);
+    if (!card || this.motion.reduced) return;
 
-  closeCreateModal(): void {
-    if (this.isCreating() || this.isCreateModalClosing()) {
-      return;
-    }
-
-    this.createErrorMessage.set("");
-    this.isCreateModalClosing.set(true);
-
-    window.setTimeout(() => {
-      this.isCreateModalOpen.set(false);
-      this.isCreateModalClosing.set(false);
-      this.mode.set("create");
-      this.selectedAccount.set(null);
-      this.resetAccountForm();
-    }, 240);
-  }
-
-  selectType(type: AccountType): void {
-    this.accountForm.controls.type.setValue(type);
-    this.accountForm.controls.icon.setValue(this.getDefaultIconByType(type));
-  }
-
-  selectInstitution(institution: string): void {
-    this.accountForm.controls.institution.setValue(institution);
-    this.accountForm.controls.name.setValue(institution);
-  }
-
-  selectColor(color: string): void {
-    this.accountForm.controls.color.setValue(color);
-  }
-
-  submitAccount(): void {
-    if (this.accountForm.invalid) {
-      this.accountForm.markAllAsTouched();
-      this.createErrorMessage.set("Preencha os campos obrigatorios para salvar a conta.");
-      return;
-    }
-
-    this.isCreating.set(true);
-    this.createErrorMessage.set("");
-
-    const request = this.mode() === "edit" && this.selectedAccount()
-      ? this.accountsService.update(this.selectedAccount()!.id, this.buildUpdatePayload())
-      : this.accountsService.create(this.buildCreatePayload());
-
-    request.pipe(
-      finalize(() => {
-        this.isCreating.set(false);
-      })
-    ).subscribe({
-      next: () => {
-        this.isCreateModalOpen.set(false);
-        this.resetAccountForm();
-        this.loadAccounts();
-      },
-      error: () => {
-        this.createErrorMessage.set("Nao foi possivel concluir a operacao.");
-      },
+    requestAnimationFrame(() => {
+      const distance = from - card.offsetTop;
+      card.animate(
+        [
+          { transform: `translateY(${distance}px)` },
+          { transform: `translateY(${distance - 72}px)`, offset: 0.4 },
+          { transform: "none" },
+        ],
+        { duration: 600, easing: EASE_OBJECT },
+      );
     });
   }
 
-  openDeleteConfirmation(account: Account): void {
-    this.deleteErrorMessage.set("");
-    this.accountPendingDelete.set(account);
+  openForm(account: Account | null = null): void {
+    this.accountToEdit.set(account);
+    this.isFormOpen.set(true);
   }
 
-  closeDeleteConfirmation(): void {
-    if (this.isDeleting()) {
-      return;
-    }
-
-    this.deleteErrorMessage.set("");
-    this.accountPendingDelete.set(null);
+  onSaved(id: string): void {
+    this.isFormOpen.set(false);
+    if (id) this.selectedId.set(id);
+    this.load();
   }
 
-  confirmDeleteAccount(): void {
-    const account = this.accountPendingDelete();
-
-    if (!account) {
-      return;
-    }
-
-    this.isDeleting.set(true);
-    this.deleteErrorMessage.set("");
-
-    this.accountsService.delete(account.id).pipe(
-      finalize(() => {
-        this.isDeleting.set(false);
-      })
-    ).subscribe({
-      next: () => {
-        this.accountPendingDelete.set(null);
-        this.loadAccounts();
-      },
-      error: () => {
-        this.deleteErrorMessage.set("Nao foi possivel excluir a conta.");
-      },
-    });
+  onDeleted(): void {
+    this.accountToDelete.set(null);
+    this.selectedId.set("");
+    this.load();
   }
 
-  hasCreateError(controlName: keyof typeof this.accountForm.controls, errorName: string): boolean {
-    const control = this.accountForm.controls[controlName];
-    return control.hasError(errorName) && (control.dirty || control.touched);
-  }
-
-  getTypeLabel(type: AccountType): string {
-    const labels: Record<AccountType, string> = {
-      CHECKING: "Conta Corrente",
-      SAVINGS: "Poupanca",
-      INVESTMENT: "Investimento",
-      CASH: "Dinheiro",
-    };
-
-    return labels[type];
-  }
-
-  getSelectedType(): AccountType {
-    return this.accountForm.controls.type.value;
-  }
-
-  modalTitle(): string {
-    return this.mode() === "edit" ? "Editar conta" : "Nova conta";
-  }
-
-  modalSubtitle(): string {
-    return this.mode() === "edit"
-      ? "Atualize os dados cadastrais da conta."
-      : "Cadastre uma conta, carteira ou investimento.";
-  }
-
-  submitButtonLabel(): string {
-    if (this.isCreating()) {
-      return this.mode() === "edit" ? "Salvando..." : "Criando...";
-    }
-
-    return this.mode() === "edit" ? "Salvar alteracoes" : "Criar conta";
-  }
-
-  getAccountIcon(account: Account): string {
-    const icon = account.icon?.trim();
-
-    if (icon && icon !== "bank") {
-      return icon;
-    }
-
-    const icons: Record<AccountType, string> = {
-      CHECKING: "account_balance",
-      SAVINGS: "savings",
-      INVESTMENT: "monitoring",
-      CASH: "payments",
-    };
-
-    return icons[account.type];
-  }
-
-  getAccountColor(account: Account): string {
-    return account.color || "#22C55E";
-  }
-
-  formatCurrency(value: number | string): string {
-    const amount = this.toNumber(value);
-
-    return new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    }).format(amount);
-  }
-
-  visibleAccounts(): Account[] {
-    return this.accounts().slice(0, this.visibleAccountsLimit());
-  }
-
-  canShowMoreAccounts(): boolean {
-    return this.accounts().length > this.visibleAccountsLimit();
-  }
-
-  showMoreAccounts(): void {
-    this.visibleAccountsLimit.update((limit) => limit + 6);
-  }
-
-  private toNumber(value: number | string): number {
-    const amount = Number(value);
-    return Number.isFinite(amount) ? amount : 0;
-  }
-
-  private buildCreatePayload(): CreateAccountRequest {
-    const formValue = this.accountForm.getRawValue();
-
-    return {
-      name: formValue.name.trim(),
-      institution: this.optionalText(formValue.institution),
-      type: formValue.type,
-      currency: formValue.currency.trim() || "BRL",
-      description: this.optionalText(formValue.description),
-      initialBalance: this.toNumber(formValue.initialBalance),
-      color: this.optionalText(formValue.color),
-      icon: this.optionalText(formValue.icon),
-    };
-  }
-
-  private buildUpdatePayload(): UpdateAccountRequest {
-    return {
-      ...this.buildCreatePayload(),
-      currentBalance: this.toNumber(this.accountForm.controls.currentBalance.value),
-      isActive: true,
-    };
-  }
-
-  private optionalText(value: string): string | undefined {
-    const trimmedValue = value.trim();
-    return trimmedValue ? trimmedValue : undefined;
-  }
-
-  private resetAccountForm(): void {
-    this.accountForm.reset({
-      name: "",
-      institution: "",
-      type: "CHECKING",
-      currency: "BRL",
-      description: "",
-      initialBalance: 0,
-      currentBalance: 0,
-      color: "#22C55E",
-      icon: "account_balance",
-    });
-  }
-
-  private getDefaultIconByType(type: AccountType): string {
-    const icons: Record<AccountType, string> = {
-      CHECKING: "account_balance",
-      SAVINGS: "savings",
-      INVESTMENT: "monitoring",
-      CASH: "payments",
-    };
-
-    return icons[type];
+  private titleOf(transaction: Transaction, delta: number): string {
+    if (transaction.type !== "TRANSFER") return transaction.description;
+    const otherId = delta > 0 ? transaction.sourceAccountId : transaction.destinationAccountId;
+    const other = this.accounts().find((account) => account.id === otherId)?.name;
+    return other ? `${delta > 0 ? "De" : "Para"} ${other}` : transaction.description;
   }
 }

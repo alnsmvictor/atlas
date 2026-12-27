@@ -1,0 +1,115 @@
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="card-form-title">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
+
+  <form class="window" [formGroup]="form" (ngSubmit)="submit()">
+    <header class="mobile-top">
+      <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      <strong>{{ isEdit() ? "Editar cartão" : "Novo cartão" }}</strong>
+    </header>
+
+    <section class="sheet">
+      <header class="sheet__top">
+        <h2 id="card-form-title">{{ isEdit() ? "Editar cartão" : "Novo cartão" }}</h2>
+        <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      </header>
+
+      <div class="fields fields--names">
+        <label class="field" [class.field--invalid]="wasSubmitted() && nameError()">
+          <span>Nome</span>
+          <span class="control"><input #nameInput type="text" formControlName="name" maxlength="60" placeholder="Atlas Black" autocomplete="off" /></span>
+          @if (wasSubmitted() && nameError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+        </label>
+        <label class="field"><span>Instituição</span><span class="control"><input type="text" formControlName="institution" maxlength="60" placeholder="Banco Atlas" autocomplete="off" /></span></label>
+      </div>
+
+      <div class="field">
+        <span>Bandeira</span>
+        <div class="chips brands" role="group" aria-label="Bandeira">
+          @for (brand of brands; track brand.value) {
+            <button type="button" [attr.aria-pressed]="value().brand === brand.value" (click)="form.controls.brand.setValue(brand.value)">{{ brand.label }}</button>
+          }
+        </div>
+      </div>
+
+      <div class="fields fields--limit">
+        <label class="field" [class.field--invalid]="wasSubmitted() && limitError()">
+          <span>Limite</span>
+          <span class="control">R$ <input appMoneyInput formControlName="limit" /></span>
+          @if (wasSubmitted() && limitError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+        </label>
+        <label class="field" [class.field--invalid]="closingError()">
+          <span>Fechamento</span>
+          <span class="control">Dia <input type="number" inputmode="numeric" min="1" max="31" formControlName="closingDay" /></span>
+          @if (closingError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+        </label>
+        <label class="field" [class.field--invalid]="dueError()">
+          <span>Vencimento</span>
+          <span class="control">Dia <input type="number" inputmode="numeric" min="1" max="31" formControlName="dueDay" /></span>
+          @if (dueError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+        </label>
+      </div>
+
+      @if (isEdit()) {
+        <div class="field">
+          <span>Situação</span>
+          <div class="segmented" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Situação">
+            @for (status of statuses; track status.value) {
+              <button type="button" [attr.aria-pressed]="value().status === status.value" (click)="form.controls.status.setValue(status.value)">{{ status.label }}</button>
+            }
+          </div>
+          @if (value().status === "INACTIVE") { <small class="hint" animate.enter="error-enter">Cartões inativos saem das listas do Atlas.</small> }
+        </div>
+      }
+
+      <div class="fields fields--look">
+        <div class="field">
+          <span>Cor</span>
+          <div class="swatches" role="group" aria-label="Cor">
+            @for (color of colors; track color) {
+              <button type="button" [style.background]="color" [attr.aria-label]="'Cor ' + color" [attr.aria-pressed]="value().color.toLowerCase() === color.toLowerCase()" (click)="form.controls.color.setValue(color.toLowerCase())">
+                @if (value().color.toLowerCase() === color.toLowerCase()) { <app-icon name="check-bold" [size]="15" /> }
+              </button>
+            }
+            <label [class.is-active]="isCustomColor()" [style.background]="isCustomColor() ? value().color : null">
+              <input type="color" aria-label="Outra cor" formControlName="color" /><app-icon name="palette-fill" [size]="17" />
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <span>Ícone</span>
+          <div class="icons" role="group" aria-label="Ícone">
+            @for (option of icons; track option.value) {
+              <button type="button" [attr.aria-label]="option.label" [attr.aria-pressed]="value().icon === option.value" (click)="form.controls.icon.setValue(option.value)"><app-icon [name]="option.icon" [size]="19" /></button>
+            }
+          </div>
+        </div>
+      </div>
+
+      @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
+      <ng-container [ngTemplateOutlet]="actions" />
+    </section>
+
+    <app-card-machine class="object" [visual]="visual()" [name]="value().name.trim() || 'Nome do cartão'" [subtitle]="subtitle()" [limit]="value().limit" [used]="used()" [blank]="!isEdit() && !!nameError() && !!limitError()" [printKey]="missing() ? 'falta' : 'pronto'">
+      @if (missing() || !paper()) {
+        <h3>Falta preencher</h3>
+        <p>Informe {{ missing() }} para ver o cartão pronto.</p>
+      } @else if (paper(); as invoice) {
+        <h3>{{ invoice.title }}</h3>
+        @if (invoice.total !== null) { <strong class="paper__total">{{ asMoney(invoice.total) }}</strong> } @else if (!isEdit()) { <p>As compras de hoje já entram nela.</p> }
+        <dl class="paper__dates">
+          <div><dt>Fechamento</dt><dd>{{ invoice.closing }}</dd></div>
+          <div><dt>Vencimento</dt><dd>{{ invoice.due }}</dd></div>
+        </dl>
+      }
+    </app-card-machine>
+
+    <div class="mobile-actions"><ng-container [ngTemplateOutlet]="actions" /></div>
+  </form>
+</div>
+
+<ng-template #actions>
+  <div class="actions">
+    <button class="button" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
+    <button class="button button--primary" type="submit" [disabled]="isSaving()">{{ isSaving() ? "Salvando…" : isEdit() ? "Salvar alterações" : "Criar cartão" }}</button>
+  </div>
+</ng-template>

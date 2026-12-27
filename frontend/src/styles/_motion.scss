@@ -76,6 +76,12 @@ a[class*="button"]:active,
   }
 }
 
+// Quando a API confirma, o objeto da janela termina o gesto antes de ela sair.
+.window-leave.is-finishing {
+  animation-duration: 600ms;
+  .dialog, .dialog > :not(.dialog__backdrop) { animation-delay: 400ms; }
+}
+
 // ---------- Peças pequenas ----------
 .error-enter { overflow: hidden; animation: open-space 160ms var(--ease-out); }
 .menu-enter { transform-origin: top right; animation: menu-in var(--motion-switch) var(--ease-out); }
@@ -115,6 +121,7 @@ a[class*="button"]:active,
   }
 
   .dialog, .window-leave { --dialog-y: 0 !important; --panel-y: 0 !important; --dialog-opacity: 0 !important; }
+  .window-leave.is-finishing { animation-duration: 120ms; .dialog, .dialog > :not(.dialog__backdrop) { animation-delay: 0ms; } }
   .error-enter, .menu-enter { animation: fade-in 120ms; }
   .skeleton { animation: fade-in 1ms 300ms forwards; }
   button:active:not(:disabled), a:active { scale: none; }

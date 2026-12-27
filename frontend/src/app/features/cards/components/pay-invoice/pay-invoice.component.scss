@@ -1,0 +1,96 @@
+@use "../../../../../styles/window";
+@include window.base;
+
+.is-blocked:disabled { cursor: default; opacity: 0.45; }
+.slip { position: relative; width: 900px; margin: auto; }
+.slip__shadow { display: grid; grid-template-columns: 560px 340px; filter: drop-shadow(0 16px 20px #0e1a152b); }
+
+.paper {
+  --cut: radial-gradient(circle 11px at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 11px at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px 32px 28px;
+  background: #fff url("/images/papel-talao.webp") center / 100% 100%;
+  border-radius: 24px 0 0 24px;
+  -webkit-mask: var(--cut);
+  mask: var(--cut);
+  h2 { font-size: 22px; font-weight: 600; line-height: 44px; letter-spacing: -0.55px; }
+  .actions { margin-top: auto; }
+}
+.bill { display: grid; gap: 2px; span { overflow: hidden; color: var(--atlas-text-muted); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; } strong { font-size: 46px; font-weight: 600; line-height: 55px; letter-spacing: -1.9px; white-space: nowrap; } small { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; } }
+.perforation { height: 1.5px; background: repeating-linear-gradient(90deg, #c3cdc8 0 5px, #0000 5px 10px); }
+
+.accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  > span { color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; line-height: 19px; }
+  > small { color: var(--atlas-error); font-size: 14px; font-weight: 500; line-height: 19px; }
+  button { display: flex; height: 66px; flex: none; align-items: center; gap: 13px; padding: 0 16px 0 12px; color: var(--atlas-text); text-align: left; background: var(--atlas-background); border-radius: 16px; }
+  [aria-checked="true"] { background: var(--atlas-primary-soft); box-shadow: inset 0 0 0 2px var(--atlas-primary); .accounts__mark { background: var(--atlas-primary); border: 0; } }
+  .is-short { background: var(--atlas-error-container); box-shadow: inset 0 0 0 2px var(--atlas-error); .accounts__mark { background: var(--atlas-error); } }
+}
+.accounts__seal { display: grid; width: 42px; height: 42px; flex: none; place-items: center; color: #fff; border-radius: 14px; }
+.accounts__text { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: space-between; gap: 12px; strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } span { font-weight: 600; white-space: nowrap; } }
+.accounts__mark { display: grid; width: 22px; height: 22px; flex: none; place-items: center; color: #fff; border: 1.5px solid var(--atlas-icon); border-radius: 11px; }
+
+.stub {
+  --teeth: radial-gradient(circle 8px at 100% 50%, #0000 97%, #000) right / 9px 16px no-repeat round, linear-gradient(#000 0 0) left / calc(100% - 8.5px) 100% no-repeat;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+  padding: 26px 30px 32px 26px;
+  color: #e3f6eb;
+  background: #067546 url("/images/papel-canhoto.webp") center / 100% 100%;
+  -webkit-mask: var(--teeth);
+  mask: var(--teeth);
+  &::before { position: absolute; inset: 20px auto 20px 0; width: 2px; content: ""; background: repeating-linear-gradient(#c5f7db 0 5px, #0000 5px 11px); }
+  .square { color: #fff; background: #ffffff24; }
+  dl > div { display: flex; height: 50px; align-items: center; justify-content: space-between; gap: 12px; }
+  dl > div + div { border-top: 1px solid #ffffff2e; }
+  dd { color: #fff; font-size: 16px; font-weight: 600; line-height: 22px; white-space: nowrap; }
+  section { display: grid; gap: 10px; margin-top: auto; }
+  h3 { color: #fff; font-size: 15px; font-weight: 600; line-height: 20px; }
+}
+.stub__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: -8px; font-weight: 500; }
+.stub__main { display: grid; gap: 8px; > strong { color: #fff; font-size: 40px; font-weight: 600; line-height: 48px; letter-spacing: -1.4px; overflow-wrap: anywhere; } }
+.stub__bar { display: flex; height: 12px; gap: 2px; overflow: hidden; background: #ffffff38; border-radius: 6px; i, b { transition: width 240ms var(--ease-out); } i { background: #8fd9b5; } b { background: #fff; border-radius: 0 6px 6px 0; } }
+.stub dl.stub__change { display: grid; gap: 10px; > div { height: auto; border: 0; } div:last-child dd { font-size: 19px; line-height: 26px; letter-spacing: -0.475px; } }
+.stub--empty {
+  color: var(--atlas-text-muted);
+  background: #dce4e0;
+  &::before { background: repeating-linear-gradient(#a9b5b0 0 5px, #0000 5px 11px); }
+  .square { color: var(--atlas-text); background: #fff; }
+  dd, h3, .stub__main > strong { color: var(--atlas-text); }
+  .stub__main > strong { font-size: 29px; line-height: 35px; letter-spacing: -0.9px; }
+  dl > div + div { border-color: #0e1a1520; }
+  .stub__bar { background: #bcc8c2; b { background: var(--atlas-text); border-radius: 6px; } }
+}
+
+@media (max-width: 1060px) {
+  .slip { display: grid; width: 100%; max-width: 480px; gap: 16px; }
+  .slip__shadow { display: block; filter: none; }
+  .paper {
+    --cut: radial-gradient(circle 11px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 11px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
+    gap: 14px;
+    padding: 20px 20px 26px;
+    border-radius: 24px 24px 0 0;
+    h2, .actions { display: none; }
+  }
+  .bill { span { font-size: 14px; } strong { font-size: 38px; line-height: 46px; letter-spacing: -1.6px; } }
+  .accounts__text { display: grid; gap: 0; span { color: var(--atlas-text-muted); font-size: 14px; font-weight: 400; line-height: 19px; } }
+  .stub {
+    --teeth: radial-gradient(circle 8px at 50% 100%, #0000 97%, #000) bottom / 16px 9px round no-repeat, linear-gradient(#000 0 0) top / 100% calc(100% - 8.5px) no-repeat;
+    gap: 12px;
+    padding: 24px 20px 32px;
+    &::before { inset: 0 20px auto; width: auto; height: 2px; background: repeating-linear-gradient(90deg, #c5f7db 0 5px, #0000 5px 10px); }
+    .square { display: none; }
+    dl > div { height: 42px; }
+  }
+  .stub--empty::before { background: repeating-linear-gradient(90deg, #a9b5b0 0 5px, #0000 5px 10px); }
+  .stub__main { gap: 4px; > strong { font-size: 32px; line-height: 38px; } }
+}

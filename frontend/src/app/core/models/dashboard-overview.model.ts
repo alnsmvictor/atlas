@@ -1,3 +1,4 @@
+import { AccountType } from "./account.model";
 import { DashboardSummary } from "./dashboard.model";
 
 export interface ExpenseByCategory {
@@ -50,7 +51,7 @@ export interface AccountBalance {
   id: string;
   name: string;
   institution: string | null;
-  type: string;
+  type: AccountType;
   currentBalance: string;
   color: string | null;
   icon: string | null;

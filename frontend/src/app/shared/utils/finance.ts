@@ -1,9 +1,9 @@
 import { HttpErrorResponse } from "@angular/common/http";
-import { Account } from "../../../core/models/account.model";
-import { Card, CardInvoice } from "../../../core/models/card.model";
-import { Category } from "../../../core/models/category.model";
-import { Transaction, TransactionType } from "../../../core/models/transaction.model";
-import { CategoryVisual, getCategoryVisual } from "../../../shared/utils/category-visual";
+import { Account } from "../../core/models/account.model";
+import { Card, CardInvoice } from "../../core/models/card.model";
+import { Category } from "../../core/models/category.model";
+import { Transaction, TransactionType } from "../../core/models/transaction.model";
+import { CategoryVisual, getCategoryVisual } from "./category-visual";
 
 /** Tudo que as telas de transação precisam para mostrar o efeito de cada lançamento. */
 export interface FinanceContext {
@@ -136,3 +136,15 @@ export function apiErrorMessage(error: HttpErrorResponse, fallback: string): str
   if (Array.isArray(message)) return message.join(" ") || fallback;
   return message || fallback;
 }
+
+export const isInvestment = (account: Pick<Account, "type">): boolean => account.type === "INVESTMENT";
+
+/** "Saldo em contas" é o dinheiro disponível: contas de investimento ficam fora dele. */
+export const availableBalance = (accounts: Pick<Account, "type" | "currentBalance">[]): number =>
+  accounts.filter((account) => !isInvestment(account)).reduce((sum, account) => sum + toNumber(account.currentBalance), 0);
+
+export const invoiceTotal = (invoice: CardInvoice): number =>
+  Math.max(
+    toNumber(invoice.totalAmount),
+    (invoice.installments ?? []).reduce((sum, installment) => sum + toNumber(installment.amount), 0),
+  );

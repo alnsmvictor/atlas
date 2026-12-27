@@ -1,0 +1,68 @@
+:host { --edge: 14px; --card: 230px; --slot: 204px; --slot-h: 34px; position: relative; display: block; font-size: 15px; line-height: 20px; }
+strong { font-weight: 600; }
+
+.card { position: relative; height: var(--card); margin: 0 var(--edge); overflow: hidden; color: #fff; background-color: #0b1712; border-radius: 22px 22px 0 0; transition: background-color var(--motion-switch) var(--ease-out); }
+.card__top { display: flex; align-items: center; gap: 12px; padding: 18px 20px 0; }
+.card__seal { display: grid; width: 46px; height: 46px; flex: none; place-items: center; background: #ffffff2b; border-radius: 15px; }
+.card__name { display: grid; min-width: 0; flex: 1; strong, small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } strong { font-size: 17px; line-height: 23px; } small { min-height: 19px; color: #ffffffe6; font-size: 14px; line-height: 19px; } }
+.card__status { padding: 5px 11px; font-size: 13px; font-weight: 600; line-height: 18px; background: #ffffff24; border-radius: 9px; }
+.card__limit { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 0 20px; font-size: 14px; font-weight: 500; line-height: 19px; white-space: nowrap; }
+
+.stripe { position: relative; display: flex; height: 50px; align-items: center; justify-content: flex-end; margin-top: 18px; background: #050a08; }
+.stripe__used { position: absolute; inset: 0 auto 0 0; background: #8fe3ba; transition: width var(--motion-object) var(--ease-object); }
+.stripe__value { position: absolute; padding-left: 28px; color: #0b2a1c; font-size: 17px; white-space: nowrap; }
+.stripe__value.is-outside { padding-left: 14px; color: #8fe3ba; }
+.stripe__free { position: relative; padding-right: 20px; color: #cfe0d8; font-size: 14px; white-space: nowrap; strong { margin-right: 3px; color: #fff; font-size: 16px; } }
+
+.stripe__over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; transition: clip-path var(--motion-object) var(--ease-object); .stripe__free, .stripe__free strong { color: #0b2a1c; } }
+
+.slot { position: absolute; top: var(--slot); right: 0; left: 0; height: var(--slot-h); background: linear-gradient(#2a3a33, #121d18); border: 1px solid #ffffff24; border-radius: 21px; box-shadow: 0 4px 12px #0e1a154d; i { position: absolute; top: calc(50% - 4px); right: 8px; left: 8px; height: 8px; background: #050a08; border-radius: 4px; } }
+// O papel nasce atrás da fenda e desce; acima dela nada aparece.
+.exit { position: relative; margin: calc(var(--slot) + var(--slot-h) / 2 - var(--card)) var(--edge) 0; clip-path: inset(0 -30px -30px); }
+.exit-shadow { position: absolute; top: calc(var(--slot) + var(--slot-h)); right: var(--edge); left: var(--edge); height: 20px; background: linear-gradient(#0e1a1533, #0e1a1500); pointer-events: none; }
+.paper-shadow { filter: drop-shadow(0 10px 14px #0e1a1526); }
+.paper {
+  --teeth: radial-gradient(circle 8px at 50% 100%, #0000 97%, #000) left bottom / 16px 9px round no-repeat, linear-gradient(#000 0 0) top / 100% calc(100% - 8.5px) no-repeat;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 40px 22px 34px;
+  color: var(--atlas-text);
+  background: #fff url("/images/papel-recibo.webp") center / 100% 100%;
+  -webkit-mask: var(--teeth);
+  mask: var(--teeth);
+}
+
+:host(.is-large) {
+  --edge: 28px;
+  --card: 263px;
+  --slot: 232px;
+  --slot-h: 42px;
+  .card { border-radius: 24px 24px 0 0; }
+  .card__top { gap: 13px; padding: 24px 28px 0; }
+  .card__name strong { font-size: 19px; line-height: 26px; letter-spacing: -0.475px; }
+  .card__name small { color: #cfe0d8; }
+  .card__limit { margin-top: 22px; padding: 0 28px; span:first-child { color: #8fe3ba; } }
+  .stripe { height: 58px; margin-top: 22px; }
+  .stripe__free { padding-right: 28px; font-size: 15px; strong { margin-right: 5px; font-size: 17px; } }
+  .slot i { right: 22px; left: 22px; }
+  .paper { gap: 20px; padding: 50px 30px 42px; }
+}
+:host(.is-blank) .card { color: var(--atlas-text-muted); background: #e3ebe7; .card__seal { color: #93a19b; background: #cbd8d1; } small { color: inherit; } .stripe { background: #cbd8d1; } .stripe__free, .stripe__free strong { color: inherit; } }
+
+@media (max-width: 760px) {
+  :host(.is-large) {
+    --edge: 12px;
+    --card: 231px;
+    --slot: 204px;
+    --slot-h: 34px;
+    .card__top { padding: 18px 18px 0; }
+    .card__name strong { font-size: 17px; line-height: 23px; }
+    .card__limit { margin-top: 16px; padding: 0 18px; }
+    .stripe { height: 50px; margin-top: 18px; }
+    .stripe__value { padding-left: 14px; font-size: 15px; }
+    .stripe__free { padding-right: 18px; font-size: 14px; strong { font-size: 15px; } }
+    .slot i { right: 6px; left: 6px; }
+    .paper { gap: 16px; padding: 42px 18px 36px; }
+  }
+}

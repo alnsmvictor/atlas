@@ -1,312 +1,95 @@
-<div class="accounts-page">
-  <header class="accounts-hero">
-    <div>
-      <p class="eyebrow">Contas</p>
-      <h1>Visao das suas contas</h1>
-      <span>Saldo, instituicao e tipo de cada conta cadastrada no Atlas.</span>
+<div class="accounts">
+  <h1>Contas</h1>
+
+  @if (!hasLoaded()) {
+    <div class="layout" role="status">
+      <span class="sr-only">Carregando contas…</span>
+      <i class="skeleton skeleton--wallet"></i><i class="skeleton skeleton--wallet"></i>
     </div>
+  } @else if (errorMessage()) {
+    <section class="state" role="alert"><p>{{ errorMessage() }}</p><button type="button" (click)="load()">Tentar de novo</button></section>
+  } @else if (!accounts().length) {
+    <app-empty-wallet animate.leave="fade-leave" (create)="openForm()" />
+  } @else {
+    <div class="layout" [class.is-intro]="intro()">
+      <section class="wallet" #wallet aria-label="Suas contas" [style.--count]="accounts().length" [class.is-crowded]="accounts().length > 5">
+        <div class="wallet__back"></div>
+        <button class="wallet__new" type="button" (click)="openForm()"><app-icon name="plus-bold" [size]="19" />Nova conta</button>
 
-    <button class="primary-action accounts-hero__action" type="button" (click)="openCreateModal()">
-      <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      <span>Nova conta</span>
-    </button>
-  </header>
-
-  <section class="summary-grid" aria-label="Resumo de contas">
-    <article class="summary-card" *ngFor="let card of summaryCards()" [class.summary-card--primary]="card.tone === 'primary'">
-      <div class="summary-card__icon">
-        <span class="material-symbols-outlined" aria-hidden="true">{{ card.icon }}</span>
-      </div>
-      <div>
-        <p>{{ card.label }}</p>
-        <strong>{{ card.value }}</strong>
-        <span>{{ card.helper }}</span>
-      </div>
-    </article>
-  </section>
-
-  <section class="accounts-panel" aria-label="Lista de contas">
-    <div class="section-heading">
-      <div>
-        <h2>Contas cadastradas</h2>
-        <p>Exibindo apenas contas reais retornadas pela API.</p>
-      </div>
-      <span>{{ accounts().length }} conta(s)</span>
-    </div>
-
-    <div class="state-card" *ngIf="isLoading()">
-      <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
-      <p>Carregando contas...</p>
-    </div>
-
-    <div class="state-card state-card--error" *ngIf="!isLoading() && errorMessage()">
-      <span class="material-symbols-outlined" aria-hidden="true">error</span>
-      <p>{{ errorMessage() }}</p>
-    </div>
-
-    <div class="empty-state" *ngIf="!isLoading() && !errorMessage() && accounts().length === 0">
-      <div class="empty-state__icon">
-        <span class="material-symbols-outlined" aria-hidden="true">account_balance</span>
-      </div>
-      <h3>Nenhuma conta cadastrada</h3>
-      <p>Crie sua primeira conta para comecar a organizar suas financas.</p>
-      <button class="primary-action empty-state__action" type="button" (click)="openCreateModal()">
-        <span class="material-symbols-outlined" aria-hidden="true">add</span>
-        <span>Nova conta</span>
-      </button>
-    </div>
-
-    <div class="accounts-grid" *ngIf="!isLoading() && !errorMessage() && accounts().length > 0">
-      <article
-        class="account-card"
-        *ngFor="let account of visibleAccounts()"
-        [style.--account-color]="getAccountColor(account)"
-      >
-        <div class="account-card__top">
-          <div class="account-card__icon">
-            <span class="material-symbols-outlined" aria-hidden="true">{{ getAccountIcon(account) }}</span>
-          </div>
-
-          <div class="account-card__meta">
-            <span>{{ getTypeLabel(account.type) }}</span>
-            <strong>{{ account.name }}</strong>
-          </div>
-
-          <div class="account-card__actions">
-            <button type="button" aria-label="Editar conta" (click)="openEditModal(account)">
-              <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-            </button>
-            <button type="button" aria-label="Excluir conta" (click)="openDeleteConfirmation(account)">
-              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="account-card__balance">
-          <span>Saldo atual</span>
-          <strong>{{ formatCurrency(account.currentBalance) }}</strong>
-        </div>
-
-        <div class="account-card__footer">
-          <div>
-            <span>Instituicao</span>
-            <strong>{{ account.institution || 'Nao informada' }}</strong>
-          </div>
-          <span class="status-pill" [class.status-pill--inactive]="!account.isActive">
-            {{ account.isActive ? 'Ativa' : 'Inativa' }}
-          </span>
-        </div>
-      </article>
-    </div>
-
-    <button
-      class="accounts-panel__more"
-      type="button"
-      *ngIf="!isLoading() && !errorMessage() && canShowMoreAccounts()"
-      (click)="showMoreAccounts()"
-    >
-      Ver mais contas
-    </button>
-  </section>
-
-  <button class="mobile-create-fab" type="button" aria-label="Nova conta" (click)="openCreateModal()">
-    <span class="material-symbols-outlined" aria-hidden="true">add</span>
-  </button>
-
-  <div
-    class="account-modal"
-    *ngIf="isCreateModalOpen()"
-    [class.account-modal--closing]="isCreateModalClosing()"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="create-account-title"
-  >
-    <button class="account-modal__backdrop" type="button" aria-label="Fechar modal" (click)="closeCreateModal()"></button>
-
-    <section class="account-modal__sheet">
-      <header class="modal-header">
-        <button class="modal-header__back" type="button" aria-label="Cancelar" (click)="closeCreateModal()">
-          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-        </button>
-        <div>
-          <h2 id="create-account-title">{{ modalTitle() }}</h2>
-          <p>{{ modalSubtitle() }}</p>
-        </div>
-      </header>
-
-      <form class="account-form" [formGroup]="accountForm" (ngSubmit)="submitAccount()" novalidate>
-        <div class="form-row">
-          <div class="form-field">
-            <label for="account-name">Nome da conta</label>
-            <input
-              id="account-name"
-              type="text"
-              formControlName="name"
-              placeholder="Nubank"
-              [class.input-error]="hasCreateError('name', 'required') || hasCreateError('name', 'minlength')"
-            />
-            <p class="field-error" *ngIf="hasCreateError('name', 'required')">Informe o nome da conta</p>
-            <p class="field-error" *ngIf="hasCreateError('name', 'minlength')">Use pelo menos 2 caracteres</p>
-          </div>
-
-          <div class="form-field">
-            <label for="account-institution">Instituicao</label>
-            <input
-              id="account-institution"
-              type="text"
-              formControlName="institution"
-              placeholder="Nubank"
-              [class.input-error]="hasCreateError('institution', 'required')"
-            />
-            <p class="field-error" *ngIf="hasCreateError('institution', 'required')">Informe a instituicao</p>
-          </div>
-        </div>
-
-        <div class="quick-chips" aria-label="Instituicoes rapidas">
-          <button *ngFor="let institution of quickInstitutions" type="button" (click)="selectInstitution(institution)">
-            <span class="material-symbols-outlined" aria-hidden="true">account_balance</span>
-            <span>{{ institution }}</span>
+        @for (card of cards(); track card.account.id) {
+          <button class="card" type="button" [attr.data-account]="card.account.id" [class.card--selected]="card.isSelected" [attr.aria-pressed]="card.isSelected" [style.--i]="card.position" [style.z-index]="card.position + 1" [style.background-image]="card.visual.gradient" (click)="select(card.account)">
+            <span class="card__seal"><app-icon [name]="card.visual.icon" [size]="24" /></span>
+            <span class="card__name"><strong>{{ card.account.name }}</strong><small>{{ card.subtitle }}</small></span>
+            <strong class="card__balance">{{ asMoney(+card.account.currentBalance) }}</strong>
           </button>
-        </div>
+        }
 
-        <div class="form-field">
-          <label>Tipo de conta</label>
-          <div class="type-grid">
-            <button
-              class="type-option"
-              *ngFor="let type of accountTypes"
-              type="button"
-              [class.type-option--selected]="getSelectedType() === type.value"
-              (click)="selectType(type.value)"
-            >
-              <span class="material-symbols-outlined" aria-hidden="true">{{ type.icon }}</span>
-              <strong>{{ type.label }}</strong>
-              <small>{{ type.helper }}</small>
-            </button>
-          </div>
-          <p class="field-error" *ngIf="hasCreateError('type', 'required')">Selecione o tipo da conta</p>
-        </div>
-
-        <div class="form-row">
-          <div class="form-field">
-            <label for="account-currency">Moeda</label>
-            <input
-              id="account-currency"
-              type="text"
-              formControlName="currency"
-              placeholder="BRL"
-              [class.input-error]="hasCreateError('currency', 'required')"
-            />
-            <p class="field-error" *ngIf="hasCreateError('currency', 'required')">Informe a moeda</p>
-          </div>
-
-          <div class="form-field">
-            <label for="account-balance">Saldo inicial</label>
-            <div class="money-input">
-              <span>R$</span>
-              <input
-                id="account-balance"
-                type="number"
-                formControlName="initialBalance"
-                step="0.01"
-                placeholder="0,00"
-                [readonly]="mode() === 'edit'"
-                [class.input-error]="hasCreateError('initialBalance', 'required')"
-              />
+        <app-pocket class="pocket" [notch]="120" [depth]="28" [style.z-index]="accounts().length + 2">
+          <div class="pocket__content">
+            <div class="pocket__totals">
+              <div><span>Saldo em contas</span><strong [appCountUp]="available()" [countFormat]="asMoney" [countFromZero]="intro()"></strong></div>
+              <div class="pocket__all"><span>Com investimentos</span><strong [appCountUp]="total()" [countFormat]="asMoney" [countFromZero]="intro()"></strong></div>
             </div>
-            <p class="field-error" *ngIf="hasCreateError('initialBalance', 'required')">Informe o saldo inicial</p>
-          </div>
-
-          <div class="form-field" *ngIf="mode() === 'edit'">
-            <label for="account-current-balance">Saldo atual</label>
-            <div class="money-input">
-              <span>R$</span>
-              <input
-                id="account-current-balance"
-                type="number"
-                formControlName="currentBalance"
-                step="0.01"
-                placeholder="0,00"
-                [class.input-error]="hasCreateError('currentBalance', 'required')"
-              />
+            <div class="pocket__bar" aria-hidden="true">
+              @for (share of shares(); track share.id) { <i [style.flex-grow]="share.percentage" [style.background]="share.color"></i> }
             </div>
-            <p class="field-error" *ngIf="hasCreateError('currentBalance', 'required')">Informe o saldo atual</p>
+            <ul>
+              @for (share of shares(); track share.id) { <li><i [style.background]="share.color"></i><span>{{ share.name }}</span><strong>{{ share.label }}</strong></li> }
+            </ul>
+          </div>
+        </app-pocket>
+      </section>
+
+      @if (statement(); as open) {
+        <div class="side">
+          <section class="statement" [attr.aria-label]="'Extrato de ' + open.account.name">
+            <header>
+              <span class="statement__seal" [style.background]="open.visual.color"><app-icon [name]="open.visual.icon" [size]="24" /></span>
+              <div><h2>{{ open.account.name }}</h2><p>{{ open.subtitle }}</p></div>
+              <span class="tag" [class.tag--off]="!open.account.isActive">{{ open.account.isActive ? "Ativa" : "Inativa" }}</span>
+            </header>
+
+            <div class="statement__balance"><span>Saldo atual</span><strong [appCountUp]="open.balance" [countFormat]="asMoney" [countFromZero]="intro()"></strong></div>
+
+            @if (movementsError()) {
+              <div class="statement__block"><p>Não foi possível carregar as movimentações. <button class="link" type="button" (click)="loadMovements()">Tentar de novo</button></p></div>
+            } @else {
+              <dl class="statement__block">
+                @for (line of open.lines; track $index) {
+                  <div><dt>{{ line.label }}</dt><dd [class.positive]="line.tone">{{ line.text }}</dd><i [style.width.%]="line.share" [style.background]="line.color" [style.--i]="$index"></i></div>
+                }
+              </dl>
+
+              <div class="statement__block">
+                <header class="latest"><h3>Últimas da conta</h3><a class="link" routerLink="/app/transactions" [queryParams]="{ conta: open.account.id }">Ver todas <app-icon name="arrow-up-right-bold" [size]="13" /></a></header>
+                <ul>
+                  @for (item of open.latest; track item.id) {
+                    <li animate.enter="fade-enter">
+                      <span class="seal" [style.color]="item.visual.color" [style.background]="item.visual.background"><app-icon [name]="item.visual.icon" /></span>
+                      <span><strong>{{ item.title }}</strong><small>{{ item.day }}</small></span>
+                      <strong [class.positive]="item.isIncome">{{ item.amount }}</strong>
+                    </li>
+                  } @empty {
+                    <li class="empty">Nada passou por esta conta em {{ monthLabel() }}.</li>
+                  }
+                </ul>
+              </div>
+            }
+          </section>
+
+          <div class="actions">
+            <button class="button button--primary" type="button" (click)="openForm(open.account)"><app-icon name="pencil-simple-fill" [size]="17" />Editar</button>
+            <button class="button" type="button" (click)="accountToDelete.set(open.account)"><app-icon name="trash-fill" [size]="17" />Excluir</button>
           </div>
         </div>
-
-        <div class="form-field">
-          <label for="account-description">Descricao</label>
-          <textarea id="account-description" formControlName="description" rows="3" placeholder="Conta principal"></textarea>
-        </div>
-
-        <div class="form-row">
-          <div class="form-field">
-            <label>Cor</label>
-            <div class="color-picker" aria-label="Selecionar cor da conta">
-              <button
-                *ngFor="let color of colorOptions"
-                type="button"
-                [style.background]="color"
-                [class.color-picker__swatch--selected]="accountForm.controls.color.value === color"
-                (click)="selectColor(color)"
-                [attr.aria-label]="'Selecionar cor ' + color"
-              ></button>
-              <label
-                class="color-picker__custom"
-                [class.color-picker__custom--selected]="!colorOptions.includes(accountForm.controls.color.value)"
-                [style.--custom-color]="accountForm.controls.color.value"
-                aria-label="Selecionar cor personalizada"
-              >
-                <input type="color" formControlName="color" />
-                <span class="material-symbols-outlined" aria-hidden="true">palette</span>
-              </label>
-            </div>
-          </div>
-
-          <div class="form-field">
-            <label for="account-icon">Icone</label>
-            <select id="account-icon" formControlName="icon">
-              <option *ngFor="let icon of iconOptions" [value]="icon.value">{{ icon.label }}</option>
-            </select>
-          </div>
-        </div>
-
-        <p class="form-error" *ngIf="createErrorMessage()">{{ createErrorMessage() }}</p>
-
-        <footer class="modal-actions">
-          <button class="secondary-action" type="button" (click)="closeCreateModal()" [disabled]="isCreating()">Cancelar</button>
-          <button class="primary-action" type="submit" [disabled]="isCreating()">
-            <span class="button-spinner" *ngIf="isCreating()" aria-hidden="true"></span>
-            <span>{{ submitButtonLabel() }}</span>
-          </button>
-        </footer>
-      </form>
-    </section>
-  </div>
-
-  <div class="confirm-modal" *ngIf="accountPendingDelete()" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
-    <button class="confirm-modal__backdrop" type="button" aria-label="Cancelar exclusao" (click)="closeDeleteConfirmation()"></button>
-
-    <section class="confirm-modal__card">
-      <div class="confirm-modal__icon">
-        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-      </div>
-      <h2 id="delete-account-title">Excluir conta?</h2>
-      <p>
-        Tem certeza que deseja excluir
-        <strong>{{ accountPendingDelete()?.name }}</strong>?
-        Ela deixara de aparecer nas listas do Atlas.
-      </p>
-
-      <p class="form-error" *ngIf="deleteErrorMessage()">{{ deleteErrorMessage() }}</p>
-
-      <footer class="confirm-modal__actions">
-        <button class="secondary-action" type="button" (click)="closeDeleteConfirmation()" [disabled]="isDeleting()">Cancelar</button>
-        <button class="danger-action" type="button" (click)="confirmDeleteAccount()" [disabled]="isDeleting()">
-          <span class="button-spinner" *ngIf="isDeleting()" aria-hidden="true"></span>
-          <span>{{ isDeleting() ? 'Excluindo...' : 'Excluir' }}</span>
-        </button>
-      </footer>
-    </section>
-  </div>
+      }
+    </div>
+  }
 </div>
+
+@if (isFormOpen()) {
+  <app-account-form animate.leave="window-leave" [accounts]="accounts()" [account]="accountToEdit()" (closed)="isFormOpen.set(false)" (saved)="onSaved($event)" />
+}
+@if (accountToDelete(); as account) {
+  <app-account-delete animate.leave="window-leave" [accounts]="accounts()" [account]="account" (closed)="accountToDelete.set(null)" (deleted)="onDeleted()" />
+}

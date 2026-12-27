@@ -1,0 +1,4 @@
+@use "../../../../../styles/window";
+@use "../../../../../styles/receipt";
+@include window.base;
+@include receipt.paper;
