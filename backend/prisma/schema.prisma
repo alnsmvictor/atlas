@@ -264,6 +264,8 @@ model ShoppingItem {
   name     String
   /// Texto livre: "4 pacotes", "1 kg".
   quantity String?
+  /// O anúncio na loja, para compras na internet.
+  link     String?
 
   /// Os preços são da linha inteira, não da unidade. O da prateleira só existe no carrinho.
   expectedPrice Decimal? @map("expected_price")
@@ -277,10 +279,23 @@ model ShoppingItem {
 
   list        ShoppingList @relation(fields: [listId], references: [id], onDelete: Cascade)
   transaction Transaction? @relation(fields: [transactionId], references: [id])
+  photo       ShoppingItemPhoto?
 
   @@index([listId, status])
   @@index([transactionId])
   @@map("shopping_items")
+}
+
+/// Cópia da foto do anúncio, em WebP pequeno. Continua aqui mesmo se o anúncio sair do ar.
+model ShoppingItemPhoto {
+  itemId  String @id @map("item_id")
+  /// Muda a cada troca de foto, para o navegador saber que a cópia dele ficou velha.
+  version String @default(uuid())
+  data    Bytes
+
+  item ShoppingItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@map("shopping_item_photos")
 }
 
 model CategorySpendingPlan {

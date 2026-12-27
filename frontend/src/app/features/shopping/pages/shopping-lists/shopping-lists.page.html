@@ -1,0 +1,47 @@
+<div class="page">
+  <h1>Lista de compras</h1>
+
+  @if (!hasLoaded()) {
+    <div role="status"><span class="sr-only">Carregando listas…</span><i class="skeleton skeleton--wall"></i></div>
+  } @else if (loadError()) {
+    <section class="state" role="alert"><p>{{ loadError() }}</p><button type="button" (click)="load()">Tentar de novo</button></section>
+  } @else {
+    <section class="wall">
+      <header>
+        <div><h2>{{ lists().length === 1 ? "Na sua lista" : "Nas " + lists().length + " listas" }}</h2><strong [appCountUp]="totals().onList" [countFormat]="asMoney"></strong></div>
+        <div class="cart"><span>No carrinho</span><b [appCountUp]="totals().cart" [countFormat]="asMoney"></b></div>
+      </header>
+
+      <div class="columns">
+        @for (column of columns(); track column.list.id) {
+          <article [class.is-over]="column.room.isOver">
+            <button class="plate" type="button" (click)="open(column.list)">
+              <span class="seal" [style.color]="column.color" [style.background]="column.background"><app-icon [name]="column.icon" [size]="21" /></span>
+              <span class="name"><strong>{{ column.list.name }}</strong><small>{{ column.detail }}</small></span>
+              <app-icon name="caret-right-bold" [size]="14" />
+            </button>
+            <div class="belt" aria-hidden="true">
+              <div class="rubber">
+                @for (item of column.items; track item.id) {
+                  <p [class.is-in-cart]="item.inCart" [style.flex-grow]="item.value"><span>{{ item.name }}</span><app-icon name="package-fill" [size]="18" /><b>{{ item.price }}</b></p>
+                }
+                @if (column.free) { <i [style.flex-grow]="column.free"></i> }
+                @if (!column.items.length) { <em>Nenhum item com preço</em> }
+                @if (column.limit !== null) { <s [style.--limit]="column.limit + '%'"></s> }
+              </div>
+            </div>
+            <dl><div><dt>Na lista</dt><dd>{{ asMoney(column.total) }}</dd></div><div class="room"><dt>{{ column.room.label }}</dt><dd>{{ column.room.value }}</dd></div></dl>
+          </article>
+        }
+        <article class="blank">
+          <button class="plate plate--new" type="button" (click)="isFormOpen.set(true)"><app-icon name="plus-bold" [size]="17" />Nova lista</button>
+          <p class="hint">Dê um nome e escolha a categoria. O limite dela vira o tamanho da esteira.</p>
+        </article>
+      </div>
+    </section>
+  }
+</div>
+
+@if (isFormOpen()) {
+  <app-shopping-list-form animate.leave="window-leave" (closed)="isFormOpen.set(false)" (saved)="open($event)" />
+}

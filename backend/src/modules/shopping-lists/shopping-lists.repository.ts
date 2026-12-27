@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../shared/database/prisma";
 
@@ -6,7 +7,7 @@ type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0
 /** O que já foi comprado fica guardado, mas não volta para a lista. */
 const include = {
   category: { select: { id: true, name: true, color: true, icon: true } },
-  items: { where: { status: { not: "PURCHASED" } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+  items: { where: { status: { not: "PURCHASED" } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], include: { photo: { select: { version: true } } } },
 } satisfies Prisma.ShoppingListInclude;
 
 export type ShoppingListWithItems = Prisma.ShoppingListGetPayload<{ include: typeof include }>;
@@ -47,6 +48,19 @@ export class ShoppingListsRepository {
 
   async deleteItem(id: string, tx: PrismaTransaction) {
     await tx.shoppingItem.deleteMany({ where: { id } });
+  }
+
+  async setPhoto(itemId: string, data: Buffer, tx: PrismaTransaction) {
+    const photo = { data: new Uint8Array(data), version: randomUUID() };
+    await tx.shoppingItemPhoto.upsert({ where: { itemId }, create: { itemId, ...photo }, update: photo });
+  }
+
+  async deletePhoto(itemId: string, tx: PrismaTransaction) {
+    await tx.shoppingItemPhoto.deleteMany({ where: { itemId } });
+  }
+
+  async findPhoto(itemId: string, listId: string, workspaceId: string) {
+    return prisma.shoppingItemPhoto.findFirst({ where: { itemId, item: { listId, list: { workspaceId } } } });
   }
 
   async markAsPurchased(ids: string[], transactionId: string, tx: PrismaTransaction) {

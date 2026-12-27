@@ -36,6 +36,8 @@ export const accessLimiter = limiter({ minutes: 15, limit: 100, key: byIp });
 export const loginLimiter = limiter({ minutes: 15, limit: 10, key: byEmail, onlyFailures: true });
 /** Para ninguém encher a caixa de entrada de outra pessoa. */
 export const recoveryLimiter = limiter({ minutes: 60, limit: 5, key: byEmail });
+/** Cada leitura faz o servidor abrir uma página de fora. */
+export const linkPreviewLimiter = limiter({ minutes: 15, limit: 60, key: (req) => (req as AuthenticatedRequest).userId });
 /** Senha atual errada ao trocar senha, trocar e-mail ou excluir a conta. */
 export const passwordCheckLimiter = limiter({
   minutes: 15,

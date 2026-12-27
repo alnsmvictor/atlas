@@ -64,6 +64,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: "shopping/lists",
+        data: { title: "Lista de compras" },
+        loadComponent: () =>
+          import("./features/shopping/pages/shopping-lists/shopping-lists.page").then(
+            (m) => m.ShoppingListsPage,
+          ),
+      },
+      {
         path: "shopping",
         data: { title: "Lista de compras" },
         loadComponent: () =>

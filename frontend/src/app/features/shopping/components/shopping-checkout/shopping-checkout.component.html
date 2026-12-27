@@ -1,51 +1,56 @@
 <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shopping-checkout-title">
   <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
-  <form class="window window--checkout" (ngSubmit)="submit()">
-    <aside aria-hidden="true">
-      <i class="outlet"></i>
-      <div class="coupon">
-        <h3>{{ list().name }}</h3>
-        <ul>@for (line of lines(); track line.id) { <li><span>{{ line.name }}</span><strong>{{ line.price }}</strong></li> }</ul>
-        <p><span>Total</span><strong>{{ asMoney(total()) }}</strong></p>
-      </div>
-    </aside>
-    <section class="paper">
-      <header class="top">
-        <h2 id="shopping-checkout-title">Finalizar compra</h2>
-        <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
-      </header>
-      @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
-      <p class="lead">Cria uma despesa de <strong>{{ asMoney(total()) }}</strong> em {{ list().category.name }}.</p>
+  <form class="window checkout" (ngSubmit)="submit()">
+    <header class="top">
+      <h2 id="shopping-checkout-title">Finalizar compra</h2>
+      <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+    </header>
 
-      <div class="field">
-        <span>Pago com</span>
-        <div class="segmented" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Pago com">
-          <button type="button" [attr.aria-pressed]="payWith() === 'account'" (click)="payWith.set('account')">Conta</button>
-          <button type="button" [attr.aria-pressed]="payWith() === 'card'" (click)="payWith.set('card')">Cartão</button>
+    <aside aria-hidden="true">
+      <div class="rubber"><i></i></div>
+      <app-shopping-bag [title]="list().name" [lines]="lines()" [total]="asMoney(total())" />
+    </aside>
+
+    <section class="paper">
+      @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
+      <div class="total"><span>Total da compra</span><strong><small>R$</small>{{ asPlain(total()) }}</strong><p>Cobraram outro valor? Corrija o preço do item<span class="wide"> no carrinho</span>.</p></div>
+
+      <div class="fields">
+        <div class="field">
+          <span>Forma de pagamento</span>
+          <div class="segmented" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Forma de pagamento">
+            <button type="button" [attr.aria-pressed]="payWith() === 'account'" (click)="payWith.set('account')"><app-icon name="wallet-fill" [size]="17" />Conta</button>
+            <button type="button" [attr.aria-pressed]="payWith() === 'card'" (click)="payWith.set('card')"><app-icon name="credit-card-fill" [size]="17" />Cartão</button>
+          </div>
         </div>
-      </div>
-      @if (payWith() === "account") {
-        <label class="field" [class.field--invalid]="wasSubmitted() && !hasSource()">
-          <span>Conta</span>
-          <span class="control"><select name="account" [ngModel]="accountId()" (ngModelChange)="accountId.set($event)">@for (option of accounts(); track option.id) { <option [value]="option.id">{{ option.name }}</option> } @empty { <option value="">{{ hasLoaded() ? "Nenhuma conta ativa" : "Carregando…" }}</option> }</select><app-icon name="caret-down-bold" [size]="13" /></span>
-          @if (wasSubmitted() && !hasSource()) { <small animate.enter="error-enter">Escolha a conta.</small> }
+        <label class="field date" [class.field--invalid]="wasSubmitted() && dateError()">
+          <span>Data</span>
+          <span class="control control--date"><input name="date" type="date" [max]="today" [ngModel]="date()" (ngModelChange)="date.set($event)" /><app-icon name="calendar-blank-fill" [size]="18" /></span>
+          @if (wasSubmitted() && dateError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
         </label>
-      } @else {
-        <div class="fields">
-          <label class="field" [class.field--invalid]="wasSubmitted() && !hasSource()">
+        @if (payWith() === "account") {
+          <label class="field source source--whole" [class.field--invalid]="wasSubmitted() && !hasSource()">
+            <span>Conta</span>
+            <span class="control"><select name="account" [ngModel]="accountId()" (ngModelChange)="accountId.set($event)">@for (option of accounts(); track option.id) { <option [value]="option.id">{{ option.name }}</option> } @empty { <option value="">{{ hasLoaded() ? "Nenhuma conta ativa" : "Carregando…" }}</option> }</select><app-icon name="caret-down-bold" [size]="13" /></span>
+            @if (wasSubmitted() && !hasSource()) { <small animate.enter="error-enter">Escolha a conta.</small> }
+          </label>
+        } @else {
+          <label class="field source" [class.field--invalid]="wasSubmitted() && !hasSource()">
             <span>Cartão</span>
             <span class="control"><select name="card" [ngModel]="cardId()" (ngModelChange)="cardId.set($event)">@for (option of cards(); track option.id) { <option [value]="option.id">{{ option.name }}</option> } @empty { <option value="">{{ hasLoaded() ? "Nenhum cartão ativo" : "Carregando…" }}</option> }</select><app-icon name="caret-down-bold" [size]="13" /></span>
             @if (wasSubmitted() && !hasSource()) { <small animate.enter="error-enter">Escolha o cartão.</small> }
           </label>
-          <label class="field"><span>Parcelas</span><span class="control"><select name="installments" [ngModel]="installments()" (ngModelChange)="installments.set($event)">@for (option of options(); track option.value) { <option [ngValue]="option.value">{{ option.label }}</option> }</select><app-icon name="caret-down-bold" [size]="13" /></span></label>
-        </div>
-      }
-      <label class="field" [class.field--invalid]="wasSubmitted() && dateError()">
-        <span>Data da compra</span>
-        <span class="control control--date"><input name="date" type="date" [max]="today" [ngModel]="date()" (ngModelChange)="date.set($event)" /><app-icon name="calendar-blank-fill" [size]="18" /></span>
-        @if (wasSubmitted() && dateError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
-      </label>
+          <label class="field source"><span>Parcelas</span><span class="control"><select name="installments" [ngModel]="installments()" (ngModelChange)="installments.set($event)">@for (option of options(); track option.value) { <option [ngValue]="option.value">{{ option.label }}</option> }</select><app-icon name="caret-down-bold" [size]="13" /></span></label>
+        }
+      </div>
+
+      <dl aria-live="polite">
+        @for (effect of effects(); track effect.label) {
+          <div><dt>{{ effect.label }}</dt><dd><s>{{ asMoney(effect.before) }}</s><app-icon name="arrow-right-bold" [size]="15" /><strong>{{ asMoney(effect.after) }}</strong></dd></div>
+        }
+      </dl>
       @if (warning()) { <p class="warning" role="status" animate.enter="error-enter"><app-icon name="warning-circle-fill" [size]="18" />{{ warning() }}</p> }
+      @if (staying()) { <p class="hint">{{ staying() }}</p> }
       <div class="actions">
         <button class="button" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
         <button class="button button--primary" type="submit" [disabled]="isSaving() || !hasLoaded()">{{ isSaving() ? "Finalizando…" : "Finalizar compra" }}</button>

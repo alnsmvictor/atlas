@@ -36,6 +36,8 @@ app.use(cors({
   allowedHeaders: ["Content-Type", "Authorization", "x-workspace-id"],
 }));
 
+// Só os itens da lista de compras recebem foto; o resto da API continua com o limite pequeno.
+app.use("/api/v1/shopping-lists", express.json({ limit: "2mb" }));
 app.use(express.json());
 
 app.use("/api/v1/auth", authRoutes);

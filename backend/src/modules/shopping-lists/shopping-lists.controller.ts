@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../../shared/types/authenticated-request";
-import { checkoutSchema, createShoppingItemSchema, shoppingListSchema, updateShoppingItemSchema } from "./shopping-lists.schemas";
+import { linkPreviewService } from "./link-preview.service";
+import { checkoutSchema, createShoppingItemSchema, linkPreviewSchema, shoppingListSchema, updateShoppingItemSchema } from "./shopping-lists.schemas";
 import { shoppingListsService } from "./shopping-lists.service";
 
 const param = (req: Request, name: string) => {
@@ -33,6 +34,20 @@ export class ShoppingListsController {
     const { workspaceId } = req as AuthenticatedRequest;
 
     return res.status(200).json(await shoppingListsService.delete(param(req, "id"), workspaceId));
+  }
+
+  async previewLink(req: Request, res: Response) {
+    const { link } = linkPreviewSchema.parse(req.body);
+
+    return res.status(200).json(await linkPreviewService.read(link));
+  }
+
+  async photo(req: Request, res: Response) {
+    const { workspaceId } = req as AuthenticatedRequest;
+    const data = await shoppingListsService.findPhoto(param(req, "id"), param(req, "itemId"), workspaceId);
+
+    // O endereço muda quando a foto muda, então a cópia do navegador vale para sempre.
+    return res.status(200).set({ "Content-Type": "image/webp", "Cache-Control": "private, max-age=31536000, immutable" }).send(Buffer.from(data));
   }
 
   async addItem(req: Request, res: Response) {

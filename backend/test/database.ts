@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { PGlite } from "@electric-sql/pglite";
+import { PGlite, types } from "@electric-sql/pglite";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPGlite } from "pglite-prisma-adapter";
 
@@ -14,7 +14,10 @@ export const runMigration = (database: PGlite, name: string) =>
 
 /** Um banco novo, com as mesmas migrações que rodam em produção. */
 export async function createTestDatabase() {
-  const database = new PGlite();
+  const database = new PGlite({
+    // O adaptador entrega as fotos em base64, que o PGlite não reconhece sozinho.
+    serializers: { [types.BYTEA]: (value: string) => `\\x${Buffer.from(value, "base64").toString("hex")}` },
+  });
 
   for (const name of migrationNames()) {
     await runMigration(database, name);

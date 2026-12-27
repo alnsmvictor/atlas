@@ -1,43 +1,58 @@
 <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shopping-item-title">
   <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
-  <form class="window window--single" (ngSubmit)="submit()">
+  <form class="window shelf" (ngSubmit)="submit()">
     <header class="top">
       <h2 id="shopping-item-title">{{ title() }}</h2>
       <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
     </header>
-    @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
 
-    @if (mode() === "edit") {
-      <label class="field" [class.field--invalid]="wasSubmitted() && !name().trim()">
-        <span>Item</span>
-        <span class="control"><input name="name" type="text" maxlength="80" autocomplete="off" [ngModel]="name()" (ngModelChange)="name.set($event)" /></span>
-        @if (wasSubmitted() && !name().trim()) { <small animate.enter="error-enter">Informe o nome do item.</small> }
-      </label>
-      <label class="field">
-        <span>Quantidade</span>
-        <span class="control"><input name="quantity" type="text" maxlength="40" placeholder="Ex.: 4 pacotes, 1 kg" autocomplete="off" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" /></span>
-      </label>
-    }
-    <div [class.fields]="inCart() && mode() === 'edit'">
-      @if (inCart()) {
-        <label class="field" [class.field--invalid]="wasSubmitted() && priceError()">
-          <span>Preço na prateleira</span>
-          <span class="control">R$ <input #priceInput appMoneyInput name="actual" [ngModel]="actual()" (ngModelChange)="actual.set($event)" /></span>
-          @if (wasSubmitted() && priceError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+    <div class="stage">
+      <div class="goods" aria-hidden="true">
+        @for (neighbor of neighbors(); track neighbor.item.id; let i = $index) {
+          <div class="group group--side" [style.grid-column]="i ? 3 : 1">@for (copy of neighbor.copies; track copy) { <app-shopping-box [listId]="list().id" [item]="neighbor.item" /> }</div>
+          <p class="mini" [style.grid-column]="i ? 3 : 1"><span>{{ neighbor.item.name }}</span><strong>{{ neighbor.price }}</strong></p>
+        }
+        <div class="group group--main" [class.is-vacant]="mode() === 'add'">
+          @if (mode() === "add") { <span class="vacancy"><app-icon name="package-fill" [size]="40" /></span> }
+          @for (copy of mode() === "add" ? [] : copies(); track copy) { <app-shopping-box [listId]="list().id" [item]="item()" animate.enter="fade-enter" /> }
+        </div>
+      </div>
+      <i class="rail"></i>
+
+      <section class="tag">
+        @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
+        <label class="field" [class.field--invalid]="wasSubmitted() && !name().trim()">
+          <span>Item</span>
+          <span class="control"><input #nameInput name="name" type="text" maxlength="2000" placeholder="Nome ou link do anúncio" autocomplete="off" [ngModel]="name()" (ngModelChange)="name.set($event)" (paste)="onPaste($event)" /></span>
+          @if (wasSubmitted() && !name().trim()) { <small animate.enter="error-enter">Informe o nome do item.</small> }
         </label>
-      }
-      @if (!inCart() || mode() === "edit") {
-        <label class="field" [class.field--invalid]="wasSubmitted() && !inCart() && priceError()">
-          <span>Preço previsto</span>
-          <span class="control">R$ <input #priceInput appMoneyInput name="expected" [ngModel]="expected()" (ngModelChange)="expected.set($event)" /></span>
-          @if (wasSubmitted() && !inCart() && priceError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
-        </label>
-      }
-    </div>
-    <p class="hint">O preço é o total do item, com toda a quantidade.</p>
-    <div class="actions">
-      <button class="button" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
-      <button class="button button--primary" type="submit" [disabled]="isSaving()">{{ isSaving() ? "Salvando…" : mode() === "pick" ? "Pôr no carrinho" : "Salvar" }}</button>
+        <div class="fields">
+          <label class="field">
+            <span>Quantidade</span>
+            <span class="control"><input name="quantity" type="text" maxlength="40" placeholder="Ex.: 2 caixas" autocomplete="off" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" /></span>
+          </label>
+          <label class="field" [class.field--invalid]="wasSubmitted() && priceError()">
+            <span>{{ priceLabel() }}</span>
+            <span class="control">R$ <input #priceInput appMoneyInput name="price" [ngModel]="price()" (ngModelChange)="price.set($event)" /></span>
+            @if (wasSubmitted() && priceError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+          </label>
+        </div>
+        @if (expected()) { <p class="expected"><span>Previsto</span><strong>{{ expected() }}</strong></p> }
+        <p class="hint">O preço é o total do item, com toda a quantidade.</p>
+        <div class="actions">
+          <button class="button" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
+          <button class="button button--primary" type="submit" [disabled]="isSaving()">{{ isSaving() ? "Salvando…" : mode() === "add" ? "Adicionar" : mode() === "pick" ? "Pôr no carrinho" : "Salvar" }}</button>
+        </div>
+      </section>
+
+      <dl class="now">
+        @if (effect().room !== null) { <div><dt>{{ effect().room! < 0 ? "Passa do limite" : "Ainda cabe" }}</dt><dd>{{ asMoney(effect().room! < 0 ? -effect().room! : effect().room!) }}</dd></div> }
+        <div><dt>{{ effect().totalLabel }}</dt><dd>{{ asMoney(effect().total) }}</dd></div>
+      </dl>
+      <dl class="after" aria-live="polite">
+        @if (effect().roomAfter !== null) { <div [class.is-over]="effect().roomAfter! < 0"><dt>{{ effect().roomAfter! < 0 ? "Vai passar do limite" : effect().after }}</dt><dd><app-icon name="arrow-right-bold" [size]="17" /><span [appCountUp]="effect().roomAfter! < 0 ? -effect().roomAfter! : effect().roomAfter!" [countFormat]="asMoney" [countDuration]="240"></span></dd></div> }
+        <div><dt>{{ effect().roomAfter === null ? effect().after : effect().totalLabel }}</dt><dd><app-icon name="arrow-right-bold" [size]="17" /><span [appCountUp]="effect().totalAfter" [countFormat]="asMoney" [countDuration]="240"></span></dd></div>
+      </dl>
     </div>
   </form>
 </div>

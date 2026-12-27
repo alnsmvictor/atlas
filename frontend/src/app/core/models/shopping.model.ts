@@ -4,6 +4,10 @@ export interface ShoppingItem {
   id: string;
   name: string;
   quantity: string | null;
+  /** O anúncio na loja. */
+  link: string | null;
+  /** Versão da foto guardada; muda quando ela é trocada. */
+  photo: string | null;
   /** Os preços são da linha inteira, não da unidade. */
   expectedPrice: number | null;
   /** O preço da prateleira, só para o que está no carrinho. */
@@ -30,9 +34,21 @@ export interface CreateShoppingItemRequest {
   name: string;
   quantity?: string | null;
   expectedPrice?: number | null;
+  link?: string | null;
+  /** Imagem em data URL. */
+  photo?: string | null;
 }
 
-export type UpdateShoppingItemRequest = Partial<Pick<ShoppingItem, "name" | "quantity" | "expectedPrice" | "actualPrice" | "status">>;
+/** O que a API conseguiu ler do anúncio. Loja que bloqueia a leitura vem sem foto e sem preço. */
+export interface LinkPreview {
+  link: string;
+  title: string | null;
+  name: string | null;
+  price: number | null;
+  photo: string | null;
+}
+
+export type UpdateShoppingItemRequest = Partial<Pick<ShoppingItem, "name" | "quantity" | "link" | "expectedPrice" | "actualPrice" | "status">> & { photo?: string | null };
 
 export interface CheckoutRequest {
   total: number;

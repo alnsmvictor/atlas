@@ -1,0 +1,57 @@
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shopping-link-title">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
+  <form class="window link" (ngSubmit)="submit()">
+    <header class="top">
+      <h2 id="shopping-link-title">{{ item() ? "Link do anúncio" : "Adicionar item" }}</h2>
+      <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+    </header>
+
+    <div class="address" [class.is-invalid]="wasSubmitted() && linkError()">
+      <label><app-icon name="link-bold" [size]="19" /><input name="link" type="text" inputmode="url" maxlength="2000" aria-label="Link do anúncio" placeholder="Cole o link do anúncio" autocomplete="off" spellcheck="false" [ngModel]="link()" (ngModelChange)="changeLink($event)" (paste)="onPaste($event)" (blur)="read()" /></label>
+      <p role="status">
+        @switch (state()) {
+          @case ("reading") { <span><i class="spinner"></i>Lendo o anúncio…</span> }
+          @case ("read") { <span class="is-good" animate.enter="fade-enter"><app-icon name="check-circle-fill" [size]="20" />Anúncio lido</span> }
+          @case ("missing") { <span class="is-missing" animate.enter="fade-enter"><app-icon name="warning-circle-fill" [size]="20" /><b class="wide">A loja não enviou a foto</b><b class="narrow">Sem foto</b></span> }
+        }
+      </p>
+    </div>
+    @if (wasSubmitted() && linkError()) { <p class="problem" role="alert">{{ linkError() }}</p> }
+
+    <div class="desk">
+      <section class="listing" aria-hidden="true">
+        <header><span>{{ storeName() }}</span><app-icon name="list-bold" [size]="20" /></header>
+        <div class="hole" [class.is-cut]="fromListing()">@if (!fromListing()) { <app-icon name="image-bold" [size]="54" [class.is-reading]="state() === 'reading'" /> }</div>
+        @if (state() === "read" || preview()?.price) {
+          <h3>{{ preview()?.title }}</h3>
+          @if (preview()?.price; as price) { <strong>{{ asMoney(price) }}</strong> }
+        } @else { <i class="line line--title"></i><i class="line line--price"></i> }
+        <i class="line"></i><i class="line"></i><i class="line"></i>
+      </section>
+
+      <section class="card">
+        <div class="picture">
+          @if (shownPhoto(); as src) { <div class="photo" animate.enter="cut-enter"><img [src]="src" alt="Foto do item" /></div> }
+          @else { <app-shopping-box /> }
+          @if (fromListing()) { <span class="scissors" aria-hidden="true" animate.enter="fade-enter"><app-icon name="scissors-bold" [size]="20" /></span> }
+        </div>
+        <div class="details">
+          <label class="field"><span>Quantidade</span><span class="control"><input name="quantity" type="text" maxlength="40" placeholder="Ex.: 1" autocomplete="off" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" /></span></label>
+          <label class="field"><span>Preço previsto</span><span class="control">R$ <input appMoneyInput name="price" [ngModel]="price()" (ngModelChange)="price.set($event)" /></span></label>
+        </div>
+        <label class="upload"><input type="file" accept="image/*" (change)="choosePhoto($event)" /><app-icon name="image-fill" [size]="18" />{{ shownPhoto() ? "Trocar foto" : "Enviar foto" }}</label>
+        <label class="field name" [class.field--invalid]="wasSubmitted() && !name().trim() && state() !== 'reading'">
+          <span>Item</span>
+          <span class="control"><input name="name" type="text" maxlength="80" placeholder="O que é?" autocomplete="off" [ngModel]="name()" (ngModelChange)="name.set($event)" /></span>
+          @if (wasSubmitted() && !name().trim() && state() !== "reading") { <small animate.enter="error-enter">Informe o nome do item.</small> }
+        </label>
+        @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
+        <p class="room" [class.is-over]="effect().isOver"><span>{{ effect().label }}</span><span>@if (effect().after !== effect().before) { <s>{{ asMoney(effect().before) }}</s><app-icon name="arrow-right-bold" [size]="15" /> }<strong [appCountUp]="effect().after" [countFormat]="asMoney" [countDuration]="240"></strong></span></p>
+        <div class="actions">
+          <button class="button" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
+          <button class="button button--primary" type="submit" [disabled]="isSaving() || state() === 'reading'">{{ isSaving() ? "Salvando…" : item() ? "Salvar" : "Adicionar" }}</button>
+        </div>
+      </section>
+    </div>
+  </form>
+</div>

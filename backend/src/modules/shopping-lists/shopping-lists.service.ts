@@ -1,7 +1,7 @@
-import { ShoppingItem } from "@prisma/client";
 import { prisma } from "../../shared/database/prisma";
 import { AppError } from "../../shared/errors/AppError";
 import { atNoon, today } from "../../shared/utils/dates";
+import { fromDataUrl, toItemPhoto } from "../../shared/links/photo";
 import { toCents } from "../../shared/utils/money";
 import { categoriesRepository } from "../categories/categories.repository";
 import { categorySpendingService } from "../category-spending/category-spending.service";
@@ -53,15 +53,20 @@ export class ShoppingListsService {
   }
 
   async addItem(id: string, workspaceId: string, data: CreateShoppingItemDTO) {
+    const photo = data.photo ? await toItemPhoto(fromDataUrl(data.photo)) : null;
+
     return this.change(id, workspaceId, async (_list, tx) => {
-      await shoppingListsRepository.createItem(
-        { listId: id, name: data.name, quantity: data.quantity, expectedPrice: data.expectedPrice },
+      const item = await shoppingListsRepository.createItem(
+        { listId: id, name: data.name, quantity: data.quantity, expectedPrice: data.expectedPrice, link: data.link },
         tx
       );
+      if (photo) await shoppingListsRepository.setPhoto(item.id, photo, tx);
     });
   }
 
   async updateItem(id: string, itemId: string, workspaceId: string, data: UpdateShoppingItemDTO) {
+    const photo = data.photo ? await toItemPhoto(fromDataUrl(data.photo)) : null;
+
     return this.change(id, workspaceId, async (list, tx) => {
       const item = this.findItem(list, itemId);
       const status = data.status ?? item.status;
@@ -80,6 +85,7 @@ export class ShoppingListsService {
         {
           name: data.name,
           quantity: data.quantity,
+          link: data.link,
           expectedPrice,
           actualPrice,
           status,
@@ -87,6 +93,8 @@ export class ShoppingListsService {
         },
         tx
       );
+      if (photo) await shoppingListsRepository.setPhoto(itemId, photo, tx);
+      else if (data.photo === null) await shoppingListsRepository.deletePhoto(itemId, tx);
     });
   }
 
@@ -95,6 +103,16 @@ export class ShoppingListsService {
       this.findItem(list, itemId);
       await shoppingListsRepository.deleteItem(itemId, tx);
     });
+  }
+
+  async findPhoto(id: string, itemId: string, workspaceId: string) {
+    const photo = await shoppingListsRepository.findPhoto(itemId, id, workspaceId);
+
+    if (!photo) {
+      throw new AppError("Foto não encontrada", 404);
+    }
+
+    return photo.data;
   }
 
   /** O carrinho vira uma despesa na categoria da lista. O que falta pegar continua na lista. */
@@ -163,7 +181,7 @@ export class ShoppingListsService {
     return list;
   }
 
-  private findItem(list: ShoppingListWithItems, itemId: string): ShoppingItem {
+  private findItem(list: ShoppingListWithItems, itemId: string) {
     const item = list.items.find(({ id }) => id === itemId);
 
     if (!item) {
@@ -208,6 +226,8 @@ export class ShoppingListsService {
         id: item.id,
         name: item.name,
         quantity: item.quantity,
+        link: item.link,
+        photo: item.photo?.version ?? null,
         expectedPrice: toPrice(item.expectedPrice),
         actualPrice: toPrice(item.actualPrice),
         status: item.status,
