@@ -1,5 +1,6 @@
 import { AppError } from "../../shared/errors/AppError";
 import { prisma } from "../../shared/database/prisma";
+import { authService } from "../auth/auth.service";
 import { usersRepository } from "./users.repository";
 import { updateUserProfileSchema } from "./users.schemas";
 import { z } from "zod";
@@ -26,13 +27,17 @@ export class UsersService {
     const user = await usersRepository.findById(userId);
 
     if (!user) {
-      throw new AppError("Usuario nao encontrado", 404);
+      throw new AppError("Usuário não encontrado", 404);
     }
 
     const emailOwner = await usersRepository.findByEmail(data.email);
 
     if (emailOwner && emailOwner.id !== userId) {
-      throw new AppError("Email ja cadastrado", 409);
+      throw new AppError("Já existe uma conta com este e-mail", 409);
+    }
+
+    if (data.email !== user.email.toLowerCase()) {
+      await authService.checkPassword(userId, data.currentPassword);
     }
 
     return usersRepository.update(userId, {
@@ -45,7 +50,7 @@ export class UsersService {
     const user = await usersRepository.findById(userId);
 
     if (!user) {
-      throw new AppError("Usuario nao encontrado", 404);
+      throw new AppError("Usuário não encontrado", 404);
     }
 
     await prisma.$transaction(async (tx) => {

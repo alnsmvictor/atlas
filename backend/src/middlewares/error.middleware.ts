@@ -2,6 +2,12 @@ import { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
 import { AppError } from "../shared/errors/AppError";
 
+export function notFoundMiddleware(_req: Request, res: Response) {
+  return res.status(404).json({
+    message: "Endereço não encontrado",
+  });
+}
+
 export function errorMiddleware(
   error: Error,
   _req: Request,
@@ -21,6 +27,15 @@ export function errorMiddleware(
         field: issue.path.join("."),
         message: issue.message,
       })),
+    });
+  }
+
+  // Corpo malformado ou grande demais: o erro é de quem chamou, não da API.
+  const { status } = error as Error & { status?: number };
+
+  if (status && status >= 400 && status < 500) {
+    return res.status(status).json({
+      message: "Requisição inválida",
     });
   }
 

@@ -88,3 +88,17 @@ it("reparte o valor investido dos resgates antigos", async () => {
   const principal = await database.query<{ total: number }>(`SELECT principal_amount::float AS total FROM investment_contributions WHERE type = 'WITHDRAWAL' ORDER BY id`);
   expect(principal.rows.map((row) => row.total)).toEqual([null, 250, 583.33, 416.67]);
 });
+
+it("padroniza os e-mails sem juntar contas repetidas", async () => {
+  const name = "20261227040000_add_sessions";
+  const database = new PGlite();
+  for (const item of migrationNames().filter((migration) => migration < name)) await runMigration(database, item);
+  await database.exec(`
+    INSERT INTO users (id,name,email,password_hash,updated_at) VALUES
+      ('1','A','Ana@X.com','x',now()), ('2','B','bia@x.com','x',now()), ('3','C','BIA@x.com','x',now()), ('4','D','Caio@x.com','x',now()), ('5','E','CAIO@x.com','x',now());
+  `);
+  await runMigration(database, name);
+
+  const { rows } = await database.query<{ email: string }>(`SELECT email FROM users ORDER BY id`);
+  expect(rows.map((row) => row.email)).toEqual(["ana@x.com", "bia@x.com", "BIA@x.com", "Caio@x.com", "CAIO@x.com"]);
+});

@@ -12,7 +12,8 @@ input:focus ~ *, .boxes:focus-within .is-next::before { box-shadow: inset 0 0 0 
 .is-done .tape { p:first-child { transform: translateX(-14px); } p:last-child { transform: translateX(14px); } }
 .status { margin-top: 14px !important; color: var(--atlas-text-muted); font-size: 15px !important; font-weight: 500; line-height: 20px !important; }
 .leaf .status.is-error { color: #a81f16; }
-.choices { display: flex; gap: 12px; margin-top: 60px; padding: 0; button { height: 48px; font-weight: 600; border-radius: 14px; } }
+.secret { max-width: 340px; label { margin: 22px 0 8px !important; } input { width: 100%; height: 48px; padding: 0 16px; color: var(--atlas-text); font-size: 16px; background: #e9eeeb; border: 0; border-radius: 14px; outline: 0; &:focus { box-shadow: inset 0 0 0 2px var(--atlas-error); } } }
+.choices { display: flex; gap: 12px; margin-top: 36px; padding: 0; button { height: 48px; font-weight: 600; border-radius: 14px; } }
 .cancel { width: 180px; color: var(--atlas-text); background: #e3e9e6; }
 .confirm { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; color: #fff; background: var(--atlas-error); transition: background-color var(--motion-switch), color var(--motion-switch); &:disabled { color: #56635d; cursor: not-allowed; background: #d5ddd9; opacity: 1; } }
 
@@ -25,5 +26,6 @@ input:focus ~ *, .boxes:focus-within .is-next::before { box-shadow: inset 0 0 0 
   .tape { height: 46px; margin: 0 -27px; p:first-child { padding-left: 28px; } p:last-child { padding-right: 28px; } }
   .is-done .tape { p:first-child { transform: translateX(-9px); } p:last-child { transform: translateX(9px); } }
   .cells { height: 46px; margin: 8px 1px 0; span::before { border-radius: 5px; } }
-  .choices { flex-direction: column-reverse; gap: 10px; margin-top: 38px; button { width: 100%; flex: none; } }
+  .secret { max-width: none; label { margin-top: 18px !important; } }
+  .choices { flex-direction: column-reverse; gap: 10px; margin-top: 26px; button { width: 100%; flex: none; } }
 }

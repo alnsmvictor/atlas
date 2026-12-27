@@ -15,7 +15,7 @@
   <div class="field" [class.is-invalid]="wasSubmitted() && missing()">
     <div><label for="password">Senha</label></div>
     <div class="control">
-      <input id="password" [type]="showsPassword() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" placeholder="Crie uma senha" aria-describedby="password-hint" />
+      <input id="password" [type]="showsPassword() ? 'text' : 'password'" formControlName="password" maxlength="72" autocomplete="new-password" placeholder="Crie uma senha" aria-describedby="password-hint" />
       <button type="button" [attr.aria-label]="showsPassword() ? 'Ocultar senha' : 'Mostrar senha'" [attr.aria-pressed]="showsPassword()" (click)="showsPassword.set(!showsPassword())"><app-icon [name]="showsPassword() ? 'eye-slash' : 'eye'" /></button>
     </div>
     @if (hint(); as text) { <small id="password-hint" [class.error]="wasSubmitted()">{{ wasSubmitted() ? "Senha deve possuir pelo menos 8 caracteres" : text }}</small> }

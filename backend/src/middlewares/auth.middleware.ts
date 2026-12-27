@@ -1,13 +1,8 @@
 import { NextFunction, Request, Response } from "express";
-import jwt from "jsonwebtoken";
 
-import { env } from "../config/env";
 import { AppError } from "../shared/errors/AppError";
 import { AuthenticatedRequest } from "../shared/types/authenticated-request";
-
-interface TokenPayload {
-  sub: string;
-}
+import { TokenPayload, verifyAccessToken } from "../shared/utils/jwt";
 
 export function authMiddleware(
   req: Request,
@@ -26,13 +21,16 @@ export function authMiddleware(
     throw new AppError("Token inválido", 401);
   }
 
+  let payload: TokenPayload;
+
   try {
-    const decoded = jwt.verify(token, env.JWT_SECRET) as TokenPayload;
-
-    (req as AuthenticatedRequest).userId = decoded.sub;
-
-    return next();
+    payload = verifyAccessToken(token);
   } catch {
     throw new AppError("Token inválido", 401);
   }
+
+  (req as AuthenticatedRequest).userId = payload.sub;
+  (req as AuthenticatedRequest).sessionId = payload.sid;
+
+  return next();
 }

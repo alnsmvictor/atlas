@@ -28,7 +28,7 @@ export class AuthService {
 
   constructor(private http: HttpClient) {
     // Quem não pediu para continuar conectado sai quando o navegador é fechado.
-    if (localStorage.getItem(TEMPORARY_KEY) && !document.cookie.includes(OPEN_BROWSER)) this.logout();
+    if (localStorage.getItem(TEMPORARY_KEY) && !document.cookie.includes(OPEN_BROWSER)) this.clearSession();
   }
 
   login(data: LoginRequest): Observable<LoginResponse> {
@@ -45,7 +45,6 @@ export class AuthService {
     );
   }
 
-  /** Estes dois endereços ainda não existem na API: até lá, a tela avisa que a recuperação não está disponível. */
   requestPasswordReset(email: string): Observable<unknown> {
     return this.http.post(`${this.apiUrl}/auth/forgot-password`, { email });
   }
@@ -93,7 +92,7 @@ export class AuthService {
   }
 
   notifySessionExpired(): void {
-    this.logout();
+    this.clearSession();
     this.sessionExpiredSubject.next(true);
   }
 
@@ -101,7 +100,14 @@ export class AuthService {
     this.sessionExpiredSubject.next(false);
   }
 
+  /** Encerra a sessão no servidor também. Sem conexão, ela só sai deste navegador. */
   logout(): void {
+    const refreshToken = this.getRefreshToken();
+    this.clearSession();
+    if (refreshToken) this.http.post(`${this.apiUrl}/auth/logout`, { refreshToken }).subscribe({ error: () => undefined });
+  }
+
+  clearSession(): void {
     localStorage.removeItem("atlas_token");
     localStorage.removeItem("atlas_refresh_token");
     localStorage.removeItem("atlas_workspace");

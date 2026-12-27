@@ -49,6 +49,15 @@
       </div>
     </form>
 
+    <section class="access">
+      <div>
+        <h2>Acesso</h2>
+        @if (hasNewPassword()) { <p class="is-done" role="status" animate.enter="fade-enter">Senha alterada. Os outros aparelhos vão precisar entrar de novo.</p> } @else { <p>Troque sua senha ou saia do Atlas neste navegador.</p> }
+      </div>
+      <button type="button" (click)="isPasswordOpen.set(true)"><app-icon name="key-fill" [size]="17" />Trocar senha</button>
+      <button type="button" (click)="logout()"><app-icon name="sign-out-bold" [size]="17" />Sair</button>
+    </section>
+
     <section class="danger">
       <div><h2>Excluir conta</h2><p>Remove seu usuário e todos os dados dos espaços que pertencem a esta conta.</p></div>
       <button type="button" (click)="isDeleteOpen.set(true)"><app-icon name="trash-fill" [size]="17" />Excluir minha conta</button>
@@ -56,6 +65,12 @@
   }
 </div>
 
+@if (isPasswordOpen()) {
+  <app-password-dialog animate.leave="window-leave" (closed)="isPasswordOpen.set(false)" (done)="onPasswordChanged()" />
+}
+@if (profileToConfirm(); as profile) {
+  <app-password-dialog animate.leave="window-leave" [profile]="profile" (closed)="profileToConfirm.set(null)" (done)="onSaved()" />
+}
 @if (isDeleteOpen()) {
   @if (user(); as current) {
     <app-profile-delete animate.leave="window-leave" [email]="current.email" (closed)="isDeleteOpen.set(false)" />

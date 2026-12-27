@@ -28,14 +28,18 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       return authService.refreshToken().pipe(
+        // Antes do pedido original: um erro dele não quer dizer que a sessão acabou.
+        catchError((refreshError: unknown) => {
+          // Sem conexão a sessão continua valendo; só a recusa da API encerra.
+          if (refreshError instanceof HttpErrorResponse && refreshError.status === 401) {
+            authService.notifySessionExpired();
+            router.navigate(["/login"]);
+          }
+          return throwError(() => refreshError);
+        }),
         switchMap((response) => {
           authService.saveSession(response.accessToken, response.refreshToken);
           return next(addAuthHeaders(req, response.accessToken));
-        }),
-        catchError((refreshError: unknown) => {
-          authService.notifySessionExpired();
-          router.navigate(["/login"]);
-          return throwError(() => refreshError);
         })
       );
     })

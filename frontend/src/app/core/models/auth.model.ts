@@ -1,6 +1,8 @@
 export interface LoginRequest {
   email: string;
   password: string;
+  /** Sessão de 30 dias. Sem isto, ela dura um dia. */
+  remember?: boolean;
 }
 
 export interface RegisterRequest {

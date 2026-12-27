@@ -36,12 +36,16 @@ interface Cell {
               <div class="cells">@for (cell of row; track $index) { <span [class.is-right]="cell.isRight" [class.is-next]="cell.isNext">{{ cell.typed }}</span> }</div>
             </div>
           }
-          <input #field id="profile-delete-email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" [attr.aria-label]="'Digite ' + email() + ' para confirmar'" [maxLength]="email().length" [disabled]="isDeleting()" (input)="typed.set(field.value)" />
+          <input #field id="profile-delete-email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" [attr.aria-label]="'Digite ' + email() + ' para confirmar'" [maxLength]="email().length" [disabled]="isDeleting()" (input)="typed.set(field.value); errorMessage.set('')" />
         </div>
         <p class="status" aria-live="polite" [class.is-error]="isDone() || isWrong() || errorMessage()">{{ status() }}</p>
+        <div class="secret">
+          <label for="profile-delete-password">Sua senha</label>
+          <input #secret id="profile-delete-password" type="password" autocomplete="current-password" maxlength="72" [disabled]="isDeleting()" (input)="password.set(secret.value); errorMessage.set('')" />
+        </div>
         <div class="choices">
           <button class="cancel" type="button" [disabled]="isDeleting()" (click)="close()">Cancelar</button>
-          <button class="confirm" type="submit" [disabled]="!isDone() || isDeleting()"><app-icon name="trash-fill" [size]="17" />{{ isDeleting() ? "Excluindo…" : "Excluir definitivamente" }}</button>
+          <button class="confirm" type="submit" [disabled]="!isDone() || !password() || isDeleting()"><app-icon name="trash-fill" [size]="17" />{{ isDeleting() ? "Excluindo…" : "Excluir definitivamente" }}</button>
         </div>
       </form>
     </div>
@@ -58,6 +62,7 @@ export class ProfileDeleteComponent implements AfterViewInit {
   readonly closed = output<void>();
 
   readonly typed = signal("");
+  readonly password = signal("");
   readonly isDeleting = signal(false);
   readonly errorMessage = signal("");
   private readonly isNarrow = signal(window.innerWidth < 840);
@@ -73,7 +78,7 @@ export class ProfileDeleteComponent implements AfterViewInit {
   readonly isWrong = computed(() => this.typed().length > this.matched());
   readonly status = computed(() => {
     if (this.errorMessage()) return this.errorMessage();
-    if (this.isDone()) return "O e-mail confere. A conta pode ser excluída.";
+    if (this.isDone()) return this.password() ? "Tudo certo. A conta pode ser excluída." : "O e-mail confere. Agora confirme com sua senha.";
     if (this.isWrong()) return "Este não é o e-mail da conta. Confira a letra que ficou sem cor.";
     const left = this.email().length - this.matched();
     return left === 1 ? "Falta 1 caractere para liberar a exclusão." : `Faltam ${left} caracteres para liberar a exclusão.`;
@@ -105,15 +110,16 @@ export class ProfileDeleteComponent implements AfterViewInit {
   }
 
   confirm(): void {
-    if (!this.isDone() || this.isDeleting()) return;
+    if (!this.isDone() || !this.password() || this.isDeleting()) return;
     this.isDeleting.set(true);
     this.errorMessage.set("");
     this.usersService
-      .deleteAccount()
+      .deleteAccount(this.password())
       .pipe(finalize(() => this.isDeleting.set(false)))
       .subscribe({
         next: () => {
-          this.authService.logout();
+          this.authService.clearSession();
+          this.usersService.current.set(null);
           this.router.navigateByUrl("/login");
         },
         error: (error: HttpErrorResponse) => this.errorMessage.set(apiErrorMessage(error, "Não foi possível excluir sua conta. Tente de novo.")),

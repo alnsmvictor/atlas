@@ -2,10 +2,13 @@ import { HttpErrorResponse } from "@angular/common/http";
 import { Component, OnInit, computed, inject, signal } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
+import { Router } from "@angular/router";
 import { finalize, map } from "rxjs";
+import { AuthService } from "../../../../core/services/auth.service";
 import { UsersService } from "../../../../core/services/users.service";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
 import { apiErrorMessage } from "../../../../shared/utils/finance";
+import { PasswordDialogComponent } from "../../components/password-dialog/password-dialog.component";
 import { ProfileDeleteComponent } from "../../components/profile-delete/profile-delete.component";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -15,13 +18,15 @@ const TEETH = 52;
 @Component({
   selector: "app-profile-settings-page",
   standalone: true,
-  imports: [ReactiveFormsModule, IconComponent, ProfileDeleteComponent],
+  imports: [ReactiveFormsModule, IconComponent, PasswordDialogComponent, ProfileDeleteComponent],
   templateUrl: "./profile-settings.page.html",
   styleUrl: "./profile-settings.page.scss",
 })
 export class ProfileSettingsPage implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly usersService = inject(UsersService);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly user = this.usersService.current;
   readonly hasLoaded = signal(false);
@@ -29,6 +34,10 @@ export class ProfileSettingsPage implements OnInit {
   readonly wasSubmitted = signal(false);
   readonly isCut = signal(false);
   readonly isDeleteOpen = signal(false);
+  readonly isPasswordOpen = signal(false);
+  readonly hasNewPassword = signal(false);
+  /** Trocar o e-mail pede a senha antes de salvar. */
+  readonly profileToConfirm = signal<{ name: string; email: string } | null>(null);
   readonly loadError = signal(false);
   readonly errorMessage = signal("");
 
@@ -80,18 +89,39 @@ export class ProfileSettingsPage implements OnInit {
     this.errorMessage.set("");
     if (this.isSaving() || this.nameError() || this.emailError()) return;
 
+    const profile = { name: this.value().name.trim(), email: this.value().email.trim() };
+    if (profile.email.toLowerCase() !== this.user()?.email.toLowerCase()) {
+      this.profileToConfirm.set(profile);
+      return;
+    }
+
     this.isSaving.set(true);
     this.usersService
-      .updateProfile({ name: this.value().name.trim(), email: this.value().email.trim() })
+      .updateProfile(profile)
       .pipe(finalize(() => this.isSaving.set(false)))
       .subscribe({
-        next: ({ name, email }) => {
-          this.form.reset({ name, email });
-          this.wasSubmitted.set(false);
-          this.isCut.set(true);
-        },
+        next: () => this.onSaved(),
         error: (error: HttpErrorResponse) => this.errorMessage.set(apiErrorMessage(error, "Não foi possível salvar seu perfil. Tente de novo.")),
       });
+  }
+
+  onSaved(): void {
+    const { name, email } = this.user()!;
+    this.profileToConfirm.set(null);
+    this.form.reset({ name, email });
+    this.wasSubmitted.set(false);
+    this.isCut.set(true);
+  }
+
+  onPasswordChanged(): void {
+    this.isPasswordOpen.set(false);
+    this.hasNewPassword.set(true);
+  }
+
+  logout(): void {
+    this.authService.logout();
+    this.usersService.current.set(null);
+    this.router.navigateByUrl("/login");
   }
 
   private dial(name: string): void {

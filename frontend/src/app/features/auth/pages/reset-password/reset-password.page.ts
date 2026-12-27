@@ -9,7 +9,7 @@ import { IconComponent } from "../../../../shared/components/icon/icon.component
 import { recoveryMessage } from "../../auth-errors";
 import { AuthSceneService } from "../../layout/auth-scene.service";
 
-/** Aberta pelo link do e-mail: /reset-password?token=…&email=… */
+/** Aberta pelo link do e-mail: /reset-password?token=… */
 @Component({
   selector: "app-reset-password-page",
   standalone: true,
@@ -32,12 +32,12 @@ import { AuthSceneService } from "../../layout/auth-scene.service";
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <div class="field" [class.is-invalid]="passwordError()">
             <div><label for="password">Nova senha</label></div>
-            <div class="control"><input id="password" [type]="showsPassword() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" placeholder="Crie uma senha" /><button type="button" [attr.aria-label]="showsPassword() ? 'Ocultar senha' : 'Mostrar senha'" (click)="showsPassword.set(!showsPassword())"><app-icon [name]="showsPassword() ? 'eye-slash' : 'eye'" /></button></div>
+            <div class="control"><input id="password" [type]="showsPassword() ? 'text' : 'password'" formControlName="password" maxlength="72" autocomplete="new-password" placeholder="Crie uma senha" /><button type="button" [attr.aria-label]="showsPassword() ? 'Ocultar senha' : 'Mostrar senha'" (click)="showsPassword.set(!showsPassword())"><app-icon [name]="showsPassword() ? 'eye-slash' : 'eye'" /></button></div>
             <small [class.error]="passwordError()">Pelo menos 8 caracteres</small>
           </div>
           <div class="field" [class.is-invalid]="error()">
             <div><label for="confirmation">Confirmar nova senha</label></div>
-            <div class="control"><input id="confirmation" [type]="showsConfirmation() ? 'text' : 'password'" formControlName="confirmation" autocomplete="new-password" placeholder="Repita a senha" /><button type="button" [attr.aria-label]="showsConfirmation() ? 'Ocultar senha' : 'Mostrar senha'" (click)="showsConfirmation.set(!showsConfirmation())"><app-icon [name]="showsConfirmation() ? 'eye-slash' : 'eye'" /></button></div>
+            <div class="control"><input id="confirmation" [type]="showsConfirmation() ? 'text' : 'password'" formControlName="confirmation" maxlength="72" autocomplete="new-password" placeholder="Repita a senha" /><button type="button" [attr.aria-label]="showsConfirmation() ? 'Ocultar senha' : 'Mostrar senha'" (click)="showsConfirmation.set(!showsConfirmation())"><app-icon [name]="showsConfirmation() ? 'eye-slash' : 'eye'" /></button></div>
             @if (error(); as message) { <small class="error" role="alert" animate.enter="error-enter">{{ message }}</small> }
           </div>
           <button class="submit" type="submit" [disabled]="isSaving()">{{ isSaving() ? "Salvando…" : "Salvar nova senha" }}</button>
@@ -86,7 +86,7 @@ export class ResetPasswordPage {
           this.scenes.scene.set("together");
         },
         error: (error: HttpErrorResponse) => {
-          if ([400, 401, 410].includes(error.status)) this.step.set("expired");
+          if ([401, 410].includes(error.status)) this.step.set("expired");
           else this.error.set(recoveryMessage(error));
         },
       });

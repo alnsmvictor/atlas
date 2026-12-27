@@ -48,7 +48,7 @@ export class LoginPage {
 
     this.isSaving.set(true);
     this.authService
-      .login({ email: email.trim(), password })
+      .login({ email: email.trim(), password, remember })
       .pipe(
         switchMap(({ accessToken, refreshToken }) => {
           this.authService.keepConnected(remember);
