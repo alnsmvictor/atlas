@@ -11,7 +11,7 @@ import { IconComponent } from "../../../../shared/components/icon/icon.component
 import { MoneyInputDirective } from "../../../../shared/forms/money-input.directive";
 import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
 import { FitHeightDirective } from "../../../../shared/motion/fit-height.directive";
-import { getCategoryVisual, solidColor } from "../../../../shared/utils/category-visual";
+import { getCategoryVisual, inkOf, solidColor } from "../../../../shared/utils/category-visual";
 import { apiErrorMessage, dayMonth, money } from "../../../../shared/utils/finance";
 import { ShoppingBagComponent } from "../../components/shopping-bag/shopping-bag.component";
 import { ShoppingBoxComponent } from "../../components/shopping-box/shopping-box.component";
@@ -70,7 +70,7 @@ export class ShoppingPage implements OnInit {
       .filter((list) => list !== this.list())
       .map((list) => {
         const visual = getCategoryVisual(list.category);
-        return { list, icon: visual.icon, color: solidColor(visual), background: visual.background, detail: `${itemCount(list.items.length)}, ${list.category.name}`, total: sumOf(onList(list)) };
+        return { list, icon: visual.icon, color: inkOf(solidColor(visual)), background: visual.background, detail: `${itemCount(list.items.length)}, ${list.category.name}`, total: sumOf(onList(list)) };
       }),
   );
 

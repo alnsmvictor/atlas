@@ -4,6 +4,7 @@ import { ActivatedRoute, NavigationEnd, Router, RouterLink } from "@angular/rout
 import { filter, map, startWith } from "rxjs";
 import { Workspace } from "../../../core/models/workspace.model";
 import { DashboardPeriodService } from "../../../core/services/dashboard-period.service";
+import { ThemeService } from "../../../core/services/theme.service";
 import { UsersService } from "../../../core/services/users.service";
 import { WorkspaceService } from "../../../core/services/workspace.service";
 import { IconComponent } from "../../../shared/components/icon/icon.component";
@@ -20,6 +21,7 @@ import { WorkspaceSwitcherComponent } from "../workspace-switcher/workspace-swit
 export class HeaderComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  readonly theme = inject(ThemeService);
 
   /** Só as telas já convertidas para a nova identidade definem título na rota. */
   readonly pageTitle = toSignal(

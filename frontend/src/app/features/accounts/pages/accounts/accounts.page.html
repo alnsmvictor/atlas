@@ -65,7 +65,7 @@
                 <ul>
                   @for (item of open.latest; track item.id) {
                     <li animate.enter="fade-enter">
-                      <span class="seal" [style.color]="item.visual.color" [style.background]="item.visual.background"><app-icon [name]="item.visual.icon" /></span>
+                      <span class="seal" [style.color]="item.visual.ink" [style.background]="item.visual.background"><app-icon [name]="item.visual.icon" /></span>
                       <span><strong>{{ item.title }}</strong><small>{{ item.day }}</small></span>
                       <strong [class.positive]="item.isIncome">{{ item.amount }}</strong>
                     </li>

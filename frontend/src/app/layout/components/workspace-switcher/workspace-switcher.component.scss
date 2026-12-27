@@ -1,3 +1,4 @@
+@use "../../../../styles/theme";
 :host { --shadow: #04170f8c; color: #fff; font-size: 15px; line-height: 20px; }
 h2, p, ul { margin: 0; padding: 0; }
 li { list-style: none; }
@@ -6,14 +7,14 @@ button { padding: 0; font: inherit; letter-spacing: inherit; cursor: pointer; bo
 .dialog__backdrop { position: fixed; inset: 0; cursor: default; background: none; }
 .tray { position: absolute; top: 52px; left: var(--left); width: 688px; height: var(--height); margin-bottom: 32px; background: #056b40 url("/images/fundo-gabinete.webp") center / cover; border-radius: 30px; box-shadow: 0 10px 22px var(--shadow); }
 .slot { position: absolute; z-index: 2; top: -44px; left: 230px; width: 228px; height: 88px; background: linear-gradient(#33473e, #22342b); border-radius: 22px; box-shadow: 0 10px 22px var(--shadow); i { position: absolute; bottom: 6px; left: 30px; width: 168px; height: 10px; background: #050e0a; border-radius: 5px; } }
-.selector { position: absolute; z-index: 3; top: -30px; left: 247px; display: flex; width: 194px; height: 46px; align-items: center; gap: 9px; padding: 0 13px 0 8px; color: var(--atlas-text); text-align: left; background: #fff; border-radius: 14px; strong { overflow: hidden; flex: 1; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } }
+.selector { @include theme.on-light($ink: false); position: absolute; z-index: 3; top: -30px; left: 247px; display: flex; width: 194px; height: 46px; align-items: center; gap: 9px; padding: 0 13px 0 8px; color: var(--atlas-text); text-align: left; background: var(--atlas-white); border-radius: 14px; strong { overflow: hidden; flex: 1; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } }
 .seal { display: grid; width: 30px; height: 30px; flex: none; place-items: center; color: #fff; border-radius: 9px; }
 
 .cartridge { position: absolute; top: var(--y); left: var(--x); width: 196px; transition: top var(--motion-object) var(--ease-object), left var(--motion-object) var(--ease-object); }
 .is-inserted { z-index: 1; }
 .contacts { position: absolute; top: -16px; left: 30px; width: 136px; height: 20px; padding: 3px 6px 0; background: repeating-linear-gradient(90deg, #e3b95b 0 9.8px, #0000 9.8px 13.8px) 6px 3px / 121px 100% no-repeat, #123d2c; border-radius: 3px; }
 .case { position: relative; height: 236px; padding: 22px 12px 14px; background: linear-gradient(#ffffff0f, #0000000f), var(--color); border-radius: 20px; box-shadow: 0 10px 22px var(--shadow); }
-.label { height: 146px; padding: 14px; color: var(--color); background: #fdfdfd; border-radius: 12px; > div { display: grid; margin-top: 10px; gap: 2px; } strong { overflow: hidden; color: var(--atlas-text); font-size: 17px; font-weight: 600; line-height: 23px; text-overflow: ellipsis; white-space: nowrap; } span { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; } }
+.label { @include theme.on-light($ink: false); height: 146px; padding: 14px; color: var(--color); background: #fdfdfd; border-radius: 12px; > div { display: grid; margin-top: 10px; gap: 2px; } strong { overflow: hidden; color: var(--atlas-text); font-size: 17px; font-weight: 600; line-height: 23px; text-overflow: ellipsis; white-space: nowrap; } span { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; } }
 .state { display: flex; width: 100%; height: 42px; align-items: center; justify-content: center; gap: 7px; margin-top: 12px; color: #fff; font-weight: 600; border-radius: 12px; }
 button.state { background: #00000038; &:hover { background: #0000004d; } &:disabled { cursor: wait; } }
 .message { position: absolute; right: 32px; bottom: 28px; left: 32px; color: #e3f6eb; font-weight: 500; text-align: center; }

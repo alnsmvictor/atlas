@@ -7,7 +7,10 @@ describe("getCategoryVisual", () => {
 
   it("respeita o ícone e a cor escolhidos no carimbo", () => {
     const visual = getCategoryVisual({ name: "Mercado", icon: "flight", color: "#8b5cf6" });
-    expect(visual).toEqual({ icon: "airplane-fill", color: "#8b5cf6", background: "#8b5cf61f" });
+    expect(visual).toMatchObject({ icon: "airplane-fill", color: "#8b5cf6" });
+    // No claro vale a primeira cor de cada mistura; no escuro, a segunda.
+    expect(visual.background).toContain("#8b5cf61f, #");
+    expect(visual.ink).toContain("#8b5cf6, #ffffff");
   });
 
   it("respeita o padrão quando ele foi escolhido no carimbo novo", () => {

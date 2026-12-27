@@ -1,3 +1,4 @@
+@use "../../../../../styles/theme";
 @use "../../../../../styles/drawer";
 :host { font-size: 15px; line-height: 20px; }
 h2, p { margin: 0; }
@@ -5,18 +6,18 @@ button { padding: 0; color: inherit; font: inherit; letter-spacing: inherit; cur
 button:disabled { cursor: wait; opacity: 0.6; }
 .dialog { position: fixed; inset: 0; z-index: 60; display: grid; overflow: hidden auto; padding: 32px; background: #0e1a15d1; }
 .dialog__backdrop { position: absolute; inset: 0; cursor: default; background: none; }
-.window { position: relative; width: 640px; max-width: 100%; margin: auto; overflow: hidden; background: #fff url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 24px; box-shadow: 0 16px 40px #0e1a152b; }
+.window { @include theme.paper; position: relative; width: 640px; max-width: 100%; margin: auto; overflow: hidden; background: var(--atlas-paper) url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 24px; box-shadow: 0 16px 40px #0e1a152b; }
 .top { display: none; }
 .cabinet { position: relative; display: grid; min-height: 176px; grid-template-columns: repeat(7, 76px); align-content: start; gap: 40px 7px; padding: 62px 32px 32px; background: #056b40 url("/images/fundo-gaveta.webp") center / cover; span { position: relative; display: grid; height: 82px; place-items: center; color: #bfe8d0; background: #04170f66; border: 1px dashed; border-radius: 10px; } span:nth-child(7n + 1)::before { position: absolute; top: -21px; left: -13px; width: 600px; height: 16px; content: ""; @include drawer.mouth; border-radius: 7px; box-shadow: none; } }
 section { padding: 24px 32px 0; h2 { font-size: 22px; font-weight: 600; line-height: 30px; letter-spacing: -0.55px; } p { margin-top: 8px; color: var(--atlas-text-muted); font-size: 16px; line-height: 22px; } .alert { margin-top: 14px; padding: 12px 14px; color: var(--atlas-error); font-size: 14px; background: var(--atlas-error-container); border-radius: 14px; } }
-.actions { display: flex; gap: 10px; padding: 54px 32px 32px; button { height: 48px; flex: 1; font-weight: 600; background: #e3e9e6; border-radius: 14px; } .danger { color: #fff; background: var(--atlas-error); } }
+.actions { display: flex; gap: 10px; padding: 54px 32px 32px; button { height: 48px; flex: 1; font-weight: 600; background: var(--atlas-neutral); border-radius: 14px; } .danger { color: #fff; background: var(--atlas-error-fill); } }
 
 @media (max-width: 760px) {
   :host { --dialog-y: 100%; --dialog-opacity: 1; --panel-y: 0; }
   .dialog { display: block; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); background: var(--atlas-background); }
-  .window { width: 100%; max-width: 480px; overflow: visible; background: none; border-radius: 0; box-shadow: none; }
-  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; strong { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; } .square { display: grid; width: 44px; height: 44px; place-items: center; background: #fff; border-radius: 14px; } }
+  .window { @include theme.on-page; width: 100%; max-width: 480px; overflow: visible; background: none; border-radius: 0; box-shadow: none; }
+  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; strong { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; } .square { display: grid; width: 44px; height: 44px; place-items: center; background: var(--atlas-surface); border-radius: 14px; } }
   .cabinet { min-height: 0; grid-template-columns: repeat(4, 1fr); gap: 34px 10px; overflow: hidden; padding: 44px 20px 24px; border-radius: 22px; span { height: 84px; } span:nth-child(7n + 1)::before { content: none; } span:nth-child(4n + 1)::before { position: absolute; top: -17px; left: -9px; width: calc(400% + 48px); height: 16px; content: ""; @include drawer.mouth; border-radius: 7px; box-shadow: none; } }
-  section { margin-top: 14px; padding: 20px; background: #fff url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 22px; h2 { font-size: 19px; line-height: 26px; letter-spacing: -0.475px; } p { margin-top: 6px; font-size: 15px; line-height: 20px; } }
+  section { @include theme.paper; margin-top: 14px; padding: 20px; background: var(--atlas-paper) url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 22px; h2 { font-size: 19px; line-height: 26px; letter-spacing: -0.475px; } p { margin-top: 6px; font-size: 15px; line-height: 20px; } }
   .actions { padding: 14px 0 0; button { flex: 0 0 116px; } .danger { flex: 1; } }
 }

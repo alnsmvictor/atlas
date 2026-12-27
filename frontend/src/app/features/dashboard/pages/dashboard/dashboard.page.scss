@@ -37,7 +37,7 @@ small { color: var(--atlas-text-muted); font-size: 13px; line-height: 18px; }
   padding: 64px 24px;
   text-align: center;
 
-  button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; cursor: pointer; background: var(--atlas-primary); border: 0; border-radius: 14px; }
+  button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; cursor: pointer; background: var(--atlas-primary-fill); border: 0; border-radius: 14px; }
 }
 
 .empty { padding: 18px 0; color: var(--atlas-text-muted); }
@@ -120,7 +120,7 @@ small { color: var(--atlas-text-muted); font-size: 13px; line-height: 18px; }
 }
 .category--exceeded .category__bar {
   i { border-radius: 6px 0 0 6px; }
-  b, em { background: var(--atlas-error); border-radius: 0; }
+  b, em { background: var(--atlas-error-bar); border-radius: 0; }
   em { max-width: 12.700%; border-radius: 0 6px 6px 0; }
 }
 .category__amount, .category__limit { grid-column: 4; justify-self: end; white-space: nowrap; }
@@ -146,7 +146,7 @@ small { color: var(--atlas-text-muted); font-size: 13px; line-height: 18px; }
   line-height: 18px;
   span { display: flex; align-items: center; gap: 7px; }
   span::before { width: 12px; height: 12px; content: ""; background: var(--atlas-income); border-radius: 4px; }
-  span + span::before { background: #a9b5b0; }
+  span + span::before { background: var(--atlas-expense); }
 }
 .flow__chart {
   --bar: 19px;
@@ -160,9 +160,9 @@ small { color: var(--atlas-text-muted); font-size: 13px; line-height: 18px; }
   i { position: absolute; bottom: 34px; width: var(--bar); height: calc(var(--ratio) * var(--max)); border-radius: 6px; transition: height var(--motion-value) var(--ease-out); }
 }
 .flow__income { right: calc(50% + 1px); background: var(--atlas-income); opacity: 0.45; }
-.flow__expense { left: calc(50% + 1px); background: #a9b5b0; opacity: 0.6; }
+.flow__expense { left: calc(50% + 1px); background: var(--atlas-expense); opacity: 0.6; }
 .active .flow__income { opacity: 1; }
-.active .flow__expense { background: #6f7e77; opacity: 1; }
+.active .flow__expense { background: var(--atlas-expense-active); opacity: 1; }
 .flow__result { position: absolute; right: -4px; bottom: calc(39px + var(--top) * var(--max)); left: -4px; font-weight: 600; white-space: nowrap; }
 .flow__label { position: absolute; right: 0; bottom: 9px; left: 0; color: var(--atlas-text-muted); font-weight: 500; }
 .active .flow__label { color: var(--atlas-primary); font-weight: 700; }
@@ -184,7 +184,7 @@ small { color: var(--atlas-text-muted); font-size: 13px; line-height: 18px; }
 .accounts {
   li { display: flex; height: 58px; align-items: center; gap: 12px; }
   li + li { border-top: 1px solid var(--atlas-border); }
-  li .seal { color: #4c5b54; background: var(--atlas-background); }
+  li .seal { color: var(--atlas-icon-strong); background: var(--atlas-background); }
   li span:nth-child(2) { display: grid; min-width: 0; flex: 1; }
   li strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   > .total { padding-top: 8px; }

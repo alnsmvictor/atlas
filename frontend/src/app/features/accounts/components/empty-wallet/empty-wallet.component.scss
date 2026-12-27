@@ -1,16 +1,17 @@
+@use "../../../../../styles/theme";
 :host { display: block; container-type: inline-size; }
 h2, p, dl, dd { margin: 0; }
 
 .wallet { position: relative; width: min(900px, 100%); height: 892px; margin: 0 auto; }
 .wallet__back { position: absolute; inset: 432px 0 20px; background: #06371f; border-radius: 28px; box-shadow: 0 10px 22px #04170f8c; }
-.place {
+.place { @include theme.on-light($ink: false);
   position: absolute;
   top: calc(var(--i) * 62px);
   right: calc(44px - var(--i) * 8px);
   bottom: 280px;
   left: calc(44px - var(--i) * 8px);
   padding: 17px 26px;
-  color: #4b5953;
+  color: var(--atlas-icon-strong);
   font-size: calc(16px * var(--up, 1));
   font-weight: 500;
   line-height: calc(22px * var(--up, 1));
@@ -18,20 +19,20 @@ h2, p, dl, dd { margin: 0; }
   border: 2px dashed #8ca097;
   border-radius: 20px 20px 0 0;
 }
-.first {
+.first { @include theme.on-light;
   position: absolute;
   top: 276px;
   right: 70px;
   left: 70px;
   height: 400px;
   padding: 36px 40px;
-  background: #fff;
+  background: var(--atlas-white);
   border-radius: 24px;
   box-shadow: 0 10px 22px #04170f8c;
   rotate: -2.2deg;
   h2 { font-size: 46px; font-weight: 600; line-height: 62px; letter-spacing: -1.3px; }
   p { margin-top: 10px; color: var(--atlas-text-muted); font-size: calc(20px * var(--up, 1)); line-height: calc(27px * var(--up, 1)); }
-  button { display: flex; width: 220px; height: 50px; align-items: center; justify-content: center; gap: 8px; margin-top: 29px; color: #fff; font: inherit; font-size: calc(16px * var(--up, 1)); font-weight: 600; cursor: pointer; background: var(--atlas-primary); border: 0; border-radius: 15px; }
+  button { display: flex; width: 220px; height: 50px; align-items: center; justify-content: center; gap: 8px; margin-top: 29px; color: #fff; font: inherit; font-size: calc(16px * var(--up, 1)); font-weight: 600; cursor: pointer; background: var(--atlas-primary-fill); border: 0; border-radius: 15px; }
 }
 .pocket { position: absolute; inset: 582px 0 20px; }
 .pocket--narrow { display: none; }

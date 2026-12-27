@@ -1,3 +1,4 @@
+@use "../../../../../styles/theme";
 @use "../../../../../styles/drawer";
 
 :host { display: block; container-type: inline-size; font-size: 15px; line-height: 20px; }
@@ -7,7 +8,7 @@ button, select { padding: 0; color: inherit; font: inherit; letter-spacing: inhe
 
 .page > h1 { display: none; }
 .skeleton--cabinet { height: 664px; border-radius: 28px; }
-.state { display: grid; justify-items: center; gap: 16px; padding: 64px 24px; background: var(--atlas-surface); border-radius: 24px; button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; background: var(--atlas-primary); border-radius: 14px; } }
+.state { display: grid; justify-items: center; gap: 16px; padding: 64px 24px; background: var(--atlas-surface); border-radius: 24px; button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; background: var(--atlas-primary-fill); border-radius: 14px; } }
 
 .cabinet { min-height: 664px; padding: 0 0 36px; color: #fff; background: #056b40 url("/images/fundo-gabinete.webp") center / 100% 100%; border-radius: 28px; }
 .summary {
@@ -23,7 +24,7 @@ button, select { padding: 0; color: inherit; font: inherit; letter-spacing: inhe
 }
 .summary__main { min-width: min(334px, 32cqw); padding-right: 20px; strong { display: block; font-size: 50px; line-height: 60px; letter-spacing: -2px; white-space: nowrap; } }
 .sort { position: relative; display: flex; height: 44px; align-items: center; margin: 10px 0 0 clamp(20px, 3.9cqw, 44px); background: #ffffff24; border-radius: 14px; select { height: 100%; padding: 0 34px 0 14px; font-weight: 600; appearance: none; field-sizing: content; border-radius: 14px; } option { color: var(--atlas-text); } app-icon { position: absolute; right: 14px; pointer-events: none; } }
-.add { display: flex; height: 44px; flex: none; align-items: center; gap: 8px; margin: 10px 0 0 auto; padding: 0 16px; color: var(--atlas-primary); font-weight: 600; background: #fff; border-radius: 14px; }
+.add { @include theme.on-light($ink: false); display: flex; height: 44px; flex: none; align-items: center; gap: 8px; margin: 10px 0 0 auto; padding: 0 16px; color: var(--atlas-primary); font-weight: 600; background: var(--atlas-white); border-radius: 14px; }
 
 // ---------- Gavetas em pé ----------
 .drawers { --columns: 7; position: relative; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); align-items: start; gap: 34px 4px; margin: 0 27px; }
@@ -49,16 +50,16 @@ button, select { padding: 0; color: inherit; font: inherit; letter-spacing: inhe
   > span { font-weight: 500; }
 }
 .folder--line { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 9px; b, > span { font-size: 13px; line-height: 17px; } > span { flex: none; } }
-.over { position: absolute; top: 304px; right: 8px; bottom: 5px; left: 8px; display: grid; overflow: hidden; place-items: center; color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; background: var(--atlas-error); border-radius: 0 0 4px 4px; }
+.over { position: absolute; top: 304px; right: 8px; bottom: 5px; left: 8px; display: grid; overflow: hidden; place-items: center; color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; background: var(--atlas-error-fill); border-radius: 0 0 4px 4px; }
 .limit { position: absolute; top: 303px; right: 0; left: 0; height: 2px; background: repeating-linear-gradient(90deg, #fff 0 6px, #0000 6px 10px); }
-.drawer__front {
+.drawer__front { @include theme.paper($ink: false);
   position: relative;
   display: grid;
   min-height: 114px;
   align-content: start;
   padding: 12px;
   color: var(--atlas-text);
-  background: #fff url("/images/papel-rolo.webp") center / cover;
+  background: var(--atlas-paper) url("/images/papel-rolo.webp") center / cover;
   border-radius: 6px 6px 14px 14px;
   box-shadow: 0 10px 22px #04170f80;
   transition: translate var(--motion-switch) var(--ease-out);
@@ -103,7 +104,7 @@ button, select { padding: 0; color: inherit; font: inherit; letter-spacing: inhe
 .seal { display: grid; width: 40px; height: 40px; flex: none; place-items: center; color: #fff; border-radius: 13px; }
 .panel--base {
   padding-bottom: 24px;
-  header { display: flex; align-items: center; justify-content: space-between; span { color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; line-height: 19px; } strong { display: block; font-size: 28px; line-height: 38px; letter-spacing: -0.7px; } button { display: flex; height: 42px; align-items: center; gap: 8px; padding: 0 14px; font-weight: 600; background: #e3e9e6; border-radius: 13px; app-icon { color: #3b4943; } } }
+  header { display: flex; align-items: center; justify-content: space-between; span { color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; line-height: 19px; } strong { display: block; font-size: 28px; line-height: 38px; letter-spacing: -0.7px; } button { display: flex; height: 42px; align-items: center; gap: 8px; padding: 0 14px; font-weight: 600; background: var(--atlas-neutral); border-radius: 13px; app-icon { color: var(--atlas-on-surface-variant); } } }
   p, footer { display: flex; justify-content: space-between; color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; line-height: 19px; }
   p strong, footer strong { color: var(--atlas-text); }
   footer { margin-top: 23px; padding-top: 13px; font-size: 15px; line-height: 20px; border-top: 1px solid var(--atlas-border); }

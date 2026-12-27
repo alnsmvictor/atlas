@@ -41,7 +41,7 @@
                 <ul>
                   @for (purchase of visiblePurchases(); track purchase.id) {
                     <li animate.enter="fade-enter">
-                      <span class="seal" [style.color]="purchase.visual.color" [style.background]="purchase.visual.background"><app-icon [name]="purchase.visual.icon" [size]="21" /></span>
+                      <span class="seal" [style.color]="purchase.visual.ink" [style.background]="purchase.visual.background"><app-icon [name]="purchase.visual.icon" [size]="21" /></span>
                       <span><strong>{{ purchase.title }}</strong><small>{{ purchase.detail }}</small></span>
                       <strong>{{ purchase.amount }}</strong>
                     </li>

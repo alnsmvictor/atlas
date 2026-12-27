@@ -125,7 +125,7 @@ export class AccountsPage implements OnInit {
       lines: [
         { label: `Começou ${this.monthLabel()} com`, text: money(opening), share: (Math.abs(opening) / scale) * 100, color: accountVisual(account).light, tone: "" },
         { label: "Entrou", text: `${income ? "+ " : ""}${money(income)}`, share: (income / scale) * 100, color: "var(--atlas-income)", tone: income ? "positive" : "" },
-        { label: "Saiu", text: `${expense ? "− " : ""}${money(expense)}`, share: (expense / scale) * 100, color: "#a9b5b0", tone: "" },
+        { label: "Saiu", text: `${expense ? "− " : ""}${money(expense)}`, share: (expense / scale) * 100, color: "var(--atlas-expense)", tone: "" },
       ],
       latest: inMonth.slice(0, LATEST).map(({ transaction, date, delta }) => ({
         id: transaction.id,

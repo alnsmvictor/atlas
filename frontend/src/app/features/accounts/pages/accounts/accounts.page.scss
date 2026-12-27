@@ -1,3 +1,4 @@
+@use "../../../../../styles/theme";
 :host { display: block; font-size: 15px; line-height: 20px; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
 li { list-style: none; }
@@ -20,7 +21,7 @@ button { color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer
 }
 .is-crowded { --peek: 76px; }
 .wallet__back { position: absolute; inset: 222px 0 0; background: #033a22; border-radius: 22px 22px 30px 30px; }
-.wallet__new { position: absolute; top: 0; right: 36px; left: 36px; display: flex; height: 130px; align-items: flex-start; gap: 9px; padding: 20px 22px; color: var(--atlas-primary); font-size: 16px; font-weight: 600; line-height: 22px; background: #e6ece9; border: 1.5px dashed #9daaa4; border-radius: 20px; }
+.wallet__new { @include theme.on-light($ink: false); position: absolute; top: 0; right: 36px; left: 36px; display: flex; height: 130px; align-items: flex-start; gap: 9px; padding: 20px 22px; color: var(--atlas-primary); font-size: 16px; font-weight: 600; line-height: 22px; background: #e6ece9; border: 1.5px dashed #9daaa4; border-radius: 20px; }
 
 .card {
   position: absolute;
@@ -83,8 +84,8 @@ dl.statement__block {
 
 .actions { display: flex; gap: 10px; }
 .button { display: flex; height: 48px; flex: 1; align-items: center; justify-content: center; gap: 8px; font-weight: 600; background: var(--atlas-surface); border-radius: 14px; }
-.button--primary { color: #fff; background: var(--atlas-primary); }
-.state { display: grid; justify-items: center; gap: 16px; padding: 64px 24px; background: var(--atlas-surface); border-radius: 24px; button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; background: var(--atlas-primary); border-radius: 14px; } }
+.button--primary { color: #fff; background: var(--atlas-primary-fill); }
+.state { display: grid; justify-items: center; gap: 16px; padding: 64px 24px; background: var(--atlas-surface); border-radius: 24px; button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; background: var(--atlas-primary-fill); border-radius: 14px; } }
 
 .is-intro {
   .card { animation: rise 520ms calc((var(--count) - var(--i)) * 50ms) var(--ease-object) both; }

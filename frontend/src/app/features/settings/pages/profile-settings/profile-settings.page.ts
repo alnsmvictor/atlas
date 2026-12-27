@@ -5,8 +5,11 @@ import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { finalize, map } from "rxjs";
 import { AuthService } from "../../../../core/services/auth.service";
+import { ThemeChoice, ThemeService } from "../../../../core/services/theme.service";
 import { UsersService } from "../../../../core/services/users.service";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { IconName } from "../../../../shared/components/icon/icons";
+import { SlidingPillDirective } from "../../../../shared/motion/sliding-pill.directive";
 import { apiErrorMessage } from "../../../../shared/utils/finance";
 import { PasswordDialogComponent } from "../../components/password-dialog/password-dialog.component";
 import { ProfileDeleteComponent } from "../../components/profile-delete/profile-delete.component";
@@ -18,7 +21,7 @@ const TEETH = 52;
 @Component({
   selector: "app-profile-settings-page",
   standalone: true,
-  imports: [ReactiveFormsModule, IconComponent, PasswordDialogComponent, ProfileDeleteComponent],
+  imports: [ReactiveFormsModule, IconComponent, SlidingPillDirective, PasswordDialogComponent, ProfileDeleteComponent],
   templateUrl: "./profile-settings.page.html",
   styleUrl: "./profile-settings.page.scss",
 })
@@ -27,6 +30,13 @@ export class ProfileSettingsPage implements OnInit {
   private readonly usersService = inject(UsersService);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+
+  readonly theme = inject(ThemeService);
+  readonly themes: { value: ThemeChoice; label: string; icon: IconName }[] = [
+    { value: "light", label: "Claro", icon: "sun-fill" },
+    { value: "dark", label: "Escuro", icon: "moon-fill" },
+    { value: "system", label: "Igual ao aparelho", icon: "monitor-fill" },
+  ];
 
   readonly user = this.usersService.current;
   readonly hasLoaded = signal(false);

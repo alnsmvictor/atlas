@@ -5,6 +5,17 @@
   <title>Atlas</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1f4f3">
+  <script>
+    // Antes de pintar a página, para o escuro não piscar claro. As mesmas regras de theme.service.ts.
+    (function () {
+      var choice = null;
+      try { choice = localStorage.getItem("atlas_tema"); } catch (error) {}
+      var isDark = choice === "dark" || (choice !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = isDark ? "dark" : "light";
+      if (isDark) document.querySelector('meta[name="theme-color"]').content = "#0a110e";
+    })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=atlas-2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

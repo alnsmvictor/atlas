@@ -1,58 +1,99 @@
+// Cada cor tem as duas versões: a do tema claro e a do escuro. O navegador escolhe pela propriedade
+// color-scheme, então um papel claro no meio do tema escuro só precisa de color-scheme: light (veja _theme.scss).
 :root {
-  --atlas-bg: #f1f4f3;
-  --atlas-background: #f1f4f3;
-  --atlas-surface: #ffffff;
-  --atlas-surface-page: #f1f4f3;
-  --atlas-surface-soft: #f1f4f3;
-  --atlas-surface-container: #e3f6eb;
-  --atlas-surface-container-low: #f1f4f3;
-  --atlas-surface-container-high: #e6ebe9;
-  --atlas-surface-container-highest: #e6ebe9;
-  --atlas-surface-container-lowest: #ffffff;
-  --atlas-surface-bright: #ffffff;
-  --atlas-surface-variant: #e6ebe9;
+  color-scheme: light;
+  --atlas-scheme: light;
+  --atlas-dark: 0%;
+  --atlas-root-dark: 0%;
 
-  --atlas-primary: #07804c;
+  --atlas-background: light-dark(#f1f4f3, #0a110e);
+  --atlas-bg: var(--atlas-background);
+  --atlas-surface-page: var(--atlas-background);
+  --atlas-surface-soft: var(--atlas-background);
+  --atlas-surface-container-low: var(--atlas-background);
+  // Fundo da entrada, que no claro é branco.
+  --atlas-canvas: light-dark(#ffffff, #0a110e);
+  --atlas-surface: light-dark(#ffffff, #131d18);
+  --atlas-surface-bright: var(--atlas-surface);
+  --atlas-surface-container-lowest: var(--atlas-surface);
+  // Janelas, menus e botões soltos na página.
+  --atlas-sheet: light-dark(#ffffff, #18231e);
+  --atlas-surface-container: light-dark(#e3f6eb, #12382a);
+  --atlas-surface-container-high: light-dark(#e6ebe9, #28372f);
+  --atlas-surface-container-highest: light-dark(#e6ebe9, #28372f);
+  --atlas-surface-variant: light-dark(#e6ebe9, #28372f);
+  --atlas-neutral: light-dark(#e3e9e6, #2c3c35);
+  --atlas-trough: light-dark(#e3e9e6, #0c1410);
+  --atlas-pill: light-dark(#ffffff, #26352e);
+  --atlas-disabled: light-dark(#dde4e1, #22302a);
+  --atlas-on-disabled: light-dark(#52605a, #97a8a0);
+
+  // primary é tinta (texto, ícone, contorno); primary-fill é o fundo que recebe texto branco.
+  --atlas-primary: light-dark(#07804c, #45d495);
+  --atlas-primary-fill: #07804c;
   --atlas-primary-dark: #07804c;
-  --atlas-primary-fixed: #c5f7db;
-  --atlas-primary-soft: #e3f6eb;
   --atlas-primary-container: #07804c;
+  --atlas-primary-fixed: #c5f7db;
+  --atlas-primary-soft: light-dark(#e3f6eb, #12382a);
   --atlas-on-primary: #ffffff;
   --atlas-on-primary-container: #ffffff;
 
-  --atlas-text: #0e1a15;
-  --atlas-on-surface: #0e1a15;
-  --atlas-text-muted: #5a6862;
-  --atlas-on-surface-variant: #3b4943;
+  --atlas-text: light-dark(#0e1a15, #eaf1ee);
+  --atlas-on-surface: var(--atlas-text);
+  --atlas-text-muted: light-dark(#5a6862, #97a8a0);
+  --atlas-on-surface-variant: light-dark(#3b4943, #c3d0ca);
+  --atlas-icon-strong: light-dark(#4c5b54, #a9b8b1);
   --atlas-sidebar: #0e1a15;
-  --atlas-inverse-surface: #0e1a15;
-  --atlas-inverse-on-surface: #ffffff;
+  --atlas-inverse-surface: light-dark(#0e1a15, #dfe9e4);
+  --atlas-inverse-on-surface: light-dark(#ffffff, #0c1612);
 
-  --atlas-border: #e8edeb;
-  --atlas-outline: #66756e;
-  --atlas-outline-variant: #e8edeb;
-  --atlas-secondary: #5a6862;
-  --atlas-secondary-container: #e0e3e5;
-  --atlas-secondary-fixed: #e0e3e5;
-  --atlas-secondary-fixed-dim: #c4c7c9;
-  --atlas-on-secondary-fixed-variant: #444749;
-  --atlas-tertiary: #12a866;
-  --atlas-tertiary-container: #12a866;
-  --atlas-error: #ce2c22;
-  --atlas-error-container: #fdecea;
+  --atlas-border: light-dark(#e8edeb, #22302a);
+  --atlas-field-border: light-dark(#cfd8d4, #34463e);
+  --atlas-outline: light-dark(#66756e, #a9b8b1);
+  --atlas-outline-variant: var(--atlas-border);
+  --atlas-secondary: var(--atlas-text-muted);
+  --atlas-secondary-container: light-dark(#e0e3e5, #28372f);
+  --atlas-secondary-fixed: light-dark(#e0e3e5, #28372f);
+  --atlas-secondary-fixed-dim: light-dark(#c4c7c9, #34463e);
+  --atlas-on-secondary-fixed-variant: light-dark(#444749, #c3d0ca);
+  --atlas-tertiary: light-dark(#12a866, #2dbd7d);
+  --atlas-tertiary-container: light-dark(#12a866, #2dbd7d);
+  --atlas-error: light-dark(#ce2c22, #ff8f82);
+  --atlas-error-fill: light-dark(#ce2c22, #c93a2e);
+  --atlas-error-bar: light-dark(#ce2c22, #f0685a);
+  --atlas-error-container: light-dark(#fdecea, #3d1f1b);
+  --atlas-danger: light-dark(#a81f16, #ff8f82);
+  --atlas-warning: light-dark(#8a6500, #e0ba4e);
+  --atlas-warning-container: light-dark(#faf2d6, #322a10);
+
+  // Papel de cupom, recibo e etiqueta: continua claro no escuro, só que mais suave.
+  --atlas-paper: #ffffff;
+  // Branco dos botões e cartões sobre o verde.
+  --atlas-white: #ffffff;
 
   --atlas-radius-sm: 4px;
   --atlas-radius-md: 8px;
   --atlas-radius-lg: 16px;
   --atlas-radius-xl: 24px;
 
-  --atlas-shadow-card: 0 4px 20px rgba(30, 41, 59, 0.04);
-  --atlas-shadow-modal: 0 12px 32px rgba(30, 41, 59, 0.08);
+  --atlas-shadow-card: 0 4px 20px light-dark(rgba(30, 41, 59, 0.04), rgba(0, 0, 0, 0.3));
+  --atlas-shadow-modal: 0 12px 32px light-dark(rgba(30, 41, 59, 0.08), rgba(0, 0, 0, 0.5));
 
-  --atlas-income: #12a866;
-  --atlas-track: #e6ebe9;
-  --atlas-icon: #93a19b;
-  --atlas-gradient-dark: linear-gradient(117deg, #1f3a2e 14.645%, #0b1712 85.355%);
+  --atlas-income: light-dark(#12a866, #2dbd7d);
+  --atlas-expense: light-dark(#a9b5b0, #8a9b93);
+  --atlas-expense-active: light-dark(#6f7e77, #9fb0a8);
+  --atlas-track: light-dark(#e6ebe9, #28372f);
+  --atlas-icon: light-dark(#93a19b, #74877e);
+  --atlas-gradient-dark: linear-gradient(117deg, light-dark(#1f3a2e, #2b4d3e) 14.645%, light-dark(#0b1712, #172a21) 85.355%);
 
   --atlas-container: 1280px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --atlas-scheme: dark;
+  --atlas-dark: 100%;
+  --atlas-root-dark: 100%;
+  --atlas-paper: #dce6e1;
+  --atlas-white: #f0f5f2;
 }

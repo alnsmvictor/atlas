@@ -1,3 +1,4 @@
+@use "../../../../../styles/theme";
 // Medidas do protótipo em unidades da cena: 1128 de largura no computador e 358 no celular.
 @function u($n) { @return calc(var(--u) * #{$n}); }
 
@@ -31,12 +32,12 @@ h2, p, dl, dd { margin: 0; }
   h2 { width: u(330); font-size: u(42); font-weight: 600; line-height: u(47); letter-spacing: -0.025em; }
   p { width: u(400); margin-top: u(12); color: #e3f6eb; font-size: max(calc(15px * var(--up, 1)), u(18)); line-height: 1.34; }
 }
-.call__button { display: inline-flex; width: 190px; height: 50px; align-items: center; justify-content: center; gap: 8px; margin-top: u(24); color: var(--atlas-primary); font-size: calc(16px * var(--up, 1)); font-weight: 600; text-decoration: none; background: #fff; border-radius: 15px; }
+.call__button { @include theme.on-light($ink: false); display: inline-flex; width: 190px; height: 50px; align-items: center; justify-content: center; gap: 8px; margin-top: u(24); color: var(--atlas-primary); font-size: calc(16px * var(--up, 1)); font-weight: 600; text-decoration: none; background: var(--atlas-white); border-radius: 15px; }
 .push { position: absolute; top: u(404); left: u(36); width: u(64); height: u(140); overflow: visible; }
 .table { position: absolute; bottom: 0; left: -50cqw; width: 200cqw; height: u(98); background: #04170f73; }
 .hint { position: absolute; top: u(838); left: u(32); color: #e3f6eb; font-size: calc(16px * var(--up, 1)); font-weight: 500; line-height: calc(22px * var(--up, 1)); }
 
-.domino {
+.domino { @include theme.on-light($ink: false);
   position: absolute;
   bottom: u(98);
   left: u(var(--x));

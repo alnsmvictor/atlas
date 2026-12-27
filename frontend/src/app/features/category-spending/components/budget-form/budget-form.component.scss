@@ -1,3 +1,4 @@
+@use "../../../../../styles/theme";
 @use "../../../../../styles/drawer";
 
 :host { font-size: 15px; line-height: 20px; }
@@ -10,10 +11,10 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
 .dialog { position: fixed; inset: 0; z-index: 60; display: grid; overflow: hidden auto; overscroll-behavior: contain; padding: 32px; background: #0e1a15d1; }
 .dialog__backdrop { position: absolute; inset: 0; cursor: default; }
-.window { position: relative; width: 1000px; height: calc(704px + var(--extra, 0px)); margin: auto; background: #fff url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 24px; box-shadow: 0 16px 40px #0e1a152b; transition: height var(--motion-switch) var(--ease-out); }
+.window { @include theme.paper; position: relative; width: 1000px; height: calc(704px + var(--extra, 0px)); margin: auto; background: var(--atlas-paper) url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 24px; box-shadow: 0 16px 40px #0e1a152b; transition: height var(--motion-switch) var(--ease-out); }
 .top { position: absolute; top: 22px; right: 32px; left: 332px; display: flex; height: 44px; align-items: center; justify-content: space-between; h2 { font-size: 22px; font-weight: 600; line-height: 30px; letter-spacing: -0.55px; } }
 .square { display: grid; width: 44px; height: 44px; place-items: center; color: var(--atlas-text-muted); background: var(--atlas-background); border-radius: 14px; }
-.steps { position: absolute; top: 80px; left: 332px; display: flex; height: 42px; gap: 2px; padding: 4px; background: #e3e9e6; border-radius: 14px; button { display: flex; align-items: center; gap: 7px; padding: 0 16px; color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; border-radius: 11px; b { font-weight: 600; } } [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; b { color: var(--atlas-primary); } } }
+.steps { position: absolute; top: 80px; left: 332px; display: flex; height: 42px; gap: 2px; padding: 4px; background: var(--atlas-trough); border-radius: 14px; button { display: flex; align-items: center; gap: 7px; padding: 0 16px; color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; border-radius: 11px; b { font-weight: 600; } } [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; b { color: var(--atlas-primary); } } }
 
 // ---------- Gaveta em pé ----------
 aside { position: absolute; inset: 0 auto 0 0; width: 300px; overflow: hidden; color: #fff; background: #056b40 url("/images/fundo-perfuradora.webp") center / cover; border-radius: 24px 0 0 24px; }
@@ -23,7 +24,7 @@ aside { position: absolute; inset: 0 auto 0 0; width: 300px; overflow: hidden; c
 .tall__mouth { position: absolute; top: -12px; right: 0; left: 52px; z-index: 2; height: 14px; background: drawer.$mouth; border-radius: 7px 0 0 7px; }
 .tall__inside { position: absolute; top: 0; right: 0; left: 62px; background: linear-gradient(90deg, drawer.$rail 6px, #0000 6px calc(100% - 6px), drawer.$rail calc(100% - 6px)), drawer.$inside; box-shadow: 0 8px 18px #04170f80; transition: height var(--motion-switch) var(--ease-out); }
 .is-over .tall__inside { background: linear-gradient(90deg, drawer.$rail-over 6px, #0000 6px calc(100% - 6px), drawer.$rail-over calc(100% - 6px)), drawer.$inside; }
-.tall__front { position: absolute; top: 502px; right: 0; left: 54px; display: grid; height: 32px; place-items: center; background: #fff; border-radius: 4px 0 0 12px; box-shadow: 0 8px 18px #04170f80; i { width: 70px; height: 8px; background: drawer.$rail; border-radius: 4px; } }
+.tall__front { @include theme.on-light; position: absolute; top: 502px; right: 0; left: 54px; display: grid; height: 32px; place-items: center; background: var(--atlas-paper); border-radius: 4px 0 0 12px; box-shadow: 0 8px 18px #04170f80; i { width: 70px; height: 8px; background: drawer.$rail; border-radius: 4px; } }
 .is-over .tall__front { top: 562px; }
 .ruler { span { position: absolute; left: 0; width: 58px; height: 0; em { position: absolute; top: -9px; right: 17px; color: #e3f6eb; font-size: 13px; font-style: normal; font-weight: 500; line-height: 18px; } &::after { position: absolute; top: -0.75px; right: 0; width: 14px; height: 1.5px; content: ""; background: #bfe8d0; } } i { position: absolute; top: -0.75px; left: 50px; width: 8px; background: linear-gradient(#bfe8d0 1.5px, #0000 1.5px) 0 0 / 8px 25px; } }
 .free { position: absolute; inset: 0 8px; display: grid; align-content: center; text-align: center; strong { font-size: 34px; line-height: 46px; letter-spacing: -0.85px; } span { color: #e3f6eb; font-weight: 500; } }
@@ -31,13 +32,13 @@ aside { position: absolute; inset: 0 auto 0 0; width: 300px; overflow: hidden; c
 .block { position: absolute; right: 8px; left: 8px; display: grid; align-content: start; overflow: hidden; padding: 8px 12px; border-radius: 3px; background-image: linear-gradient(#ffffff12, #0000 40%); span { font-size: 14px; font-weight: 500; line-height: 19px; } strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 .divider { position: absolute; right: 0; left: 4px; height: 3px; background: #c9d6d0; }
 .block, .divider, .burst, .free--rest { transition: top 120ms var(--ease-out), height 120ms var(--ease-out); }
-.burst { position: absolute; right: 8px; left: 8px; display: grid; overflow: hidden; place-items: center; background: var(--atlas-error); border-radius: 3px; }
-.tags { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 14px 0; span { display: flex; width: 170px; min-height: 30px; max-height: 48px; flex: 1 1 48px; align-items: center; gap: 10px; margin: 3px 0; padding: 0 14px; color: var(--atlas-text); background: #fff url("/images/papel-rolo.webp") center / cover; border-radius: 8px; box-shadow: 0 8px 18px #04170f80; rotate: 2deg; translate: -7px; strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } &:nth-child(even) { rotate: -1.5deg; translate: 4px; } &:nth-child(3n) { rotate: 1deg; translate: -10px; } &:nth-child(4n) { rotate: -2deg; translate: 5px; } } }
+.burst { position: absolute; right: 8px; left: 8px; display: grid; overflow: hidden; place-items: center; background: var(--atlas-error-fill); border-radius: 3px; }
+.tags { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 14px 0; span { @include theme.paper($ink: false); display: flex; width: 170px; min-height: 30px; max-height: 48px; flex: 1 1 48px; align-items: center; gap: 10px; margin: 3px 0; padding: 0 14px; color: var(--atlas-text); background: var(--atlas-paper) url("/images/papel-rolo.webp") center / cover; border-radius: 8px; box-shadow: 0 8px 18px #04170f80; rotate: 2deg; translate: -7px; strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } &:nth-child(even) { rotate: -1.5deg; translate: 4px; } &:nth-child(3n) { rotate: 1deg; translate: -10px; } &:nth-child(4n) { rotate: -2deg; translate: 5px; } } }
 .tag-enter { animation: tag var(--motion-value) var(--ease-object); }
 @keyframes tag { from { opacity: 0; transform: translateY(-60px); } }
 
 .ribbons { position: absolute; top: 100px; left: 300px; pointer-events: none; path { opacity: 0.21; transition: d 120ms var(--ease-out); } }
-.handles { position: absolute; top: 100px; left: 287px; button { position: absolute; display: grid; width: 26px; height: 18px; place-items: center; color: #3b4943; touch-action: none; cursor: ns-resize; background: #fff; border-radius: 9px; box-shadow: 0 2px 6px #04170f66; transition: top 120ms var(--ease-out); &::after { position: absolute; inset: -5px -9px; content: ""; } } }
+.handles { position: absolute; top: 100px; left: 287px; button { @include theme.on-light($ink: false); position: absolute; display: grid; width: 26px; height: 18px; place-items: center; color: var(--atlas-on-surface-variant); touch-action: none; cursor: ns-resize; background: var(--atlas-paper); border-radius: 9px; box-shadow: 0 2px 6px #04170f66; transition: top 120ms var(--ease-out); &::after { position: absolute; inset: -5px -9px; content: ""; } } }
 
 // ---------- Conteúdo de cada passo ----------
 .content { position: absolute; top: 140px; right: 32px; bottom: 96px; left: 332px; animation: arrive 160ms var(--ease-out); h3 { margin-top: 56px; font-size: 24px; font-weight: 600; line-height: 32px; letter-spacing: -0.6px; } > p:not(.alert) { margin-top: 16px; color: var(--atlas-text-muted); } }
@@ -45,31 +46,31 @@ aside { position: absolute; inset: 0 auto 0 0; width: 300px; overflow: hidden; c
 @keyframes arrive { from { opacity: 0; } }
 .amount { display: flex; height: 104px; align-items: center; gap: 12px; margin-top: 48px; padding: 0 24px; cursor: text; background: var(--atlas-background); border: 2px solid transparent; border-radius: 20px; &:focus-within { border-color: var(--atlas-primary); } &.is-invalid { border-color: var(--atlas-error); } span { color: var(--atlas-text-muted); font-size: 28px; font-weight: 500; letter-spacing: -0.7px; } input { width: 100%; min-width: 0; height: 70px; font-size: 52px; font-weight: 600; letter-spacing: -2px; outline: 0; } }
 .error { display: block; margin-top: 8px; color: var(--atlas-error); font-size: 13px; font-weight: 500; line-height: 18px; }
-.chosen { display: flex; height: 44px; align-items: center; justify-content: space-between; font-size: 16px; line-height: 22px; button { height: 40px; padding: 0 14px; font-size: 15px; font-weight: 600; background: #e3e9e6; border-radius: 12px; } .narrow { display: none; } }
-.options { display: grid; max-height: 382px; grid-template-columns: 1fr 1fr; gap: 10px 12px; overflow: auto; margin: 20px -6px 0; padding: 0 6px; scrollbar-width: thin; button { display: flex; height: 54px; align-items: center; gap: 12px; padding: 0 14px 0 12px; text-align: left; background: var(--atlas-background); border-radius: 15px; strong { overflow: hidden; flex: 1; text-overflow: ellipsis; white-space: nowrap; } i { display: grid; width: 22px; height: 22px; place-items: center; color: #fff; border: 1px solid var(--atlas-icon); border-radius: 7px; } } [aria-pressed="true"] { background: var(--atlas-primary-soft); box-shadow: inset 0 0 0 2px var(--atlas-primary); i { background: var(--atlas-primary); border: 0; } } }
+.chosen { display: flex; height: 44px; align-items: center; justify-content: space-between; font-size: 16px; line-height: 22px; button { height: 40px; padding: 0 14px; font-size: 15px; font-weight: 600; background: var(--atlas-neutral); border-radius: 12px; } .narrow { display: none; } }
+.options { display: grid; max-height: 382px; grid-template-columns: 1fr 1fr; gap: 10px 12px; overflow: auto; margin: 20px -6px 0; padding: 0 6px; scrollbar-width: thin; button { display: flex; height: 54px; align-items: center; gap: 12px; padding: 0 14px 0 12px; text-align: left; background: var(--atlas-background); border-radius: 15px; strong { overflow: hidden; flex: 1; text-overflow: ellipsis; white-space: nowrap; } i { display: grid; width: 22px; height: 22px; place-items: center; color: #fff; border: 1px solid var(--atlas-icon); border-radius: 7px; } } [aria-pressed="true"] { background: var(--atlas-primary-soft); box-shadow: inset 0 0 0 2px var(--atlas-primary); i { background: var(--atlas-primary-fill); border: 0; } } }
 .none { grid-column: 1 / -1; color: var(--atlas-text-muted); }
 .seal { display: grid; width: 36px; height: 36px; flex: none; place-items: center; color: #fff; border-radius: 12px; transition: background-color var(--motion-touch); }
 .alert { display: flex; min-height: 46px; align-items: center; gap: 10px; padding: 8px 14px; color: var(--atlas-error); font-size: 14px; font-weight: 500; line-height: 19px; background: var(--atlas-error-container); border-radius: 14px; app-icon { flex: none; } }
 .spread { display: flex; height: 44px; align-items: center; justify-content: space-between; font-size: 16px; line-height: 22px; }
 ul { position: absolute; top: 74px; right: 0; left: 0; }
 li { display: flex; height: 40px; align-items: center; gap: 12px; margin-bottom: 14px; > div:nth-child(2) { min-width: 0; flex: 1; strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } } small { display: none; } > b { width: 186px; font-weight: 600; text-align: right; } }
-.stepper { display: flex; width: 148px; height: 40px; align-items: center; gap: 4px; padding: 4px; background: var(--atlas-background); border-radius: 13px; transition: box-shadow var(--motion-touch); input { width: 100%; min-width: 0; height: 32px; font-weight: 600; text-align: center; border-radius: 8px; outline-offset: -2px; } button { display: grid; width: 32px; height: 32px; flex: none; place-items: center; color: #3b4943; background: #fff; border-radius: 10px; } }
+.stepper { display: flex; width: 148px; height: 40px; align-items: center; gap: 4px; padding: 4px; background: var(--atlas-background); border-radius: 13px; transition: box-shadow var(--motion-touch); input { width: 100%; min-width: 0; height: 32px; font-weight: 600; text-align: center; border-radius: 8px; outline-offset: -2px; } button { @include theme.on-light($ink: false); display: grid; width: 32px; height: 32px; flex: none; place-items: center; color: var(--atlas-on-surface-variant); background: var(--atlas-paper); border-radius: 10px; } }
 .is-focused .stepper { box-shadow: inset 0 0 0 2px var(--atlas-primary); }
 .is-invalid { .stepper { box-shadow: inset 0 0 0 2px var(--atlas-error); } > b, small { color: var(--atlas-error) !important; } }
 
 footer { position: absolute; right: 32px; bottom: 30px; left: 332px; display: flex; height: 48px; align-items: center; justify-content: space-between; > div { display: flex; gap: 10px; margin-left: auto; } }
 .remove { height: 48px; padding: 0 4px; color: var(--atlas-error); font-weight: 600; }
-.button { height: 48px; padding: 0 20px; font-weight: 600; background: #e3e9e6; border-radius: 14px; }
-.button--primary { min-width: 112px; color: #fff; background: var(--atlas-primary); }
+.button { height: 48px; padding: 0 20px; font-weight: 600; background: var(--atlas-neutral); border-radius: 14px; }
+.button--primary { min-width: 112px; color: #fff; background: var(--atlas-primary-fill); }
 
 // ---------- Celular ----------
 @media (max-width: 1064px) {
   :host { --dialog-y: 100%; --dialog-opacity: 1; --panel-y: 0; }
   .dialog { display: block; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); background: var(--atlas-background); }
   .dialog__backdrop, .tall, .ribbons, .handles, .spread { display: none; }
-  .window { width: 100%; max-width: 480px; height: auto; background: none; border-radius: 0; box-shadow: none; }
+  .window { @include theme.on-page; width: 100%; max-width: 480px; height: auto; background: none; border-radius: 0; box-shadow: none; }
   .top, .steps, .content, footer, ul, aside { position: static; }
-  .top { flex-direction: row-reverse; justify-content: flex-end; gap: 12px; margin-bottom: 14px; h2 { font-size: 18px; line-height: 24px; letter-spacing: -0.45px; } .square { color: var(--atlas-text); background: #fff; } }
+  .top { flex-direction: row-reverse; justify-content: flex-end; gap: 12px; margin-bottom: 14px; h2 { font-size: 18px; line-height: 24px; letter-spacing: -0.45px; } .square { color: var(--atlas-text); background: var(--atlas-surface); } }
   .steps { position: relative; top: auto; left: auto; button { flex: 1; justify-content: center; padding: 0; } }
   aside { position: relative; width: auto; height: 226px; overflow: visible; margin-top: 14px; border-radius: 22px; }
   .aside__title { top: 16px; left: 18px; strong { font-size: 24px; line-height: 32px; letter-spacing: -0.6px; } }
@@ -81,11 +82,11 @@ footer { position: absolute; right: 32px; bottom: 30px; left: 332px; display: fl
   .flat__inside { padding: 2px; }
   .flat__block { display: grid; min-width: 3px; flex: 0 1 auto; place-items: center; overflow: hidden; font-size: 13px; font-weight: 600; border-radius: 2px; transition: flex-basis var(--motion-switch) var(--ease-out); }
   .is-over .flat__inside { border-color: drawer.$rail; }
-  .flat__burst { position: absolute; top: -6px; right: -18px; bottom: -6px; display: grid; min-width: 38px; place-items: center; padding: 0 3px; font-size: 13px; background: var(--atlas-error); border-radius: 0 6px 6px 0; box-shadow: 0 8px 18px #04170f80; }
+  .flat__burst { position: absolute; top: -6px; right: -18px; bottom: -6px; display: grid; min-width: 38px; place-items: center; padding: 0 3px; font-size: 13px; background: var(--atlas-error-fill); border-radius: 0 6px 6px 0; box-shadow: 0 8px 18px #04170f80; }
   .flat__ruler { display: flex; justify-content: space-between; padding-top: 6px; color: #e3f6eb; font-size: 13px; font-weight: 500; line-height: 18px; span { width: 40px; text-align: center; &::before { display: block; width: 1.5px; height: 9px; margin: 0 auto 5px; content: ""; background: #bfe8d0; } } span:first-child { text-align: left; &::before { margin-left: 5px; } } span:last-child { text-align: right; &::before { margin-right: 5px; } } }
   .stickers { display: flex; flex: 1; align-items: center; justify-content: space-around; overflow: hidden; span { display: grid; width: 36px; height: 36px; flex: 0 1 36px; place-items: center; border-radius: 12px; rotate: -4deg; translate: 0 -4px; &:nth-child(even) { rotate: 5deg; translate: 0 4px; } } }
 
-  .content { margin-top: 14px; padding: 20px; background: #fff url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 22px; h3 { margin: 0; font-size: 20px; line-height: 27px; letter-spacing: -0.5px; } }
+  .content { @include theme.paper; margin-top: 14px; padding: 20px; background: var(--atlas-paper) url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 22px; h3 { margin: 0; font-size: 20px; line-height: 27px; letter-spacing: -0.5px; } }
   .amount { height: 76px; margin-top: 16px; span { font-size: 24px; letter-spacing: -0.6px; } input { height: 51px; font-size: 38px; letter-spacing: -1.4px; } }
   .chosen { .wide { display: none; } .narrow { display: inline; } }
   .content:has(.options) { padding: 14px 16px 16px; }

@@ -1,3 +1,4 @@
+@use "../../../../../styles/theme";
 @use "../../../../../styles/window";
 @use "../../../../../styles/wallet";
 @include window.base;
@@ -16,7 +17,7 @@
   [aria-pressed="true"] { background: var(--atlas-primary-soft); box-shadow: inset 0 0 0 2px var(--atlas-primary); app-icon, strong { color: var(--atlas-primary); } }
 }
 .wallet__card { transition: background-color var(--motion-switch) var(--ease-out); }
-.wallet__card.is-blank { color: var(--atlas-text-muted); background: #e6ece9; box-shadow: none; outline: 1.5px dashed #9daaa4; outline-offset: -1.5px; small { color: inherit; } .wallet__seal { color: #93a19b; background: #d3dcd7; } }
+.wallet__card.is-blank { @include theme.on-light($ink: false); color: var(--atlas-text-muted); background: #e6ece9; box-shadow: none; outline: 1.5px dashed #9daaa4; outline-offset: -1.5px; small { color: inherit; } .wallet__seal { color: #93a19b; background: #d3dcd7; } }
 
 // Ao salvar, a conta entra no bolso.
 :host(.is-finishing.window-leave) .wallet__card { animation: store 420ms var(--ease-object) forwards; }

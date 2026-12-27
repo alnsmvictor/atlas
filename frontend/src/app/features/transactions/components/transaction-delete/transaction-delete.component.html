@@ -19,7 +19,7 @@
       </div>
       <div class="receipt">
         <div class="receipt__top">
-          <span class="seal" [style.color]="visual().color" [style.background]="visual().background"><app-icon [name]="visual().icon" [size]="25" /></span>
+          <span class="seal" [style.color]="visual().ink" [style.background]="visual().background"><app-icon [name]="visual().icon" [size]="25" /></span>
           <div><strong>{{ transaction().description }}</strong><p>{{ subtitle() }}</p></div>
         </div>
         <strong class="receipt__amount">{{ amount() }}</strong>

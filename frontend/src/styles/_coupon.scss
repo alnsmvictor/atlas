@@ -1,3 +1,4 @@
+@use "./theme";
 // O cupom do mercado: a fenda de metal por onde ele sai e o papel com a ponta recortada.
 @mixin outlet {
   position: relative;
@@ -9,9 +10,9 @@
   box-shadow: 0 4px 12px #0e1a154d;
   &::after { position: absolute; inset: 8px; content: ""; background: #050a08; border-radius: 3px; }
 }
-@mixin paper {
+@mixin paper { @include theme.paper($ink: false);
   color: var(--atlas-text);
-  background: #fff url("/images/papel-rolo.webp") center / cover;
+  background: var(--atlas-paper) url("/images/papel-rolo.webp") center / cover;
   -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, radial-gradient(circle at 50% 100%, #0000 7.5px, #000 8px) bottom / 17px 8.5px repeat-x;
   mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat, radial-gradient(circle at 50% 100%, #0000 7.5px, #000 8px) bottom / 17px 8.5px repeat-x;
 }

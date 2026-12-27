@@ -1,3 +1,4 @@
+@use "../../../../../styles/theme";
 $metal: linear-gradient(#5b6e65, #2a3a33 50%, #1b2822);
 
 .shelf { display: block; width: 960px; padding: 24px 32px 32px; color: #fff; background: #067546 url("/images/fundo-perfuradora.webp") center / cover; border-radius: 28px; box-shadow: 0 18px 44px #04170f66; .square { color: #fff; background: #ffffff24; } }
@@ -8,8 +9,8 @@ $metal: linear-gradient(#5b6e65, #2a3a33 50%, #1b2822);
 .vacancy { display: grid; width: 142px; height: 124px; place-items: center; margin-bottom: 4px; color: #ffffffa6; border: 2px dashed #ffffff8c; border-radius: 10px; }
 .rail { position: relative; z-index: 1; height: 26px; margin: 0 -32px; grid-column: 1 / -1; background: $metal; box-shadow: 0 8px 14px #04170f73; &::after { position: absolute; inset: auto 0 0; height: 5px; content: ""; background: #ffffff24; } }
 // A etiqueta pequena de quem já está na prateleira.
-.mini { z-index: 2; display: flex; height: 34px; align-items: center; justify-self: center; gap: 10px; margin-top: 5px; padding: 0 12px; color: var(--atlas-text); font-size: 14px; background: #fff; border-radius: 6px; box-shadow: 0 3px 8px #04170f59; grid-row: 2; span { overflow: hidden; max-width: 110px; text-overflow: ellipsis; white-space: nowrap; } strong { font-weight: 600; } }
-.tag { z-index: 2; display: grid; gap: 14px; margin-top: -8px; padding: 22px 24px 24px; color: var(--atlas-text); background: #fff url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 6px 6px 20px 20px; box-shadow: 0 14px 28px #04170f66; grid-row: 3; grid-column: 2; .fields { gap: 12px; } .actions { padding-top: 2px; } .hint { margin-top: -4px; } }
+.mini { @include theme.on-light($ink: false); z-index: 2; display: flex; height: 34px; align-items: center; justify-self: center; gap: 10px; margin-top: 5px; padding: 0 12px; color: var(--atlas-text); font-size: 14px; background: var(--atlas-white); border-radius: 6px; box-shadow: 0 3px 8px #04170f59; grid-row: 2; span { overflow: hidden; max-width: 110px; text-overflow: ellipsis; white-space: nowrap; } strong { font-weight: 600; } }
+.tag { @include theme.paper($ink: false); z-index: 2; display: grid; gap: 14px; margin-top: -8px; padding: 22px 24px 24px; color: var(--atlas-text); background: var(--atlas-paper) url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 6px 6px 20px 20px; box-shadow: 0 14px 28px #04170f66; grid-row: 3; grid-column: 2; .fields { gap: 12px; } .actions { padding-top: 2px; } .hint { margin-top: -4px; } }
 .expected { display: flex; align-items: center; justify-content: space-between; margin-top: -4px; color: var(--atlas-text-muted); strong { color: var(--atlas-text); font-weight: 600; } }
 dl { display: grid; align-content: start; gap: 18px; padding-top: 62px; grid-row: 3; dt { color: #ddf3e8; line-height: 20px; } dd { display: flex; align-items: center; gap: 9px; margin-top: 2px; font-size: 24px; font-weight: 600; line-height: 32px; letter-spacing: -0.6px; white-space: nowrap; } app-icon { color: #8fe3ba; } }
 .now { grid-column: 1; }
@@ -18,7 +19,7 @@ dl { display: grid; align-content: start; gap: 18px; padding-top: 62px; grid-row
 :host(.is-finishing) .vacancy { background: #c99b6d; border-color: #0000; transition: background-color 200ms; }
 
 @media (max-width: 1060px) {
-  .shelf { width: 100%; padding: 0; color: var(--atlas-text); background: none; border-radius: 0; box-shadow: none; .square { color: var(--atlas-text); background: #fff; } }
+  .shelf { width: 100%; padding: 0; color: var(--atlas-text); background: none; border-radius: 0; box-shadow: none; .square { color: var(--atlas-text); background: var(--atlas-surface); } }
   .top { flex-direction: row-reverse; justify-content: flex-end; h2 { font-size: 18px; line-height: 24px; } }
   .stage { grid-template-columns: 1fr 1fr; margin-top: 16px; padding: 18px 16px 20px; color: #fff; background: #067546 url("/images/fundo-perfuradora.webp") center / cover; border-radius: 24px; }
   .goods { grid-template-columns: 1fr 1.3fr 1fr; grid-template-rows: 92px; }

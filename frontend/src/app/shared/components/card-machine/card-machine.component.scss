@@ -1,3 +1,4 @@
+@use "../../../../styles/theme";
 :host { --edge: 14px; --card: 230px; --slot: 204px; --slot-h: 34px; position: relative; display: block; font-size: 15px; line-height: 20px; }
 strong { font-weight: 600; }
 
@@ -21,14 +22,14 @@ strong { font-weight: 600; }
 .exit { position: relative; margin: calc(var(--slot) + var(--slot-h) / 2 - var(--card)) var(--edge) 0; clip-path: inset(0 -30px -30px); }
 .exit-shadow { position: absolute; top: calc(var(--slot) + var(--slot-h)); right: var(--edge); left: var(--edge); height: 20px; background: linear-gradient(#0e1a1533, #0e1a1500); pointer-events: none; }
 .paper-shadow { filter: drop-shadow(0 10px 14px #0e1a1526); }
-.paper {
+.paper { @include theme.paper($ink: false);
   --teeth: radial-gradient(circle 8px at 50% 100%, #0000 97%, #000) left bottom / 16px 9px round no-repeat, linear-gradient(#000 0 0) top / 100% calc(100% - 8.5px) no-repeat;
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 40px 22px 34px;
   color: var(--atlas-text);
-  background: #fff url("/images/papel-recibo.webp") center / 100% 100%;
+  background: var(--atlas-paper) url("/images/papel-recibo.webp") center / 100% 100%;
   -webkit-mask: var(--teeth);
   mask: var(--teeth);
 }
@@ -48,7 +49,7 @@ strong { font-weight: 600; }
   .slot i { right: 22px; left: 22px; }
   .paper { gap: 20px; padding: 50px 30px 42px; }
 }
-:host(.is-blank) .card { color: var(--atlas-text-muted); background: #e3ebe7; .card__seal { color: #93a19b; background: #cbd8d1; } small { color: inherit; } .stripe { background: #cbd8d1; } .stripe__free, .stripe__free strong { color: inherit; } }
+:host(.is-blank) .card { @include theme.on-light($ink: false); color: var(--atlas-text-muted); background: #e3ebe7; .card__seal { color: #93a19b; background: #cbd8d1; } small { color: inherit; } .stripe { background: #cbd8d1; } .stripe__free, .stripe__free strong { color: inherit; } }
 
 @media (max-width: 760px) {
   :host(.is-large) {

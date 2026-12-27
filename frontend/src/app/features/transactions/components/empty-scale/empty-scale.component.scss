@@ -1,3 +1,4 @@
+@use "../../../../../styles/theme";
 // Medidas do protótipo em unidades da cena: 1128 de largura no computador e 358 no celular.
 @function u($n) { @return calc(var(--u) * #{$n}); }
 
@@ -65,7 +66,7 @@ h2, p { margin: 0; }
   strong { font-size: u(27); font-weight: 600; line-height: 1.34; letter-spacing: -0.025em; white-space: nowrap; }
 }
 
-.base {
+.base { @include theme.on-light($ink: false);
   position: absolute;
   top: u(624);
   left: 50%;
@@ -77,13 +78,13 @@ h2, p { margin: 0; }
   padding: 30px 40px;
   color: var(--atlas-text);
   text-align: center;
-  background: #fff;
+  background: var(--atlas-white);
   border-radius: 28px;
   box-shadow: 0 10px 22px #04170f8c;
   translate: -50% 0;
   h2 { font-size: 28px; font-weight: 600; line-height: 38px; letter-spacing: -0.7px; }
   p { color: var(--atlas-text-muted); font-size: calc(17px * var(--up, 1)); line-height: calc(23px * var(--up, 1)); }
-  button { display: flex; width: 230px; height: 50px; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; color: #fff; font-size: calc(16px * var(--up, 1)); font-weight: 600; cursor: pointer; background: var(--atlas-primary); border: 0; border-radius: 15px; }
+  button { display: flex; width: 230px; height: 50px; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; color: #fff; font-size: calc(16px * var(--up, 1)); font-weight: 600; cursor: pointer; background: var(--atlas-primary-fill); border: 0; border-radius: 15px; }
 }
 
 @container (max-width: 760px) {

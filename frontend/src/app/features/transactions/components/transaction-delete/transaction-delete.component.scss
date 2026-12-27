@@ -1,3 +1,4 @@
+@use "../../../../../styles/theme";
 :host { font-size: 15px; line-height: 20px; }
 h2, p, dl, dd { margin: 0; }
 button { font: inherit; letter-spacing: inherit; cursor: pointer; }
@@ -5,20 +6,20 @@ button:disabled { cursor: wait; opacity: 0.6; }
 
 .dialog { position: fixed; inset: 0; z-index: 60; display: grid; overflow-y: auto; overscroll-behavior: contain; padding: 32px; background: #0b1712f0; }
 .dialog__backdrop { position: absolute; inset: 0; cursor: default; background: none; border: 0; }
-.window { position: relative; display: grid; width: 900px; min-height: 500px; grid-template-columns: 440px 460px; margin: auto; overflow: hidden; background: #fff; border-radius: 28px; }
+.window { position: relative; display: grid; width: 900px; min-height: 500px; grid-template-columns: 440px 460px; margin: auto; overflow: hidden; background: var(--atlas-sheet); border-radius: 28px; }
 .mobile-top { display: none; }
 .square { display: grid; width: 44px; height: 44px; flex: none; place-items: center; padding: 0; color: var(--atlas-text); background: var(--atlas-background); border: 0; border-radius: 14px; }
-.square--white { background: #fff; }
+.square--white { @include theme.on-light; background: var(--atlas-paper); }
 
 // A boca sobe comendo o papel; abaixo dela só sobram as tiras. Tudo anda junto, na mesma curva.
 .shredder { --mouth: 206px; --travel: 204px; --paper: 366px; position: relative; overflow: hidden; background: #07804c url("/images/fundo-fragmentadora.webp") center / cover; }
 .strips { position: absolute; inset: 0; visibility: hidden; clip-path: inset(calc(var(--mouth) + var(--travel)) 0 0); transition: clip-path var(--motion-object) var(--ease-object); }
 .is-shredded .strips { visibility: visible; clip-path: inset(var(--mouth) 0 0); }
-.strip {
+.strip { @include theme.on-light;
   position: absolute;
   width: 20px;
   overflow: hidden;
-  background: #fff;
+  background: var(--atlas-paper);
   box-shadow: 0 5px 8px #04170f66;
   transform-origin: top left;
   dl { position: absolute; top: 50px; display: grid; width: 328px; gap: 20px; }
@@ -26,7 +27,7 @@ button:disabled { cursor: wait; opacity: 0.6; }
   dt { color: var(--atlas-text-muted); }
   dd { font-weight: 600; }
 }
-.receipt { position: absolute; top: 36px; left: 36px; display: flex; width: 368px; height: var(--paper); flex-direction: column; gap: 12px; padding: 22px 20px; clip-path: inset(-20px -20px 0 -20px round 20px); transition: clip-path var(--motion-object) var(--ease-object); background: #fff; border-radius: 20px; box-shadow: 0 8px 20px #04170f66; }
+.receipt { @include theme.on-light; position: absolute; top: 36px; left: 36px; display: flex; width: 368px; height: var(--paper); flex-direction: column; gap: 12px; padding: 22px 20px; clip-path: inset(-20px -20px 0 -20px round 20px); transition: clip-path var(--motion-object) var(--ease-object); background: var(--atlas-paper); border-radius: 20px; box-shadow: 0 8px 20px #04170f66; }
 .is-shredded .receipt { clip-path: inset(-20px -20px calc(var(--paper) - var(--mouth) + 26px) -20px); }
 .receipt__data { display: grid; gap: 20px; margin-top: auto; padding-bottom: 14px; div { display: flex; justify-content: space-between; gap: 12px; } dt { color: var(--atlas-text-muted); } dd { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } }
 .receipt p { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; }
@@ -52,8 +53,8 @@ button:disabled { cursor: wait; opacity: 0.6; }
 .confirm__question { font-size: 16px; line-height: 22px; }
 .alert { padding: 12px 14px; color: var(--atlas-error); font-size: 14px; background: var(--atlas-error-container); border-radius: 14px; }
 .actions { display: flex; gap: 10px; }
-.button { height: 48px; flex: 1; color: var(--atlas-text); font-weight: 600; background: #e3e9e6; border: 0; border-radius: 16px; }
-.button--danger { color: #fff; background: var(--atlas-error); }
+.button { height: 48px; flex: 1; color: var(--atlas-text); font-weight: 600; background: var(--atlas-neutral); border: 0; border-radius: 16px; }
+.button--danger { color: #fff; background: var(--atlas-error-fill); }
 
 @media (max-width: 960px) {
   :host { --dialog-y: 100%; --dialog-opacity: 1; --panel-y: 0; }
@@ -66,7 +67,7 @@ button:disabled { cursor: wait; opacity: 0.6; }
   .receipt__data { gap: 12px; }
   .mouth { top: 168px; right: 10px; left: 10px; width: auto; }
   .strips { inset: 0 auto 0 50%; width: 440px; margin-left: -220px; .strip { margin-top: -38px; } }
-  .confirm { gap: 18px; padding: 20px; background: #fff; border-radius: 22px; }
+  .confirm { gap: 18px; padding: 20px; background: var(--atlas-surface); border-radius: 22px; }
   .confirm__text { gap: 18px; dl { gap: 14px; } }
   .confirm__question { font-weight: 500; }
 }

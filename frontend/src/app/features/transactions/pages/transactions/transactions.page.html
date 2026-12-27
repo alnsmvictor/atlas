@@ -106,7 +106,7 @@
                   @for (row of group.rows; track row.transaction.id) {
                     <li [attr.data-flip]="row.transaction.id">
                       <button class="row" type="button" [class.row--selected]="row.transaction.id === selected()?.id" (click)="select(row.transaction)">
-                        <span class="row__seal" [style.color]="row.visual.color" [style.background]="row.visual.background"><app-icon [name]="row.visual.icon" [size]="22" /></span>
+                        <span class="row__seal" [style.color]="row.visual.ink" [style.background]="row.visual.background"><app-icon [name]="row.visual.icon" [size]="22" /></span>
                         <span class="row__text"><strong>{{ row.transaction.description }}</strong><span>{{ row.subtitle }}</span></span>
                         <span class="row__situation">{{ row.situation }}</span>
                         <strong class="row__amount" [class.positive]="row.transaction.type === 'INCOME'">{{ row.amount }}</strong>

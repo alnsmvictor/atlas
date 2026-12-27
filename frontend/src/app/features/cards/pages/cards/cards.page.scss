@@ -22,7 +22,7 @@ button, select { color: inherit; font: inherit; letter-spacing: inherit; cursor:
 .bill--paid { display: block; h2 { color: var(--atlas-text); font-size: 16px; font-weight: 600; line-height: 22px; } strong { margin-top: 10px; font-size: 32px; line-height: 38px; letter-spacing: -1.3px; } }
 .dates { display: flex; justify-content: space-between; padding: 14px 20px; background: var(--atlas-background); border-radius: 16px; dt { color: var(--atlas-text-muted); font-size: 13px; line-height: 18px; } dd { font-size: 16px; font-weight: 600; line-height: 22px; } }
 .rows { margin-top: -10px; div { display: flex; height: 38px; align-items: center; justify-content: space-between; } div + div { border-top: 1px solid var(--atlas-border); } dt { color: var(--atlas-text-muted); } dd { font-weight: 600; } }
-.paid { display: flex; height: 46px; align-items: center; justify-content: center; gap: 8px; margin-top: -10px; color: var(--atlas-text-muted); font-weight: 600; background: #e3e9e6; border-radius: 14px; }
+.paid { display: flex; height: 46px; align-items: center; justify-content: center; gap: 8px; margin-top: -10px; color: var(--atlas-text-muted); font-weight: 600; background: var(--atlas-neutral); border-radius: 14px; }
 .perforation { height: 1.5px; background: repeating-linear-gradient(90deg, #c3cdc8 0 5px, #0000 5px 10px); }
 .purchases {
   h3 { padding-bottom: 2px; font-size: 16px; font-weight: 600; line-height: 22px; }
@@ -40,7 +40,7 @@ button, select { color: inherit; font: inherit; letter-spacing: inherit; cursor:
 .thumbnail { width: 66px; height: 44px; flex: none; padding-top: 12px; border-radius: 9px; i { display: block; height: 9px; background: #050a08; } b { display: block; height: 100%; background: #8fe3ba; } }
 .new { display: flex; height: 60px; align-items: center; gap: 9px; padding: 0 14px; color: var(--atlas-primary); font-weight: 600; background: var(--atlas-background); border: 1.5px dashed #9daaa4; border-radius: 16px; }
 
-.segmented { position: relative; display: flex; height: 46px; gap: 2px; padding: 4px; background: #e3e9e6; border-radius: 14px; button { flex: 1; color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; background: none; border-radius: 11px; } [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; } }
+.segmented { position: relative; display: flex; height: 46px; gap: 2px; padding: 4px; background: var(--atlas-trough); border-radius: 14px; button { flex: 1; color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; background: none; border-radius: 11px; } [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; } }
 .select { position: relative; display: flex; align-items: center; select { height: 38px; padding: 0 32px 0 12px; font-size: 14px; font-weight: 600; background: var(--atlas-background); border-radius: 12px; appearance: none; field-sizing: content; } app-icon { position: absolute; right: 12px; color: var(--atlas-text-muted); pointer-events: none; } }
 .bars {
   li:not(.empty) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 7px 16px; padding: 13px 0; > strong:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } > strong { white-space: nowrap; } }
@@ -54,8 +54,8 @@ button, select { color: inherit; font: inherit; letter-spacing: inherit; cursor:
 
 .actions { display: flex; gap: 10px; }
 .button { display: flex; height: 48px; flex: 1; align-items: center; justify-content: center; gap: 8px; font-weight: 600; background: var(--atlas-surface); border-radius: 14px; }
-.button--primary { color: #fff; background: var(--atlas-primary); }
-.state { display: grid; justify-items: center; gap: 16px; padding: 64px 24px; background: var(--atlas-surface); border-radius: 24px; button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; background: var(--atlas-primary); border-radius: 14px; } }
+.button--primary { color: #fff; background: var(--atlas-primary-fill); }
+.state { display: grid; justify-items: center; gap: 16px; padding: 64px 24px; background: var(--atlas-surface); border-radius: 24px; button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; background: var(--atlas-primary-fill); border-radius: 14px; } }
 
 @media (max-width: 1180px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {

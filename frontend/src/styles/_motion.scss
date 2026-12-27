@@ -39,7 +39,7 @@ a[class*="button"]:active,
     width: var(--pill-w, 0);
     height: var(--pill-h, 0);
     content: "";
-    background: var(--pill-color, var(--atlas-surface));
+    background: var(--pill-color, var(--atlas-pill));
     border-radius: var(--pill-radius, 11px);
     opacity: var(--pill-opacity, 0);
     transform: translate(var(--pill-x, 0), var(--pill-y, 0));

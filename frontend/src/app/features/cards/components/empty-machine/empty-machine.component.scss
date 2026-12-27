@@ -1,9 +1,10 @@
+@use "../../../../../styles/theme";
 :host { display: block; container-type: inline-size; }
 h2, h3, p, ul { margin: 0; padding: 0; }
 li { list-style: none; }
 
 .machine { position: relative; width: min(912px, 100%); margin: 0 auto; padding: 4px 26px 20px; }
-.place {
+.place { @include theme.on-light;
   position: relative;
   height: 350px;
   margin: 0 75px;
@@ -20,7 +21,7 @@ li { list-style: none; }
 @media (prefers-reduced-motion: reduce) { .place svg { animation: none; } }
 
 .body { position: relative; margin-top: -4px; padding: 56px 36px 60px; color: #fff; background: linear-gradient(#2a3f35, #14211b); border-radius: 40px; box-shadow: 0 10px 22px #04170f8c; h3 { margin-top: 34px; padding-left: 4px; font-size: calc(16px * var(--up, 1)); font-weight: 600; line-height: calc(22px * var(--up, 1)); } ul { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 20px; margin-top: 16px; padding: 0 4px; } li { display: flex; align-items: center; gap: 10px; font-size: calc(16px * var(--up, 1)); font-weight: 500; line-height: calc(22px * var(--up, 1)); } li app-icon { color: #8ff0bf; } }
-.screen { height: 300px; padding: 32px 38px; background: #07804c url("/images/fundo-cena.webp") center / cover; border: 6px solid #050e0a; border-radius: 24px; h2 { font-size: 46px; font-weight: 600; line-height: 62px; letter-spacing: -1.3px; } p { margin-top: 10px; color: #e3f6eb; font-size: calc(20px * var(--up, 1)); line-height: calc(27px * var(--up, 1)); letter-spacing: -0.45px; } button { display: flex; width: 210px; height: 50px; align-items: center; justify-content: center; gap: 8px; margin-top: 32px; color: var(--atlas-primary); font: inherit; font-size: calc(16px * var(--up, 1)); font-weight: 600; cursor: pointer; background: #fff; border: 0; border-radius: 15px; } }
+.screen { height: 300px; padding: 32px 38px; background: #07804c url("/images/fundo-cena.webp") center / cover; border: 6px solid #050e0a; border-radius: 24px; h2 { font-size: 46px; font-weight: 600; line-height: 62px; letter-spacing: -1.3px; } p { margin-top: 10px; color: #e3f6eb; font-size: calc(20px * var(--up, 1)); line-height: calc(27px * var(--up, 1)); letter-spacing: -0.45px; } button { @include theme.on-light($ink: false); display: flex; width: 210px; height: 50px; align-items: center; justify-content: center; gap: 8px; margin-top: 32px; color: var(--atlas-primary); font: inherit; font-size: calc(16px * var(--up, 1)); font-weight: 600; cursor: pointer; background: var(--atlas-white); border: 0; border-radius: 15px; } }
 .slot { position: absolute; top: 330px; right: 0; left: 0; height: 48px; background: linear-gradient(#3a5348, #1b2b23); border-radius: 24px; box-shadow: 0 10px 22px #04170f8c; i { position: absolute; top: 19px; right: 93px; left: 93px; height: 10px; background: #050e0a; border-radius: 5px; } }
 
 @container (max-width: 760px) {

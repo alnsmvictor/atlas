@@ -1,3 +1,4 @@
+@use "../../../../../styles/theme";
 :host { display: flex; min-width: 0; flex-direction: column; gap: 16px; font-size: 15px; line-height: 20px; }
 h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
 li { list-style: none; }
@@ -5,15 +6,15 @@ button { font: inherit; letter-spacing: inherit; cursor: pointer; }
 p { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; }
 
 .top { display: none; }
-.square { display: grid; width: 44px; height: 44px; flex: none; place-items: center; padding: 0; color: var(--atlas-text); background: #fff; border: 0; border-radius: 14px; }
+.square { display: grid; width: 44px; height: 44px; flex: none; place-items: center; padding: 0; color: var(--atlas-text); background: var(--atlas-surface); border: 0; border-radius: 14px; }
 .square--soft { color: var(--atlas-text-muted); background: var(--atlas-background); }
 
 .shadow { filter: drop-shadow(0 10px 14px #0e1a1517); }
-.receipt {
+.receipt { @include theme.paper;
   --notch: 206px;
   position: relative;
   padding: 0 28px 34px;
-  background: #fff url("/images/papel-recibo.webp") center / 100% 100%;
+  background: var(--atlas-paper) url("/images/papel-recibo.webp") center / 100% 100%;
   border-radius: 24px 24px 0 0;
   --mask:
     radial-gradient(circle 11px at 0 var(--notch), #0000 97%, #000) left top / 51% calc(100% - 9px) no-repeat,
@@ -57,14 +58,14 @@ p { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; }
   li strong { color: var(--atlas-text); font-weight: 600; }
   .is-current { color: var(--atlas-text); font-weight: 600; &::before { background: var(--atlas-income); } }
   .is-left::before { background: var(--atlas-track); }
-  .is-exceeded { &::before { background: var(--atlas-error); } strong { color: var(--atlas-error); } }
+  .is-exceeded { &::before { background: var(--atlas-error-fill); } strong { color: var(--atlas-error); } }
 }
 .bar { display: flex; height: 14px; gap: 2px; overflow: hidden; background: var(--atlas-track); border-radius: 7px; i, b { transition: width var(--motion-value) var(--ease-out); } i { background: #a5dfc2; } b { background: var(--atlas-income); border-radius: 0 7px 7px 0; } }
-.bar--exceeded b { background: var(--atlas-error); }
+.bar--exceeded b { background: var(--atlas-error-bar); }
 
 .actions { display: flex; gap: 10px; }
-.button { display: flex; height: 48px; flex: 1; align-items: center; justify-content: center; gap: 8px; color: var(--atlas-text); font-weight: 600; background: #fff; border: 0; border-radius: 14px; }
-.button--primary { color: #fff; background: var(--atlas-primary); }
+.button { @include theme.on-light($ink: false); display: flex; height: 48px; flex: 1; align-items: center; justify-content: center; gap: 8px; color: var(--atlas-text); font-weight: 600; background: var(--atlas-white); border: 0; border-radius: 14px; }
+.button--primary { color: #fff; background: var(--atlas-primary-fill); }
 
 // No computador o recibo ocupa a mesma altura da lista; se faltar espaço, só o miolo rola.
 @media (min-width: 1181px) {

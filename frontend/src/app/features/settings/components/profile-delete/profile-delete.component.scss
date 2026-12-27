@@ -1,21 +1,22 @@
+@use "../../../../../styles/theme";
 @use "../../../../../styles/window";
 @include window.base;
 
 .dialog { --cell: calc(704px / var(--n)); background: #0b1712f0; }
-.leaf { position: relative; display: block; width: 800px; max-width: 100%; margin: auto; padding: 40px 48px 48px; background: #fff url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 28px; box-shadow: 0 10px 22px #04170f8c; h2 { font-size: 26px; font-weight: 600; line-height: 35px; letter-spacing: -0.65px; } > p { max-width: 560px; margin-top: 7px; color: var(--atlas-text-muted); font-size: 16px; line-height: 22px; } label { display: block; margin: 22px 0 14px; font-weight: 600; } }
+.leaf { @include theme.paper; position: relative; display: block; width: 800px; max-width: 100%; margin: auto; padding: 40px 48px 48px; background: var(--atlas-paper) url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 28px; box-shadow: 0 10px 22px #04170f8c; h2 { font-size: 26px; font-weight: 600; line-height: 35px; letter-spacing: -0.65px; } > p { max-width: 560px; margin-top: 7px; color: var(--atlas-text-muted); font-size: 16px; line-height: 22px; } label { display: block; margin: 22px 0 14px; font-weight: 600; } }
 .boxes { position: relative; input { position: absolute; inset: 0; width: 100%; height: 100%; cursor: text; opacity: 0; } }
 .row { --cell: calc(704px / var(--n)); --type: calc(var(--cell) * 0.614); font-size: min(27px, var(--type)); font-weight: 600; line-height: 1; + .row { margin-top: 14px; } span { display: grid; width: var(--cell); flex: none; place-items: center; } }
 .tape { display: flex; height: 62px; margin: 0 -72px; p { display: flex; flex: 1 0 auto; color: #fff; background: #13201a; box-shadow: 0 10px 22px #04170f8c; transition: transform var(--motion-switch) var(--ease-out); } p:first-child { padding-left: 72px; } p:last-child { padding-right: 72px; } b { display: flex; font-weight: 600; } }
-.cells { display: flex; height: 62px; margin-top: 12px; span { position: relative; z-index: 0; color: var(--atlas-text-muted); } span::before { position: absolute; z-index: -1; inset: 0 1.5px; content: ""; background: #e9eeeb; border-radius: 10px; transition: background-color var(--motion-touch); } .is-right { color: #fff; } .is-right::before { background: var(--atlas-error); } }
+.cells { display: flex; height: 62px; margin-top: 12px; span { position: relative; z-index: 0; color: var(--atlas-text-muted); } span::before { position: absolute; z-index: -1; inset: 0 1.5px; content: ""; background: #e9eeeb; border-radius: 10px; transition: background-color var(--motion-touch); } .is-right { color: #fff; } .is-right::before { background: var(--atlas-error-fill); } }
 input:focus ~ *, .boxes:focus-within .is-next::before { box-shadow: inset 0 0 0 2px var(--atlas-error); }
 // O e-mail confere: a fita se parte ao meio.
 .is-done .tape { p:first-child { transform: translateX(-14px); } p:last-child { transform: translateX(14px); } }
 .status { margin-top: 14px !important; color: var(--atlas-text-muted); font-size: 15px !important; font-weight: 500; line-height: 20px !important; }
 .leaf .status.is-error { color: #a81f16; }
-.secret { max-width: 340px; label { margin: 22px 0 8px !important; } input { width: 100%; height: 48px; padding: 0 16px; color: var(--atlas-text); font-size: 16px; background: #e9eeeb; border: 0; border-radius: 14px; outline: 0; &:focus { box-shadow: inset 0 0 0 2px var(--atlas-error); } } }
+.secret { max-width: 340px; label { margin: 22px 0 8px !important; } input { @include theme.on-light($ink: false); width: 100%; height: 48px; padding: 0 16px; color: var(--atlas-text); font-size: 16px; background: #e9eeeb; border: 0; border-radius: 14px; outline: 0; &:focus { box-shadow: inset 0 0 0 2px var(--atlas-error); } } }
 .choices { display: flex; gap: 12px; margin-top: 36px; padding: 0; button { height: 48px; font-weight: 600; border-radius: 14px; } }
-.cancel { width: 180px; color: var(--atlas-text); background: #e3e9e6; }
-.confirm { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; color: #fff; background: var(--atlas-error); transition: background-color var(--motion-switch), color var(--motion-switch); &:disabled { color: #56635d; cursor: not-allowed; background: #d5ddd9; opacity: 1; } }
+.cancel { width: 180px; color: var(--atlas-text); background: var(--atlas-neutral); }
+.confirm { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; color: #fff; background: var(--atlas-error-fill); transition: background-color var(--motion-switch), color var(--motion-switch); &:disabled { color: var(--atlas-on-disabled); cursor: not-allowed; background: var(--atlas-disabled); opacity: 1; } }
 
 @media (max-width: 839px) {
   :host { --dialog-y: 0; --panel-y: 12px; }

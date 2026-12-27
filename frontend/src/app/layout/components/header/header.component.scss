@@ -89,7 +89,7 @@ button {
   flex: none;
   justify-content: center;
   padding: 0;
-  color: #66756e;
+  color: var(--atlas-outline);
 }
 
 .header__profile {
@@ -108,10 +108,10 @@ button {
   width: 44px;
   height: 44px;
   place-items: center;
-  color: #fff;
+  color: var(--atlas-inverse-on-surface);
   font-size: 16px;
   font-weight: 600;
-  background: var(--atlas-text);
+  background: var(--atlas-inverse-surface);
   border-radius: 14px;
 }
 
@@ -234,6 +234,7 @@ button {
   .chip--workspace .chip__seal,
   .chip__calendar,
   .header__search,
+  .header__theme,
   .header__profile {
     display: none;
   }

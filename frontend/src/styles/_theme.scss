@@ -1,0 +1,39 @@
+/// Peça que continua clara no tema escuro (papel, botão branco sobre o verde): tudo dentro dela usa as cores claras,
+/// um pouco mais fechadas, porque o papel também escurece. Com $ink, a tinta herdada volta a ser escura.
+@mixin on-light($ink: true) {
+  color-scheme: light;
+  --atlas-dark: 0%;
+
+  :host-context([data-theme="dark"]) & {
+    --atlas-primary: #066c40;
+    --atlas-primary-soft: #c3e5d1;
+    --atlas-text-muted: #4b5a53;
+    --atlas-error: #b0231a;
+    --atlas-border: #c2d0c9;
+    --atlas-track: #c2d0c9;
+
+    @if $ink { color: #0e1a15; }
+  }
+}
+
+/// Papel com textura: a imagem é multiplicada pela cor do papel, que só escurece no tema escuro.
+@mixin paper($ink: true) {
+  @include on-light($ink);
+  background-blend-mode: multiply;
+}
+
+/// No celular algumas janelas de papel viram a própria página: voltam para as cores do tema.
+@mixin on-page {
+  color-scheme: var(--atlas-scheme);
+  --atlas-dark: var(--atlas-root-dark);
+
+  :host-context([data-theme="dark"]) & {
+    --atlas-primary: inherit;
+    --atlas-primary-soft: inherit;
+    --atlas-text-muted: inherit;
+    --atlas-error: inherit;
+    --atlas-border: inherit;
+    --atlas-track: inherit;
+    color: var(--atlas-text);
+  }
+}

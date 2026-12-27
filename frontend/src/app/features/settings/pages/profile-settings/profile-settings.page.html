@@ -49,6 +49,15 @@
       </div>
     </form>
 
+    <section class="look">
+      <div><h2>Aparência</h2><p>Vale para este aparelho.</p></div>
+      <div class="segmented" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Aparência">
+        @for (option of themes; track option.value) {
+          <button type="button" [attr.aria-pressed]="theme.choice() === option.value" (click)="theme.choose(option.value)"><app-icon [name]="option.icon" [size]="17" />{{ option.label }}</button>
+        }
+      </div>
+    </section>
+
     <section class="access">
       <div>
         <h2>Acesso</h2>

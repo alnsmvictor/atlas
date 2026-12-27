@@ -24,7 +24,7 @@ export interface BagLine {
     </div>
   `,
   styles: `
-    :host { position: relative; display: block; container: bag / inline-size; width: 280px; height: 330px; }
+    :host { color-scheme: light; position: relative; display: block; container: bag / inline-size; width: 280px; height: 330px; }
     h3, ul, p { margin: 0; padding: 0; }
     li { list-style: none; }
     .inside { position: absolute; right: 9%; bottom: 58%; left: 9%; display: flex; align-items: flex-end; justify-content: center; gap: 3%; }

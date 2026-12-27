@@ -12,7 +12,7 @@
   height: 46px;
   gap: 2px;
   padding: 4px;
-  background: #e3e9e6;
+  background: var(--atlas-trough);
   border-radius: 14px;
   button { flex: 1; color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; background: none; border-radius: 11px; }
   [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; }

@@ -70,7 +70,7 @@
       <ul>
         @for (item of visibleCategories(); track item.id; let i = $index) {
           <li class="category" [style.--i]="i" [class.category--exceeded]="item.exceeded">
-            <span class="seal" [style.color]="item.visual.color" [style.background]="item.visual.background"><app-icon [name]="item.visual.icon" /></span>
+            <span class="seal" [style.color]="item.visual.ink" [style.background]="item.visual.background"><app-icon [name]="item.visual.icon" /></span>
             <span class="category__name"><strong>{{ item.name }}</strong><small>{{ percent(item.share) }} do total</small></span>
             <span class="category__bar" aria-hidden="true">
               <i><b [style.width.%]="item.fill"></b></i>
@@ -130,7 +130,7 @@
       <ul>
         @for (transaction of transactions(); track transaction.id) {
           <li class="movement">
-            <span class="seal" [style.color]="transactionVisual(transaction).color" [style.background]="transactionVisual(transaction).background"><app-icon [name]="transactionVisual(transaction).icon" [size]="22" /></span>
+            <span class="seal" [style.color]="transactionVisual(transaction).ink" [style.background]="transactionVisual(transaction).background"><app-icon [name]="transactionVisual(transaction).icon" [size]="22" /></span>
             <span class="movement__text">
               <strong>{{ transaction.description }}</strong>
               <small>{{ transactionCategory(transaction) }}<span class="desktop">@if (transactionSource(transaction); as source) {, {{ source }}}</span><span class="mobile">, {{ transactionDay(transaction) }}</span></small>

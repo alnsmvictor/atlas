@@ -4,14 +4,14 @@ strong, b { font-weight: 600; }
 button { padding: 0; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; background: none; border: 0; }
 .page > h1 { display: none; }
 .skeleton--wall { height: 748px; border-radius: 24px; }
-.state { display: grid; justify-items: center; gap: 16px; padding: 64px 24px; background: var(--atlas-surface); border-radius: 24px; button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; background: var(--atlas-primary); border-radius: 14px; } }
+.state { display: grid; justify-items: center; gap: 16px; padding: 64px 24px; background: var(--atlas-surface); border-radius: 24px; button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; background: var(--atlas-primary-fill); border-radius: 14px; } }
 
 .wall { padding: 24px 32px 28px; color: #fff; background: #067546 url("/images/fundo-gabinete.webp") center / cover; border-radius: 24px; > header { display: flex; gap: clamp(28px, 9cqw, 108px); h2, span { color: #ddf3e8; font-size: 15px; font-weight: 500; line-height: 20px; } strong { display: block; font-size: 50px; line-height: 60px; letter-spacing: -1.6px; white-space: nowrap; } } }
 .cart { padding-top: 10px; b { display: block; margin-top: 3px; font-size: 20px; line-height: 27px; letter-spacing: -0.5px; } }
 .columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 34px 20px; margin-top: 24px; }
 article { display: flex; min-width: 0; flex-direction: column; }
 
-.plate { position: relative; display: flex; height: 76px; align-items: center; gap: 12px; padding: 0 16px 0 14px; color: var(--atlas-text); text-align: left; background: #fff; border-radius: 18px; box-shadow: 0 8px 18px #04170f4d; > app-icon { color: var(--atlas-text-muted); } }
+.plate { position: relative; display: flex; height: 76px; align-items: center; gap: 12px; padding: 0 16px 0 14px; color: var(--atlas-text); text-align: left; background: var(--atlas-sheet); border-radius: 18px; box-shadow: 0 8px 18px #04170f4d; > app-icon { color: var(--atlas-text-muted); } }
 .seal { display: grid; width: 42px; height: 42px; flex: none; place-items: center; border-radius: 13px; }
 .name { display: grid; min-width: 0; flex: 1; strong, small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } strong { font-size: 16px; line-height: 22px; } small { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; } }
 // A haste que prende a placa na esteira.

@@ -1,9 +1,10 @@
+@use "../../../../../styles/theme";
 :host { display: block; container-type: inline-size; font-size: 15px; line-height: 20px; }
 h1, h2, p, dl, dd { margin: 0; padding: 0; }
 button { font: inherit; font-weight: 600; letter-spacing: inherit; cursor: pointer; border: 0; &:disabled { cursor: wait; opacity: 0.7; } }
 .page > h1 { display: none; }
 .skeleton { height: 556px; border-radius: 28px; }
-.state { display: grid; justify-items: center; gap: 16px; padding: 64px 24px; background: var(--atlas-surface); border-radius: 24px; button { height: 48px; padding: 0 20px; color: #fff; background: var(--atlas-primary); border-radius: 14px; } }
+.state { display: grid; justify-items: center; gap: 16px; padding: 64px 24px; background: var(--atlas-surface); border-radius: 24px; button { height: 48px; padding: 0 20px; color: #fff; background: var(--atlas-primary-fill); border-radius: 14px; } }
 
 // ---------- Rotuladora ----------
 .labeler { --shadow: #04170f8c; --teeth: 8px; position: relative; display: flex; height: 556px; gap: 16px; padding: 32px; color: #fff; background: #056b40 url("/images/fundo-gabinete.webp") center / 100% 100%; border-radius: 28px; }
@@ -15,8 +16,8 @@ button { font: inherit; font-weight: 600; letter-spacing: inherit; cursor: point
 .wheel { transform-origin: 196px 196px; transition: transform var(--motion-object) var(--ease-object); }
 .chosen, .core { fill: #fff; }
 .core { filter: drop-shadow(0 10px 11px var(--shadow)); }
-.dial .chosen__letter { fill: var(--atlas-primary); font-size: 25.5px; font-weight: 700; }
-.dial .initial { fill: var(--atlas-primary); font-size: 127.4px; }
+.dial .chosen__letter { fill: var(--atlas-primary-fill); font-size: 25.5px; font-weight: 700; }
+.dial .initial { fill: var(--atlas-primary-fill); font-size: 127.4px; }
 
 .content { position: relative; min-width: 0; flex: 1; h2 { font-size: 34px; font-weight: 600; line-height: 41px; letter-spacing: -0.85px; } > p:not(.notice) { margin-top: 3px; color: #e3f6eb; font-weight: 500; } }
 .field { position: relative; height: 134px; margin-left: -28px; label { display: block; padding-left: 28px; color: #e3f6eb; font-weight: 500; } small { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding-left: 28px; color: #ffd2cc; font-size: 15px; font-weight: 600; line-height: 20px; } }
@@ -44,11 +45,12 @@ p + .field { margin-top: 42px; }
 dl { position: absolute; bottom: 30px; left: 0; display: flex; gap: 20px; > div:first-child { width: 200px; } dt { color: #e3f6eb; font-size: 14px; font-weight: 500; line-height: 19px; } dd { margin-top: 3px; font-size: 17px; font-weight: 600; line-height: 23px; white-space: nowrap; } }
 .notice { position: absolute; bottom: 106px; left: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; line-height: 22px; app-icon { flex: none; color: #8ff0bf; } }
 .notice--error { color: #ffd2cc; app-icon { color: inherit; } }
-.save { position: absolute; right: 0; bottom: 24px; display: flex; height: 48px; align-items: center; justify-content: center; gap: 8px; min-width: 192px; padding: 0 20px; color: var(--atlas-primary); background: #fff; border-radius: 14px; }
+.save { @include theme.on-light($ink: false); position: absolute; right: 0; bottom: 24px; display: flex; height: 48px; align-items: center; justify-content: center; gap: 8px; min-width: 192px; padding: 0 20px; color: var(--atlas-primary); background: var(--atlas-white); border-radius: 14px; }
 
-.danger, .access { display: flex; min-height: 96px; align-items: center; justify-content: space-between; gap: 20px; margin-top: 20px; padding: 24px 28px; background: var(--atlas-surface); border-radius: 24px; h2 { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; } p { margin-top: 4px; color: var(--atlas-text-muted); } button { display: flex; height: 48px; flex: none; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; color: #a81f16; background: #fce9e7; border-radius: 14px; } }
-.access { gap: 10px; > div { flex: 1; margin-right: 10px; } button { color: var(--atlas-text); background: #e3e9e6; } p.is-done { color: var(--atlas-primary); font-weight: 600; } }
-.access + .danger { margin-top: 14px; }
+.look, .danger, .access { display: flex; min-height: 96px; align-items: center; justify-content: space-between; gap: 20px; margin-top: 20px; padding: 24px 28px; background: var(--atlas-surface); border-radius: 24px; h2 { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; } p { margin-top: 4px; color: var(--atlas-text-muted); } button { display: flex; height: 48px; flex: none; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; color: var(--atlas-danger); background: var(--atlas-error-container); border-radius: 14px; } }
+.access { gap: 10px; > div { flex: 1; margin-right: 10px; } button { color: var(--atlas-text); background: var(--atlas-neutral); } p.is-done { color: var(--atlas-primary); font-weight: 600; } }
+.look + .access, .access + .danger { margin-top: 14px; }
+.look .segmented { position: relative; display: flex; gap: 2px; padding: 4px; background: var(--atlas-trough); border-radius: 14px; button { height: 42px; gap: 7px; padding: 0 16px; color: var(--atlas-text-muted); font-weight: 500; white-space: nowrap; background: none; border-radius: 11px; } [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; app-icon { color: var(--atlas-primary); } } }
 
 @container (max-width: 1040px) { dl { gap: 8px; > div:first-child { width: 175px; } } .save { min-width: 0; } }
 @container (max-width: 919px) {
@@ -66,7 +68,8 @@ dl { position: absolute; bottom: 30px; left: 0; display: flex; gap: 20px; > div:
   .notice { position: static; margin-top: 18px; }
   .save { position: static; width: 100%; margin-top: 29px; }
   .notice + .save { margin-top: 21px; }
-  .danger, .access { display: grid; justify-content: stretch; gap: 12px; margin-top: 14px; padding: 18px; border-radius: 22px; }
+  .look, .danger, .access { display: grid; justify-content: stretch; gap: 12px; margin-top: 14px; padding: 18px; border-radius: 22px; }
   .access > div { margin-right: 0; }
+  .look .segmented button { flex: 1 1 auto; padding: 0 8px; font-size: 14px; }
 }
 @media (min-width: 901px) { .page > h1 { display: none !important; } }

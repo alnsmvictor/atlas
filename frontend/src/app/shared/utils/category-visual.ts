@@ -4,10 +4,20 @@ import { mix, underWhiteText } from "./color";
 export interface CategoryVisual {
   icon: IconName;
   color: string;
+  /** A cor para ícone e texto: a mesma no claro, mais clara no escuro. */
+  ink: string;
   background: string;
 }
 
-const visual = (icon: IconName, color: string, background: string): CategoryVisual => ({ icon, color, background });
+/** No claro sai a própria cor. No escuro ela clareia, para aparecer sobre o painel. */
+export const inkOf = (color: string): string => (color === "#07804c" ? "var(--atlas-primary)" : `color-mix(in srgb, ${color}, #ffffff calc(var(--atlas-dark) * 0.45))`);
+
+const visual = (icon: IconName, color: string, background: string): CategoryVisual => ({
+  icon,
+  color,
+  ink: inkOf(color),
+  background: `color-mix(in srgb, ${background}, ${mix(color, "#131d18", 0.24)} var(--atlas-dark))`,
+});
 
 const RULES: [RegExp, CategoryVisual][] = [
   [/moradia|casa|aluguel|condominio|essencia|home|house|apartment/, visual("house-line-fill", "#3b6fe0", "#e9effc")],

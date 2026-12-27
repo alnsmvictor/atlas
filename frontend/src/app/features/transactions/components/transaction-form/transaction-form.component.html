@@ -113,7 +113,7 @@
             <span>Categoria</span>
             <span class="control" [class.control--sealed]="categoryVisual()">
               @if (categoryVisual(); as visual) {
-                <span class="control__seal" [style.color]="visual.color" [style.background]="visual.background"><app-icon [name]="visual.icon" [size]="16" /></span>
+                <span class="control__seal" [style.color]="visual.ink" [style.background]="visual.background"><app-icon [name]="visual.icon" [size]="16" /></span>
               }
               <select formControlName="categoryId" [class.is-empty]="!value().categoryId">
                 <option value="">Sem categoria</option>

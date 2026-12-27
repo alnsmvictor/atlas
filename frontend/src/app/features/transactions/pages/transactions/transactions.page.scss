@@ -21,7 +21,7 @@ button:disabled { cursor: default; opacity: 0.5; }
   > div { display: flex; align-items: center; gap: 11px; color: var(--atlas-text-muted); font-weight: 500; }
   > strong { font-size: 32px; line-height: 38px; letter-spacing: -1.2px; white-space: nowrap; }
 }
-.summary__seal { display: grid; width: 36px; height: 36px; flex: none; place-items: center; color: #4c5b54; background: var(--atlas-background); border-radius: 12px; }
+.summary__seal { display: grid; width: 36px; height: 36px; flex: none; place-items: center; color: var(--atlas-icon-strong); background: var(--atlas-background); border-radius: 12px; }
 .summary__income .summary__seal { color: var(--atlas-primary); background: var(--atlas-primary-soft); }
 .summary__result { color: #fff; background: #07804c url("/images/fundo-resultado.webp") center / 102% 104%; > div { color: #fff; } .summary__seal { color: #fff; background: #ffffff24; } }
 
@@ -49,7 +49,7 @@ button:disabled { cursor: default; opacity: 0.5; }
   gap: 2px;
   padding: 4px;
   position: relative;
-  background: #e3e9e6;
+  background: var(--atlas-trough);
   border-radius: 14px;
   button { padding: 0 13px; color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; background: none; border-radius: 11px; }
   [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; }
@@ -80,7 +80,7 @@ button:disabled { cursor: default; opacity: 0.5; }
   > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px; }
   h2 { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; white-space: nowrap; }
   header div { display: flex; gap: 8px; }
-  header button { display: flex; height: 38px; align-items: center; gap: 7px; padding: 0 13px; font-size: 14px; font-weight: 600; background: var(--atlas-background); border-radius: 12px; app-icon { color: #4c5b54; } }
+  header button { display: flex; height: 38px; align-items: center; gap: 7px; padding: 0 13px; font-size: 14px; font-weight: 600; background: var(--atlas-background); border-radius: 12px; app-icon { color: var(--atlas-icon-strong); } }
 }
 
 .days { position: relative; --pill-color: var(--atlas-primary-soft); --pill-radius: 16px; }
@@ -109,7 +109,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .more { display: flex; height: 46px; flex: none; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; background: var(--atlas-background); border-radius: 14px; app-icon { color: var(--atlas-text-muted); } }
 .skeleton--value { width: 180px; height: 28px; margin: 5px 0; border-radius: 10px; }
 .loading > div { display: flex; height: 70px; align-items: center; gap: 14px; padding: 0 12px; .skeleton { height: 16px; border-radius: 8px; } .skeleton:nth-child(1) { width: 32px; height: 40px; } .skeleton:nth-child(2) { width: 42px; height: 42px; border-radius: 13px; } .skeleton:nth-child(3) { max-width: 220px; flex: 1; } .skeleton:nth-child(4) { width: 90px; margin-left: auto; } }
-.state { display: grid; justify-items: center; gap: 16px; padding: 56px 24px; color: var(--atlas-text-muted); text-align: center; button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; background: var(--atlas-primary); border-radius: 14px; } }
+.state { display: grid; justify-items: center; gap: 16px; padding: 56px 24px; color: var(--atlas-text-muted); text-align: center; button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; background: var(--atlas-primary-fill); border-radius: 14px; } }
 
 // No computador a página não cresce: a lista e o recibo dividem a altura que sobra e a rolagem fica dentro da lista.
 @media (min-width: 1181px) {
@@ -119,7 +119,7 @@ button:disabled { cursor: default; opacity: 0.5; }
   .list { min-height: 0; padding-right: 6px; > header { padding-right: 22px; } }
   .scroller { min-height: 0; flex: 1; overflow: hidden auto; padding-right: 4px; scrollbar-gutter: stable; scrollbar-color: #c3cdc8 transparent; scrollbar-width: thin; }
 
-  .row--selected, .row--selected:hover { background: none; .row__seal { background: #fff !important; } }
+  .row--selected, .row--selected:hover { background: none; .row__seal { background: var(--atlas-surface) !important; } }
 }
 
 @media (max-width: 1180px) {
@@ -152,7 +152,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 
   .search { min-width: 0; padding: 0 14px; }
   .filters { gap: 14px 10px; }
-  .filters__toggle { display: flex; height: 46px; align-items: center; gap: 8px; padding: 0 14px; font-weight: 600; background: var(--atlas-surface); border-radius: 14px; span { min-width: 20px; color: #fff; font-size: 13px; background: var(--atlas-primary); border-radius: 10px; } }
+  .filters__toggle { display: flex; height: 46px; align-items: center; gap: 8px; padding: 0 14px; font-weight: 600; background: var(--atlas-surface); border-radius: 14px; span { min-width: 20px; color: #fff; font-size: 13px; background: var(--atlas-primary-fill); border-radius: 10px; } }
   .segmented { width: 100%; justify-content: space-between; button { padding: 0 10px; } }
   .filters__selects { display: none; width: 100%; flex-direction: column; &.is-open { display: flex; } }
   .select select { width: 100%; max-width: none; }

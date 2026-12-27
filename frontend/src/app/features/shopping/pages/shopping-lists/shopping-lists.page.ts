@@ -5,7 +5,7 @@ import { ShoppingList } from "../../../../core/models/shopping.model";
 import { ShoppingService } from "../../../../core/services/shopping.service";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
 import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
-import { getCategoryVisual, solidColor } from "../../../../shared/utils/category-visual";
+import { getCategoryVisual, inkOf, solidColor } from "../../../../shared/utils/category-visual";
 import { money } from "../../../../shared/utils/finance";
 import { ShoppingListFormComponent } from "../../components/shopping-list-form/shopping-list-form.component";
 import { itemCount, itemsIn, onList, plainMoney, priceOf, rememberList, roomIn, sumOf } from "../../utils/shopping";
@@ -44,7 +44,7 @@ export class ShoppingListsPage implements OnInit {
       return {
         list,
         icon: visual.icon,
-        color: solidColor(visual),
+        color: inkOf(solidColor(visual)),
         background: visual.background,
         detail: `${itemCount(list.items.length)}, ${list.category.name}`,
         items: items.map((item) => ({ id: item.id, name: item.name, value: priceOf(item)!, price: plainMoney(priceOf(item)!), inCart: item.status === "IN_CART" })),

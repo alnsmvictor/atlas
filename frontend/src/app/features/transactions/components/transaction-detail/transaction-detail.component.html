@@ -7,7 +7,7 @@
   <article class="receipt">
     <div class="receipt__main">
       <div class="receipt__title">
-        <span class="seal" [style.color]="visual().color" [style.background]="visual().background"><app-icon [name]="visual().icon" [size]="25" /></span>
+        <span class="seal" [style.color]="visual().ink" [style.background]="visual().background"><app-icon [name]="visual().icon" [size]="25" /></span>
         <div><h2>{{ transaction().description }}</h2><p>{{ type() }}</p></div>
         <button class="square square--soft" type="button" aria-label="Fechar detalhe" (click)="closed.emit()"><app-icon name="x-bold" [size]="17" /></button>
       </div>
