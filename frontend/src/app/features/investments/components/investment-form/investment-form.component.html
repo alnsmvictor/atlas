@@ -1,0 +1,95 @@
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="investment-form-title">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
+
+  <form class="window" [formGroup]="form" (ngSubmit)="submit()" [style.--d]="caliper().size" [style.--before]="caliper().before" [style.--below]="caliper().below">
+    <header class="mobile-top">
+      <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      <strong>{{ isEdit() ? "Editar investimento" : "Novo investimento" }}</strong>
+    </header>
+
+    <aside aria-hidden="true">
+      @if (!caliper().size) { <p class="hint">O tamanho aparece quando você informa o valor atual.</p> }
+      @if (caliper().before) { <i class="before"></i> }
+      <div class="slice" [class.is-small]="caliper().size < 300" [style.background]="value().color" [style.--shell]="caliper().shell + 'px'" [style.--wood]="caliper().wood">
+        <i class="gain"></i><i class="wood"></i>
+        <div>
+          @if (caliper().showsIcon) { <app-icon [name]="caliper().icon" [size]="38" /> }
+          @if (caliper().showsText) { @if (value().name.trim(); as name) { <strong>{{ name }}</strong> } <b [class.is-loss]="caliper().gain < 0" [class.is-rich]="caliper().wood < 0.5">{{ asPercent(caliper().percentage) }}</b> }
+        </div>
+      </div>
+      <svg class="jaw" viewBox="0 0 96 424"><path d="M0 0h96v84q-50 20-56 106l-10 210q-4 24-30 24z" /></svg>
+      <i class="bar"></i>
+      <div class="rule">
+        <span>Valor atual</span>
+        @for (tick of caliper().ticks; track $index) { <i [class.is-big]="tick.isBig" [class.is-covered]="tick.at > caliper().size - 34 && tick.at < caliper().size + 190" [class.is-far]="tick.at > 480 || (tick.at > caliper().size && tick.at < caliper().size + 118)" [style.--at]="tick.at">@if (tick.label) { <b>{{ tick.label }}</b> }</i> }
+      </div>
+      <div class="cursor"><span>Vale hoje</span><strong [appCountUp]="value().currentAmount" [countFormat]="asMoney" [countDuration]="240"></strong></div>
+    </aside>
+
+    <section class="paper">
+      @if (caliper().size) {
+        <div class="result">
+          <p><i></i><span>Investido</span><strong>{{ asMoney(value().investedAmount) }}</strong></p>
+          <p [class.is-loss]="caliper().gain < 0"><i></i><span>{{ caliper().gain < 0 ? "Perdeu" : "Rendeu" }}</span><strong>{{ asMoney(caliper().gain < 0 ? -caliper().gain : caliper().gain) }}</strong></p>
+        </div>
+      }
+      <header class="paper__top">
+        <h2 id="investment-form-title">{{ isEdit() ? "Editar investimento" : "Novo investimento" }}</h2>
+        <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      </header>
+      @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
+
+      <label class="field" [class.field--invalid]="wasSubmitted() && nameError()">
+        <span>Nome</span>
+        <span class="control"><input #nameInput type="text" formControlName="name" maxlength="60" placeholder="Ex: Reserva CDI" autocomplete="off" /></span>
+        @if (wasSubmitted() && nameError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+      </label>
+      <div class="field">
+        <span>Tipo</span>
+        <div class="options" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Tipo">@for (type of types; track type.value) { <button type="button" [attr.aria-pressed]="value().type === type.value" (click)="form.controls.type.setValue(type.value)">{{ type.label }}</button> }</div>
+      </div>
+      @if (isEdit()) {
+        <div class="field">
+          <span>Status</span>
+          <div class="options" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Status">@for (status of statuses; track status.value) { <button type="button" [attr.aria-pressed]="value().status === status.value" (click)="form.controls.status.setValue(status.value)">{{ status.label }}</button> }</div>
+        </div>
+      }
+      <div class="fields">
+        <label class="field"><span>Valor investido</span><span class="control">R$ <input appMoneyInput formControlName="investedAmount" /></span></label>
+        <label class="field"><span>Valor atual</span><span class="control">R$ <input appMoneyInput formControlName="currentAmount" /></span></label>
+      </div>
+      <div class="fields fields--three">
+        <label class="field whole" [class.field--invalid]="wasSubmitted() && dateError()">
+          <span>Data do investimento</span><span class="control control--date"><input type="date" formControlName="investmentDate" /><app-icon name="calendar-blank-fill" [size]="18" /></span>
+          @if (wasSubmitted() && dateError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+        </label>
+        <label class="field"><span>Vencimento</span><span class="control control--date"><input type="date" formControlName="maturityDate" [class.is-empty]="!value().maturityDate" /><app-icon name="calendar-blank-fill" [size]="18" /></span></label>
+        <label class="field"><span>Liquidez</span><span class="control"><input type="text" formControlName="liquidity" maxlength="40" placeholder="Ex: D+1" autocomplete="off" /></span></label>
+      </div>
+      <div class="fields fields--stack">
+        <label class="field"><span>Instituição ou corretora</span><span class="control"><input type="text" formControlName="institution" maxlength="60" placeholder="Ex: XP" autocomplete="off" /></span></label>
+        <label class="field"><span>Conta vinculada</span><span class="control"><select formControlName="accountId"><option value="">Nenhuma</option>@for (account of accounts(); track account.id) { <option [value]="account.id">{{ account.name }}</option> }</select><app-icon name="caret-down-bold" [size]="13" /></span></label>
+      </div>
+      <div class="fields fields--index" [class.has-rate]="value().indexType !== 'NONE'">
+        <div class="field">
+          <span>Indexador</span>
+          <div class="options" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Indexador">@for (index of indexes; track index.value) { <button type="button" [attr.aria-pressed]="value().indexType === index.value" (click)="selectIndex(index.value)">{{ index.label }}</button> }</div>
+        </div>
+        @if (value().indexType !== "NONE") { <label class="field" animate.enter="fade-enter"><span>Percentual</span><span class="control control--rate"><input type="number" min="0" step="any" inputmode="decimal" formControlName="indexPercent" placeholder="0" />%</span></label> }
+      </div>
+      <div class="fields fields--three">
+        <label class="field"><span>Quantidade</span><span class="control"><input type="number" min="0" step="any" inputmode="decimal" formControlName="quantity" placeholder="0" /></span></label>
+        <label class="field"><span>Preço médio</span><span class="control">R$ <input appMoneyInput formControlName="averagePrice" [class.is-empty]="!value().averagePrice" /></span></label>
+        <label class="field whole"><span>Observações</span><span class="control"><input type="text" formControlName="notes" maxlength="200" placeholder="Detalhes opcionais" autocomplete="off" /></span></label>
+      </div>
+      <div class="look">
+        <div class="field"><span>Ícone</span><div class="icons" role="group" aria-label="Ícone">@for (option of icons; track option.value) { <button type="button" [attr.aria-label]="option.label" [attr.aria-pressed]="value().icon === option.value" (click)="form.controls.icon.setValue(option.value)"><app-icon [name]="option.icon" [size]="20" /></button> }</div></div>
+        <div class="field"><span>Cor</span><div class="colors" role="group" aria-label="Cor">@for (color of colors; track color) { <button type="button" [style.background]="color" [style.color]="inkOn(color)" [attr.aria-label]="'Cor ' + color" [attr.aria-pressed]="value().color === color.toLowerCase()" (click)="form.controls.color.setValue(color.toLowerCase())">@if (value().color === color.toLowerCase()) { <app-icon name="check-bold" [size]="18" /> }</button> }</div></div>
+      </div>
+      <div class="actions">
+        <button class="button" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
+        <button class="button button--primary" type="submit" [class.is-off]="wasSubmitted() && isInvalid()" [disabled]="isSaving()">{{ isSaving() ? "Salvando…" : "Salvar investimento" }}</button>
+      </div>
+    </section>
+  </form>
+</div>

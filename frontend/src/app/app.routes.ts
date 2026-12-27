@@ -78,6 +78,7 @@ export const routes: Routes = [
       },
       {
         path: "investments",
+        data: { title: "Investimentos" },
         loadComponent: () =>
           import("./features/investments/pages/investments/investments.page").then(
             (m) => m.InvestmentsPage,

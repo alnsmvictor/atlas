@@ -1,0 +1,107 @@
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="investment-action-title">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
+
+  <form class="window" [class]="'window window--' + action()" [formGroup]="form" (ngSubmit)="submit()">
+    <header class="mobile-top">
+      <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      <div><strong>{{ text().title }}</strong><span>{{ investment().name }}</span></div>
+    </header>
+
+    @let drawing = slice();
+    <aside aria-hidden="true">
+      <svg class="art" viewBox="-300 -300 600 600">
+        <defs>
+          <clipPath id="crack-left"><polygon [attr.points]="crack.left" /></clipPath>
+          <clipPath id="crack-right"><polygon [attr.points]="crack.right" /></clipPath>
+          @if (drawing.wedge; as wedge) {
+            <clipPath id="wedge-piece"><polygon [attr.points]="wedge.piece" /></clipPath>
+            <clipPath id="wedge-rest"><polygon [attr.points]="wedge.rest" /></clipPath>
+          }
+        </defs>
+        @if (drawing.before) { <circle class="before" [class.is-error]="action() === 'withdraw'" [attr.r]="drawing.before" /> }
+
+        @if (action() === "delete") {
+          @for (side of ["left", "right"]; track side) {
+            <g [class]="'half half--' + side"><g [attr.clip-path]="'url(#crack-' + side + ')'">
+              <circle [attr.r]="drawing.shell" [attr.fill]="color()" />
+              @for (circle of drawing.circles; track circle.key) { <circle [class.is-wood]="circle.isWood" [attr.r]="circle.radius" [attr.fill]="circle.color" /> }
+              @for (radius of grain; track radius) { <circle class="grain" [attr.r]="radius" /> }
+            </g></g>
+          }
+        } @else if (drawing.wedge) {
+          @for (part of ["rest", "piece"]; track part) {
+            <g [class]="'part part--' + part"><g [attr.clip-path]="'url(#wedge-' + part + ')'">
+              <circle [attr.r]="drawing.shell" [attr.fill]="color()" />
+              @for (circle of drawing.circles; track circle.key) { <circle [class.is-wood]="circle.isWood" [attr.r]="circle.radius" [attr.fill]="circle.color" /> }
+            </g></g>
+          }
+        } @else {
+          @for (half of drawing.halves; track half.isTop) {
+            <g class="ring" [class.ring--top]="half.isTop" [class.is-closed]="!half.wood"><path [attr.d]="half.shell" [attr.fill]="color()" />@if (half.wood) { <path class="is-wood" [attr.d]="half.wood" fill="#fff1d2" /> }</g>
+          }
+          <g class="core">
+            @if (!drawing.halves) { <circle [attr.r]="drawing.shell" [attr.fill]="color()" /> }
+            @for (circle of drawing.circles; track circle.key) { <circle [class.is-wood]="circle.isWood" [attr.r]="circle.radius" [attr.fill]="circle.color" /> }
+          </g>
+        }
+      </svg>
+
+      @if (drawing.lens; as lens) {
+        <div class="lens">
+          <i></i>
+          <svg viewBox="0 0 256 256">
+            <defs><clipPath id="lens-glass"><circle cx="128" cy="128" r="128" /></clipPath></defs>
+            <g clip-path="url(#lens-glass)">
+              <rect width="256" height="256" fill="#0e2b1e" />
+              <circle cx="128" cy="2294.5" r="2240" [attr.fill]="color()" />
+              @for (band of lens; track $index) { <circle cx="128" [attr.cy]="band.y + 2215" r="2215" [attr.fill]="band.color" /> }
+              <circle cx="128" [attr.cy]="(lens.length ? 202.5 : 80) + 2093" r="2093" fill="#ddb27a" />
+            </g>
+            <circle cx="128" cy="128" r="132" fill="none" stroke="#c1d0c8" stroke-width="10" />
+          </svg>
+          @for (band of lens; track $index) { <b [style.top.%]="(band.y + band.height / 2) / 2.56" [style.color]="band.ink">{{ band.text }}</b> }
+          <b class="lens__base" [style.top.%]="lens.length ? 86.5 : 62">Investido</b>
+        </div>
+      }
+      @if (action() !== "delete") {
+        @if (drawing.piece; as piece) { @if ((drawing.part ?? 0) >= 0.13) { <p class="label label--piece" [class.is-centered]="(drawing.part ?? 0) > 0.72"><span>{{ piece.label }}</span><strong>{{ piece.value }}</strong></p> } }
+        @if (!((drawing.part ?? 0) > 0.72)) { <p class="label" [class.label--rest]="drawing.part" [class.is-centered]="(drawing.part ?? 0) < 0.13"><span>{{ drawing.main.label }}</span><strong>{{ drawing.main.value }}</strong></p> }
+      }
+      @if (drawing.tag; as tag) { <p class="tag" [class.is-loss]="tag.isLoss" animate.enter="fade-enter">{{ tag.text }}</p> }
+    </aside>
+
+    <section class="paper">
+      <header>
+        <div><h2 id="investment-action-title">{{ text().title }}</h2><p>{{ investment().name }}</p></div>
+        <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      </header>
+      @if (action() === "delete") { <p class="warning">O histórico de aportes deste investimento também será removido.</p> }
+      @if (action() === "withdraw") { <div class="rows"><p><span>Valor disponível para resgate</span><strong>{{ available() }}</strong></p></div> }
+      @if (action() !== "delete") {
+        <label class="field" [class.field--invalid]="amountError()">
+          <span>{{ text().field }}</span>
+          <span class="control control--money">R$ <input #start appMoneyInput formControlName="amount" /></span>
+          @if (amountError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+        </label>
+        @if (action() !== "value") {
+          <label class="field" [class.field--invalid]="wasSubmitted() && dateError()">
+            <span>Data</span><span class="control control--date"><input type="date" formControlName="date" /><app-icon name="calendar-blank-fill" [size]="18" /></span>
+            @if (wasSubmitted() && dateError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+          </label>
+          <label class="field"><span>Observação</span><span class="control"><input type="text" formControlName="notes" maxlength="200" placeholder="Detalhes opcionais" autocomplete="off" /></span></label>
+        }
+      }
+      @if (rows().length) { <div class="rows">@for (row of rows(); track row.label) { <p [class]="'is-' + (row.tone ?? 'plain')"><span>{{ row.label }}</span><strong>{{ row.value }}</strong></p> }</div> }
+      @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
+      <div class="actions">
+        @if (action() === "delete") {
+          <button #start class="button button--short" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
+          <button class="button button--danger" type="submit" [disabled]="isSaving()">{{ isSaving() ? text().working : text().confirm }}</button>
+        } @else {
+          <button class="button" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
+          <button class="button button--primary" type="submit" [disabled]="isSaving()">{{ isSaving() ? text().working : text().confirm }}</button>
+        }
+      </div>
+    </section>
+  </form>
+</div>

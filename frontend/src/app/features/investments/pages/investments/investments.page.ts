@@ -1,770 +1,182 @@
-import { CommonModule } from "@angular/common";
 import { Component, OnInit, computed, inject, signal } from "@angular/core";
-import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
-import { finalize, forkJoin } from "rxjs";
+import { finalize } from "rxjs";
 import { Account } from "../../../../core/models/account.model";
-import {
-  AddContributionRequest,
-  CreateInvestmentRequest,
-  Investment,
-  InvestmentContribution,
-  InvestmentContributionType,
-  InvestmentDistributionItem,
-  InvestmentIndexType,
-  InvestmentStatus,
-  InvestmentSummary,
-  InvestmentType,
-  UpdateInvestmentRequest,
-} from "../../../../core/models/investment.model";
+import { Investment, InvestmentContribution, InvestmentType } from "../../../../core/models/investment.model";
 import { AccountsService } from "../../../../core/services/accounts.service";
 import { InvestmentsService } from "../../../../core/services/investments.service";
+import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
+import { MotionService } from "../../../../shared/motion/motion";
+import { SlidingPillDirective } from "../../../../shared/motion/sliding-pill.directive";
+import { inkOn } from "../../../../shared/utils/color";
+import { money, toNumber } from "../../../../shared/utils/finance";
+import { EmptyGroundComponent } from "../../components/empty-ground/empty-ground.component";
+import { InvestmentAction, InvestmentActionComponent } from "../../components/investment-action/investment-action.component";
+import { InvestmentDetailComponent } from "../../components/investment-detail/investment-detail.component";
+import { InvestmentFormComponent } from "../../components/investment-form/investment-form.component";
+import { INVESTMENT_TYPES, NARROW_PLAN, WIDE_PLAN, investmentVisual, pack, share, signedMoney, signedPercent, statusName, summaryOf, typeName } from "../../utils/investment";
 
-type InvestmentPeriod = "1M" | "3M" | "6M" | "1A" | "ALL";
-type InvestmentCategory = InvestmentType | "ALL";
-type InvestmentSort = "VALUE_DESC" | "RETURN_DESC" | "RETURN_ASC" | "NAME_ASC";
-type InvestmentModalMode = "create" | "edit";
-type InvestmentActionMode = "CONTRIBUTION" | "WITHDRAWAL" | "VALUE";
+type Filter = InvestmentType | "ALL";
+type Sort = "value" | "best" | "worst" | "name";
 
-interface AllocationViewModel {
-  type: InvestmentType;
-  label: string;
-  amount: number;
-  percentage: number;
-  color: string;
-}
+/** Mais que isso não cabe na mesa; todos continuam na lista. */
+const ON_BOARD = 12;
+const sizeName = (size: number): string => (size >= 280 ? "xl" : size >= 170 ? "l" : size >= 112 ? "m" : size >= 92 ? "s" : size >= 80 ? "xs" : "icon");
 
 @Component({
   selector: "app-investments-page",
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [IconComponent, CountUpDirective, SlidingPillDirective, EmptyGroundComponent, InvestmentActionComponent, InvestmentDetailComponent, InvestmentFormComponent],
   templateUrl: "./investments.page.html",
   styleUrl: "./investments.page.scss",
 })
 export class InvestmentsPage implements OnInit {
-  private readonly accountsService = inject(AccountsService);
   private readonly investmentsService = inject(InvestmentsService);
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly accountsService = inject(AccountsService);
+  private readonly motion = inject(MotionService);
 
   readonly investments = signal<Investment[]>([]);
   readonly accounts = signal<Account[]>([]);
-  readonly summary = signal<InvestmentSummary>({
-    totalInvested: 0,
-    currentPortfolioValue: 0,
-    totalYield: 0,
-    profitability: 0,
-    activeInvestments: 0,
-  });
-  readonly distribution = signal<InvestmentDistributionItem[]>([]);
-  readonly selectedInvestment = signal<Investment | null>(null);
-  readonly selectedContributions = signal<InvestmentContribution[]>([]);
-  readonly investmentToDelete = signal<Investment | null>(null);
-  readonly selectedPeriod = signal<InvestmentPeriod>("6M");
-  readonly selectedCategory = signal<InvestmentCategory>("ALL");
-  readonly selectedSort = signal<InvestmentSort>("VALUE_DESC");
-  readonly mode = signal<InvestmentModalMode>("create");
-  readonly actionMode = signal<InvestmentActionMode | null>(null);
-  readonly listLimit = signal(6);
-  readonly historyLimit = signal(5);
-  readonly isLoading = signal(false);
-  readonly isSubmitting = signal(false);
-  readonly isDeleting = signal(false);
-  readonly isActionSubmitting = signal(false);
-  readonly isInvestmentModalOpen = signal(false);
+  readonly history = signal<InvestmentContribution[] | null>(null);
+  readonly hasLoaded = signal(false);
   readonly errorMessage = signal("");
-  readonly modalErrorMessage = signal("");
-  readonly actionErrorMessage = signal("");
-  readonly deleteErrorMessage = signal("");
+  readonly isFirstVisit = this.motion.firstVisit("investimentos");
 
-  readonly periods: Array<{ value: InvestmentPeriod; label: string }> = [
-    { value: "1M", label: "1M" },
-    { value: "3M", label: "3M" },
-    { value: "6M", label: "6M" },
-    { value: "1A", label: "1A" },
-    { value: "ALL", label: "Tudo" },
+  readonly filter = signal<Filter>("ALL");
+  readonly sort = signal<Sort>("value");
+  readonly selectedId = signal<string | null>(null);
+  readonly origin = signal<DOMRect | null>(null);
+  readonly screen = signal<"none" | "detail" | "form" | InvestmentAction>("none");
+
+  readonly filters: { value: Filter; label: string }[] = [{ value: "ALL", label: "Todos" }, ...INVESTMENT_TYPES];
+  readonly sorts: { value: Sort; label: string }[] = [
+    { value: "value", label: "Maior valor" },
+    { value: "best", label: "Rendeu mais" },
+    { value: "worst", label: "Rendeu menos" },
+    { value: "name", label: "Nome" },
   ];
+  readonly asMoney = money;
+  readonly asSignedMoney = signedMoney;
+  readonly asSignedPercent = signedPercent;
 
-  readonly categories: Array<{ value: InvestmentCategory; label: string }> = [
-    { value: "ALL", label: "Todos" },
-    { value: "FIXED_INCOME", label: "Renda fixa" },
-    { value: "STOCK", label: "Acoes" },
-    { value: "FII", label: "FIIs" },
-    { value: "FUND", label: "Fundos" },
-    { value: "CRYPTO", label: "Cripto" },
-    { value: "TREASURY", label: "Tesouro" },
-    { value: "OTHER", label: "Outros" },
-  ];
+  readonly selected = computed(() => this.investments().find((investment) => investment.id === this.selectedId()) ?? null);
+  readonly action = computed<InvestmentAction | null>(() => {
+    const screen = this.screen();
+    return screen === "none" || screen === "detail" || screen === "form" ? null : screen;
+  });
+  private readonly active = computed(() => this.investments().filter((investment) => investment.status === "ACTIVE").sort((first, second) => toNumber(second.currentAmount) - toNumber(first.currentAmount)));
 
-  readonly sortOptions: Array<{ value: InvestmentSort; label: string }> = [
-    { value: "VALUE_DESC", label: "Maior valor" },
-    { value: "RETURN_DESC", label: "Maior rentabilidade" },
-    { value: "RETURN_ASC", label: "Menor rentabilidade" },
-    { value: "NAME_ASC", label: "Nome" },
-  ];
-
-  readonly typeOptions: Array<{ value: InvestmentType; label: string }> = [
-    { value: "FIXED_INCOME", label: "Renda fixa" },
-    { value: "STOCK", label: "Acao" },
-    { value: "FII", label: "FII" },
-    { value: "FUND", label: "Fundo" },
-    { value: "CRYPTO", label: "Cripto" },
-    { value: "TREASURY", label: "Tesouro" },
-    { value: "OTHER", label: "Outros" },
-  ];
-
-  readonly indexerOptions: Array<{ value: InvestmentIndexType; label: string }> = [
-    { value: "NONE", label: "Nenhum" },
-    { value: "CDI", label: "CDI" },
-    { value: "SELIC", label: "SELIC" },
-    { value: "IPCA", label: "IPCA" },
-    { value: "PREFIXED", label: "Prefixado" },
-  ];
-
-  readonly statusOptions: Array<{ value: InvestmentStatus; label: string }> = [
-    { value: "ACTIVE", label: "Ativo" },
-    { value: "REDEEMED", label: "Resgatado" },
-    { value: "CLOSED", label: "Encerrado" },
-  ];
-
-  readonly colorOptions = ["#22C55E", "#006E2F", "#3B82F6", "#8B5CF6", "#F59E0B", "#0F172A"];
-  readonly iconOptions = ["monitoring", "savings", "show_chart", "apartment", "currency_bitcoin", "account_balance"];
-
-  readonly investmentForm = this.formBuilder.nonNullable.group({
-    accountId: [""],
-    name: ["", [Validators.required, Validators.minLength(2)]],
-    type: ["FIXED_INCOME" as InvestmentType, [Validators.required]],
-    institution: [""],
-    investedAmount: [0, [Validators.required, Validators.min(0)]],
-    currentAmount: [0, [Validators.min(0)]],
-    investmentDate: ["", [Validators.required]],
-    indexType: ["NONE" as InvestmentIndexType],
-    indexPercent: [100, [Validators.min(0)]],
-    maturityDate: [""],
-    liquidity: [""],
-    quantity: [0, [Validators.min(0)]],
-    averagePrice: [0, [Validators.min(0)]],
-    notes: [""],
-    status: ["ACTIVE" as InvestmentStatus, [Validators.required]],
-    color: ["#22C55E"],
-    icon: ["monitoring"],
+  readonly totals = computed(() => {
+    const current = this.active().reduce((sum, investment) => sum + toNumber(investment.currentAmount), 0);
+    const invested = this.active().reduce((sum, investment) => sum + toNumber(investment.investedAmount), 0);
+    const gain = current - invested;
+    return { current, invested, gain, percentage: invested > 0 ? (gain / invested) * 100 : 0 };
   });
 
-  readonly actionForm = this.formBuilder.nonNullable.group({
-    amount: [0, [Validators.required, Validators.min(0.01)]],
-    referenceDate: [this.toDateInput(new Date()), [Validators.required]],
-    notes: [""],
-  });
-
-  readonly valueForm = this.formBuilder.nonNullable.group({
-    currentAmount: [0, [Validators.required, Validators.min(0)]],
-  });
-
-  readonly allocation = computed<AllocationViewModel[]>(() =>
-    this.distribution()
-      .map((item) => ({
-        ...item,
-        label: this.getTypeLabel(item.type),
-        color: this.getTypeColor(item.type),
-      }))
-      .sort((first, second) => second.percentage - first.percentage)
-  );
-
-  readonly filteredInvestments = computed(() => {
-    const category = this.selectedCategory();
-    const investments = category === "ALL"
-      ? [...this.investments()]
-      : this.investments().filter((investment) => investment.type === category);
-
-    return investments.sort((first, second) => {
-      switch (this.selectedSort()) {
-        case "RETURN_DESC":
-          return second.profitability - first.profitability;
-        case "RETURN_ASC":
-          return first.profitability - second.profitability;
-        case "NAME_ASC":
-          return first.name.localeCompare(second.name);
-        case "VALUE_DESC":
-          return this.toNumber(second.currentAmount) - this.toNumber(first.currentAmount);
-      }
+  readonly slices = computed(() => {
+    const shown = this.active().slice(0, ON_BOARD);
+    const amounts = shown.map((investment) => ({ current: toNumber(investment.currentAmount), invested: toNumber(investment.investedAmount) }));
+    const wide = pack(amounts, WIDE_PLAN);
+    const narrow = pack(amounts, NARROW_PLAN);
+    return shown.map((investment, index) => {
+      const { current, invested } = amounts[index];
+      return {
+        investment,
+        ...investmentVisual(investment),
+        shortName: investment.name.split(" ")[0],
+        value: money(current),
+        percentage: signedPercent(investment.profitability),
+        isLoss: investment.profitability < 0,
+        gains: current > invested,
+        wood: Math.min(1, share(invested, current || 1)),
+        wide: { ...wide[index], kind: sizeName(wide[index].size) },
+        narrow: { ...narrow[index], kind: sizeName(narrow[index].size) },
+      };
     });
   });
+  readonly hidden = computed(() => Math.max(0, this.active().length - ON_BOARD));
 
-  readonly visibleInvestments = computed(() => this.filteredInvestments().slice(0, this.listLimit()));
-  readonly visibleContributions = computed(() => this.selectedContributions().slice(0, this.historyLimit()));
+  readonly rows = computed(() => {
+    const total = this.totals().current;
+    const filter = this.filter();
+    const order: Record<Sort, (first: Investment, second: Investment) => number> = {
+      value: (first, second) => toNumber(second.currentAmount) - toNumber(first.currentAmount),
+      best: (first, second) => second.profitability - first.profitability,
+      worst: (first, second) => first.profitability - second.profitability,
+      name: (first, second) => first.name.localeCompare(second.name, "pt-BR"),
+    };
+    return this.investments()
+      .filter((investment) => filter === "ALL" || investment.type === filter)
+      .sort((first, second) => Number(first.status !== "ACTIVE") - Number(second.status !== "ACTIVE") || order[this.sort()](first, second))
+      .map((investment) => {
+        const visual = investmentVisual(investment);
+        const current = toNumber(investment.currentAmount);
+        const isActive = investment.status === "ACTIVE";
+        const part = isActive ? `${(total > 0 ? (current / total) * 100 : 0).toFixed(1).replace(".", ",")}%` : "–";
+        return {
+          investment,
+          icon: visual.icon,
+          color: isActive ? visual.color : "#84928b",
+          ink: isActive ? inkOn(visual.color) : "#ffffff",
+          summary: summaryOf(investment),
+          short: `${typeName(investment.type)}, ${isActive ? part : statusName(investment.status)}`,
+          part,
+          invested: money(toNumber(investment.investedAmount)),
+          current: money(current),
+          gain: signedMoney(current - toNumber(investment.investedAmount)),
+          percentage: signedPercent(investment.profitability),
+          isLoss: investment.profitability < 0,
+        };
+      });
+  });
 
   ngOnInit(): void {
-    this.loadAccounts();
-    this.loadPageData();
+    this.load();
+    this.accountsService.getAll().subscribe({ next: (accounts) => this.accounts.set(accounts), error: () => undefined });
   }
 
-  loadPageData(selectedInvestmentId?: string): void {
-    this.isLoading.set(true);
+  load(): void {
     this.errorMessage.set("");
-
-    forkJoin({
-      investments: this.investmentsService.getAll(),
-      summary: this.investmentsService.getSummary(),
-      distribution: this.investmentsService.getDistribution(),
-    }).pipe(
-      finalize(() => {
-        this.isLoading.set(false);
-      })
-    ).subscribe({
-      next: ({ investments, summary, distribution }) => {
-        this.investments.set(investments);
-        this.summary.set(summary);
-        this.distribution.set(distribution);
-        this.listLimit.set(6);
-
-        const selectedId = selectedInvestmentId ?? this.selectedInvestment()?.id;
-        const selected = selectedId ? investments.find((investment) => investment.id === selectedId) ?? null : null;
-        this.selectedInvestment.set(selected);
-
-        if (selected) {
-          this.loadContributions(selected.id);
-        } else {
-          this.selectedContributions.set([]);
-        }
-      },
-      error: () => {
-        this.errorMessage.set("Nao foi possivel carregar seus investimentos.");
-        this.investments.set([]);
-        this.distribution.set([]);
-      },
-    });
+    this.investmentsService
+      .getAll()
+      .pipe(finalize(() => this.hasLoaded.set(true)))
+      .subscribe({
+        next: (investments) => this.investments.set(investments),
+        error: () => this.errorMessage.set("Não foi possível carregar seus investimentos."),
+      });
   }
 
-  loadAccounts(): void {
-    this.accountsService.getAll().subscribe({
-      next: (accounts) => this.accounts.set(accounts),
-      error: () => this.accounts.set([]),
-    });
+  open(investment: Investment, event: Event): void {
+    this.origin.set((event.currentTarget as HTMLElement).querySelector("[data-log]")?.getBoundingClientRect() ?? null);
+    this.selectedId.set(investment.id);
+    this.history.set(null);
+    this.screen.set("detail");
+    this.loadHistory(investment.id);
   }
 
-  loadContributions(id: string): void {
+  create(): void {
+    this.selectedId.set(null);
+    this.screen.set("form");
+  }
+
+  /** Aporte, resgate, valor e edição voltam para o investimento aberto. */
+  goBack(): void {
+    this.origin.set(null);
+    this.screen.set(this.selected() ? "detail" : "none");
+  }
+
+  onChanged(): void {
+    if (this.screen() === "delete") this.screen.set("none");
+    else this.goBack();
+    this.load();
+    const id = this.selectedId();
+    if (id && this.screen() === "detail") this.loadHistory(id);
+  }
+
+  private loadHistory(id: string): void {
     this.investmentsService.getContributions(id).subscribe({
-      next: (contributions) => {
-        this.selectedContributions.set(contributions);
-        this.historyLimit.set(5);
-      },
-      error: () => this.selectedContributions.set([]),
+      next: (history) => this.selectedId() === id && this.history.set(history),
+      error: () => this.selectedId() === id && this.history.set([]),
     });
-  }
-
-  setPeriod(period: InvestmentPeriod): void {
-    this.selectedPeriod.set(period);
-  }
-
-  setCategory(category: InvestmentCategory): void {
-    this.selectedCategory.set(category);
-    this.listLimit.set(6);
-  }
-
-  setSort(value: string): void {
-    if (this.isInvestmentSort(value)) {
-      this.selectedSort.set(value);
-    }
-  }
-
-  setSortFromEvent(event: Event): void {
-    const target = event.target;
-
-    if (target instanceof HTMLSelectElement) {
-      this.setSort(target.value);
-    }
-  }
-
-  showMoreInvestments(): void {
-    this.listLimit.update((limit) => limit + 6);
-  }
-
-  showMoreHistory(): void {
-    this.historyLimit.update((limit) => limit + 5);
-  }
-
-  canShowMoreInvestments(): boolean {
-    return this.filteredInvestments().length > this.listLimit();
-  }
-
-  canShowMoreHistory(): boolean {
-    return this.selectedContributions().length > this.historyLimit();
-  }
-
-  openCreateModal(): void {
-    this.mode.set("create");
-    this.modalErrorMessage.set("");
-    this.resetInvestmentForm();
-    this.isInvestmentModalOpen.set(true);
-  }
-
-  openEditModal(investment: Investment): void {
-    this.mode.set("edit");
-    this.modalErrorMessage.set("");
-    this.selectedInvestment.set(investment);
-    this.fillInvestmentForm(investment);
-    this.isInvestmentModalOpen.set(true);
-  }
-
-  closeInvestmentModal(): void {
-    if (this.isSubmitting()) {
-      return;
-    }
-
-    this.isInvestmentModalOpen.set(false);
-    this.modalErrorMessage.set("");
-    this.resetInvestmentForm();
-  }
-
-  submitInvestment(): void {
-    if (this.investmentForm.invalid) {
-      this.investmentForm.markAllAsTouched();
-      return;
-    }
-
-    this.isSubmitting.set(true);
-    this.modalErrorMessage.set("");
-
-    const selected = this.selectedInvestment();
-
-    if (this.mode() === "edit" && !selected) {
-      this.isSubmitting.set(false);
-      this.modalErrorMessage.set("Nao foi possivel identificar este investimento.");
-      return;
-    }
-
-    const request = this.mode() === "edit" && selected
-      ? this.investmentsService.update(selected.id, this.buildUpdatePayload())
-      : this.investmentsService.create(this.buildCreatePayload());
-
-    request.pipe(
-      finalize(() => {
-        this.isSubmitting.set(false);
-      })
-    ).subscribe({
-      next: (investment) => {
-        this.isInvestmentModalOpen.set(false);
-        this.resetInvestmentForm();
-        this.loadPageData(investment.id);
-      },
-      error: () => {
-        this.modalErrorMessage.set("Nao foi possivel salvar este investimento.");
-      },
-    });
-  }
-
-  openInvestmentDetails(investment: Investment): void {
-    this.selectedInvestment.set(investment);
-    this.loadContributions(investment.id);
-  }
-
-  closeInvestmentDetails(): void {
-    this.selectedInvestment.set(null);
-    this.selectedContributions.set([]);
-  }
-
-  openActionModal(mode: InvestmentActionMode, investment: Investment): void {
-    this.selectedInvestment.set(investment);
-    this.actionMode.set(mode);
-    this.actionErrorMessage.set("");
-    this.actionForm.reset({
-      amount: 0,
-      referenceDate: this.toDateInput(new Date()),
-      notes: "",
-    });
-    this.valueForm.reset({
-      currentAmount: this.toNumber(investment.currentAmount),
-    });
-  }
-
-  closeActionModal(): void {
-    if (this.isActionSubmitting()) {
-      return;
-    }
-
-    this.actionMode.set(null);
-    this.actionErrorMessage.set("");
-  }
-
-  submitInvestmentAction(): void {
-    const investment = this.selectedInvestment();
-    const mode = this.actionMode();
-
-    if (!investment || !mode) {
-      return;
-    }
-
-    if (mode === "VALUE") {
-      this.submitValueUpdate(investment);
-      return;
-    }
-
-    if (this.actionForm.invalid) {
-      this.actionForm.markAllAsTouched();
-      return;
-    }
-
-    const payload = this.buildActionPayload();
-
-    if (mode === "WITHDRAWAL" && payload.amount > this.toNumber(investment.currentAmount)) {
-      this.actionErrorMessage.set("Valor do resgate excede o valor atual disponivel.");
-      return;
-    }
-
-    this.isActionSubmitting.set(true);
-    this.actionErrorMessage.set("");
-
-    const request = mode === "CONTRIBUTION"
-      ? this.investmentsService.addContribution(investment.id, payload)
-      : this.investmentsService.withdraw(investment.id, payload);
-
-    request.pipe(
-      finalize(() => {
-        this.isActionSubmitting.set(false);
-      })
-    ).subscribe({
-      next: (updatedInvestment) => {
-        this.actionMode.set(null);
-        this.loadPageData(updatedInvestment.id);
-      },
-      error: () => {
-        this.actionErrorMessage.set("Nao foi possivel concluir esta operacao.");
-      },
-    });
-  }
-
-  openDeleteConfirmation(investment: Investment): void {
-    this.deleteErrorMessage.set("");
-    this.investmentToDelete.set(investment);
-  }
-
-  closeDeleteConfirmation(): void {
-    if (this.isDeleting()) {
-      return;
-    }
-
-    this.investmentToDelete.set(null);
-    this.deleteErrorMessage.set("");
-  }
-
-  confirmDelete(): void {
-    const investment = this.investmentToDelete();
-
-    if (!investment) {
-      return;
-    }
-
-    this.isDeleting.set(true);
-    this.deleteErrorMessage.set("");
-
-    this.investmentsService.delete(investment.id).pipe(
-      finalize(() => {
-        this.isDeleting.set(false);
-      })
-    ).subscribe({
-      next: () => {
-        this.investmentToDelete.set(null);
-        if (this.selectedInvestment()?.id === investment.id) {
-          this.closeInvestmentDetails();
-        }
-        this.loadPageData();
-      },
-      error: () => {
-        this.deleteErrorMessage.set("Nao foi possivel excluir este investimento.");
-      },
-    });
-  }
-
-  selectColor(color: string): void {
-    this.investmentForm.controls.color.setValue(color);
-  }
-
-  selectIcon(icon: string): void {
-    this.investmentForm.controls.icon.setValue(icon);
-  }
-
-  hasFieldError(field: keyof typeof this.investmentForm.controls, error: string): boolean {
-    const control = this.investmentForm.controls[field];
-    return control.hasError(error) && (control.dirty || control.touched);
-  }
-
-  hasActionFieldError(field: keyof typeof this.actionForm.controls, error: string): boolean {
-    const control = this.actionForm.controls[field];
-    return control.hasError(error) && (control.dirty || control.touched);
-  }
-
-  formatCurrency(value: number | string | null): string {
-    return new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    }).format(this.toNumber(value));
-  }
-
-  formatPercent(value: number): string {
-    const sign = value > 0 ? "+" : "";
-    return `${sign}${new Intl.NumberFormat("pt-BR", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value)}%`;
-  }
-
-  formatDate(date: string | null | undefined): string {
-    if (!date) {
-      return "--";
-    }
-
-    const parsedDate = this.parseDateForDisplay(date);
-
-    if (Number.isNaN(parsedDate.getTime())) {
-      return "--";
-    }
-
-    return new Intl.DateTimeFormat("pt-BR", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    }).format(parsedDate);
-  }
-
-  getTypeLabel(type: InvestmentType): string {
-    const labels: Record<InvestmentType, string> = {
-      FIXED_INCOME: "Renda fixa",
-      STOCK: "Acoes",
-      FII: "FIIs",
-      FUND: "Fundos",
-      CRYPTO: "Cripto",
-      TREASURY: "Tesouro",
-      OTHER: "Outros",
-    };
-
-    return labels[type];
-  }
-
-  getStatusLabel(status: InvestmentStatus): string {
-    const labels: Record<InvestmentStatus, string> = {
-      ACTIVE: "Ativo",
-      REDEEMED: "Resgatado",
-      CLOSED: "Encerrado",
-    };
-
-    return labels[status];
-  }
-
-  getContributionLabel(type: InvestmentContributionType): string {
-    const labels: Record<InvestmentContributionType, string> = {
-      CONTRIBUTION: "Aporte",
-      WITHDRAWAL: "Resgate",
-      YIELD: "Rendimento",
-    };
-
-    return labels[type];
-  }
-
-  getIndexBadge(investment: Investment): string | null {
-    if (investment.indexType === "NONE") {
-      return null;
-    }
-
-    const percent = investment.indexPercent ? this.toNumber(investment.indexPercent) : null;
-
-    if (investment.indexType === "IPCA") {
-      return percent !== null ? `IPCA + ${this.formatPlainPercent(percent)}` : "IPCA";
-    }
-
-    if (investment.indexType === "PREFIXED") {
-      return percent !== null ? `${this.formatPlainPercent(percent)} a.a.` : "Prefixado";
-    }
-
-    return percent !== null ? `${this.formatPlainPercent(percent)} ${investment.indexType}` : investment.indexType;
-  }
-
-  getTypeColor(type: InvestmentType): string {
-    const colors: Record<InvestmentType, string> = {
-      FIXED_INCOME: "#22C55E",
-      STOCK: "#3B82F6",
-      FII: "#14B8A6",
-      FUND: "#8B5CF6",
-      CRYPTO: "#F59E0B",
-      TREASURY: "#006E2F",
-      OTHER: "#64748B",
-    };
-
-    return colors[type];
-  }
-
-  getInvestmentColor(investment: Investment): string {
-    return investment.color || this.getTypeColor(investment.type);
-  }
-
-  getInvestmentIcon(investment: Investment): string {
-    return investment.icon || "monitoring";
-  }
-
-  getQuantityLabel(investment: Investment): string | null {
-    if (!investment.quantity) {
-      return null;
-    }
-
-    const suffix = investment.type === "STOCK" ? "acoes" : "un.";
-    return `${this.toNumber(investment.quantity)} ${suffix}`;
-  }
-
-  getAllocationGradient(): string {
-    if (this.allocation().length === 0) {
-      return "conic-gradient(#e2e8f0 0% 100%)";
-    }
-
-    let cursor = 0;
-    const parts = this.allocation().map((item) => {
-      const start = cursor;
-      cursor += item.percentage;
-      return `${item.color} ${start}% ${cursor}%`;
-    });
-
-    return `conic-gradient(${parts.join(", ")})`;
-  }
-
-  private submitValueUpdate(investment: Investment): void {
-    if (this.valueForm.invalid) {
-      this.valueForm.markAllAsTouched();
-      return;
-    }
-
-    this.isActionSubmitting.set(true);
-    this.actionErrorMessage.set("");
-
-    this.investmentsService.updateCurrentValue(investment.id, this.valueForm.getRawValue()).pipe(
-      finalize(() => {
-        this.isActionSubmitting.set(false);
-      })
-    ).subscribe({
-      next: (updatedInvestment) => {
-        this.actionMode.set(null);
-        this.loadPageData(updatedInvestment.id);
-      },
-      error: () => {
-        this.actionErrorMessage.set("Nao foi possivel atualizar o valor atual.");
-      },
-    });
-  }
-
-  private buildCreatePayload(): CreateInvestmentRequest {
-    const raw = this.investmentForm.getRawValue();
-    const currentAmount = raw.currentAmount > 0 ? raw.currentAmount : raw.investedAmount;
-
-    return {
-      accountId: raw.accountId || undefined,
-      name: raw.name,
-      institution: raw.institution || undefined,
-      type: raw.type,
-      investedAmount: raw.investedAmount,
-      currentAmount,
-      indexType: raw.indexType,
-      indexPercent: raw.indexType === "NONE" ? undefined : raw.indexPercent,
-      investmentDate: raw.investmentDate,
-      maturityDate: raw.maturityDate || undefined,
-      liquidity: raw.liquidity || undefined,
-      quantity: raw.quantity > 0 ? raw.quantity : undefined,
-      averagePrice: raw.averagePrice > 0 ? raw.averagePrice : undefined,
-      notes: raw.notes || undefined,
-      color: raw.color || undefined,
-      icon: raw.icon || undefined,
-    };
-  }
-
-  private buildUpdatePayload(): UpdateInvestmentRequest {
-    const raw = this.investmentForm.getRawValue();
-    return {
-      ...this.buildCreatePayload(),
-      currentAmount: raw.currentAmount > 0 ? raw.currentAmount : raw.investedAmount,
-      status: raw.status,
-    };
-  }
-
-  private buildActionPayload(): AddContributionRequest {
-    const raw = this.actionForm.getRawValue();
-    return {
-      amount: raw.amount,
-      referenceDate: raw.referenceDate,
-      notes: raw.notes || undefined,
-    };
-  }
-
-  private fillInvestmentForm(investment: Investment): void {
-    this.investmentForm.reset({
-      accountId: investment.accountId ?? "",
-      name: investment.name,
-      type: investment.type,
-      institution: investment.institution ?? "",
-      investedAmount: this.toNumber(investment.investedAmount),
-      currentAmount: this.toNumber(investment.currentAmount),
-      investmentDate: this.toDateInput(investment.investmentDate),
-      indexType: investment.indexType,
-      indexPercent: investment.indexPercent ? this.toNumber(investment.indexPercent) : 100,
-      maturityDate: investment.maturityDate ? this.toDateInput(investment.maturityDate) : "",
-      liquidity: investment.liquidity ?? "",
-      quantity: investment.quantity ? this.toNumber(investment.quantity) : 0,
-      averagePrice: investment.averagePrice ? this.toNumber(investment.averagePrice) : 0,
-      notes: investment.notes ?? "",
-      status: investment.status,
-      color: investment.color || "#22C55E",
-      icon: investment.icon || "monitoring",
-    });
-  }
-
-  private resetInvestmentForm(): void {
-    this.mode.set("create");
-    this.investmentForm.reset({
-      accountId: "",
-      name: "",
-      type: "FIXED_INCOME",
-      institution: "",
-      investedAmount: 0,
-      currentAmount: 0,
-      investmentDate: this.toDateInput(new Date()),
-      indexType: "NONE",
-      indexPercent: 100,
-      maturityDate: "",
-      liquidity: "",
-      quantity: 0,
-      averagePrice: 0,
-      notes: "",
-      status: "ACTIVE",
-      color: "#22C55E",
-      icon: "monitoring",
-    });
-  }
-
-  private isInvestmentSort(value: string): value is InvestmentSort {
-    return this.sortOptions.some((option) => option.value === value);
-  }
-
-  private formatPlainPercent(value: number): string {
-    return new Intl.NumberFormat("pt-BR", {
-      maximumFractionDigits: 2,
-    }).format(value) + "%";
-  }
-
-  private toNumber(value: number | string | null | undefined): number {
-    const amount = Number(value);
-    return Number.isFinite(amount) ? amount : 0;
-  }
-
-  private parseDateForDisplay(date: string): Date {
-    const dateOnly = date.slice(0, 10);
-
-    if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
-      const [year, month, day] = dateOnly.split("-").map(Number);
-      return new Date(year, month - 1, day);
-    }
-
-    return new Date(date);
-  }
-
-  private toDateInput(date: Date | string): string {
-    const parsedDate = typeof date === "string" ? this.parseDateForDisplay(date) : date;
-    const year = parsedDate.getFullYear();
-    const month = String(parsedDate.getMonth() + 1).padStart(2, "0");
-    const day = String(parsedDate.getDate()).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
   }
 }

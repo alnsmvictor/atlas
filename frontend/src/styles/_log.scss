@@ -1,0 +1,17 @@
+// A fatia de tronco: cada investimento é uma, e a área dela é o valor.
+$ink: #3a2410;
+$wood: radial-gradient(circle, #e2bc86, #f1d9b0 55%, #e8c898);
+$bark-line: #a9763c;
+$gain: #3fd08e;
+$gain-text: #0a6b40;
+$loss: #ffb4ac;
+$shadow: #04170f99;
+$ease: var(--motion-object) var(--ease-object);
+
+@mixin wood { .is-wood { stroke: $bark-line; } }
+@mixin money-field {
+  .control--money { height: 64px; padding: 0 18px; font-size: 20px; letter-spacing: -0.5px; border-radius: 18px; input { font-size: 28px; font-weight: 600; letter-spacing: -0.7px; } }
+}
+@mixin rows {
+  .rows { display: grid; p { display: flex; min-height: 42px; align-items: center; justify-content: space-between; gap: 12px; + p { border-top: 1px solid var(--atlas-border); } } span { color: var(--atlas-text-muted); } strong { font-weight: 600; white-space: nowrap; } }
+}
