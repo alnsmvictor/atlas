@@ -1,11 +1,20 @@
 import { Routes } from "@angular/router";
 import { authGuard } from "./core/guards/auth.guard";
+import { keepListing } from "./core/services/saved-listing";
 
 export const routes: Routes = [
   {
     path: "",
     pathMatch: "full",
     redirectTo: "login",
+  },
+  {
+    // Onde o botão Salvar no Atlas chega. O anúncio vem depois do #, que não sai do navegador.
+    path: "salvar",
+    redirectTo: ({ fragment }) => {
+      keepListing(fragment);
+      return "/app/shopping";
+    },
   },
   {
     path: "app",

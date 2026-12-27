@@ -87,6 +87,7 @@ describe("ler o anúncio", () => {
     expect(titleFromUrl(ml)).toBe("Kit 3 lampada luminaria led");
     expect(cleanLink(ml)).toBe("https://www.mercadolivre.com.br/kit-3-lampada-luminaria-led/up/MLBU3927333253?pdp_filters=item_id%3AMLB1");
     expect(titleFromUrl(new URL("https://www.amazon.com.br/dp/6581339180"))).toBeNull();
+    expect(cleanLink(new URL("https://www.amazon.com.br/Garrafa-Termica/dp/B0ABCDEF12/ref=sr_1_1?keywords=x&th=1"))).toBe("https://www.amazon.com.br/dp/B0ABCDEF12");
     expect(shorten("Kit de potes de vidro", 12)).toBe("Kit de potes");
   });
 });
@@ -106,6 +107,23 @@ describe("prévia do link", () => {
     expect(preview).toMatchObject({ link, title: "Kit 3 potes", name: "Kit 3 potes", price: 24.9 });
     const { width, format } = await sharp(Buffer.from(preview.photo!.split(",")[1], "base64")).metadata();
     expect({ width, format }).toEqual({ width: 480, format: "webp" });
+  });
+
+  it("com o que o botão leu, só busca a foto: a loja não é aberta de novo", async () => {
+    const opened: string[] = [];
+    const body = await picture();
+    const service = new LinkPreviewService(async (target) => {
+      opened.push(target);
+      return { url: new URL(target), status: 200, type: "image/jpeg", body };
+    });
+    const preview = await service.read(link, { title: "Garrafa | Loja", price: "1.129,90", photos: ["https://img.loja.com.br/g.jpg"] });
+    expect(preview).toMatchObject({ link, name: "Garrafa", price: 1129.9, photo: expect.stringContaining("data:image/webp") });
+    expect(opened).toEqual(["https://img.loja.com.br/g.jpg"]);
+
+    // Endereço de foto interno é recusado como qualquer outro.
+    const inside = await new LinkPreviewService(safeFetch).read(link, { title: null, price: "abc", photos: ["http://127.0.0.1/x.jpg"] });
+    expect(inside).toMatchObject({ name: "Kit de potes", price: null, photo: null });
+    await expect(service.read("http://192.168.0.1/", { title: null, price: null, photos: [] })).rejects.toThrow("não pode ser aberto");
   });
 
   it("loja que bloqueia, cai ou pede verificação vira item sem foto, com o nome do link", async () => {

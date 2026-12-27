@@ -2,7 +2,7 @@ import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import { Observable } from "rxjs";
 import { environment } from "../../../environments/environment";
-import { CheckoutRequest, CreateShoppingItemRequest, LinkPreview, ShoppingList, ShoppingListRequest, UpdateShoppingItemRequest } from "../models/shopping.model";
+import { CheckoutRequest, CreateShoppingItemRequest, LinkPreview, SeenListing, ShoppingList, ShoppingListRequest, UpdateShoppingItemRequest } from "../models/shopping.model";
 
 /** Toda mudança em item devolve a lista já atualizada. */
 @Injectable({ providedIn: "root" })
@@ -27,8 +27,8 @@ export class ShoppingService {
   }
 
   /** A API abre o anúncio e devolve foto, nome e preço para conferir. */
-  previewLink(link: string): Observable<LinkPreview> {
-    return this.http.post<LinkPreview>(`${this.url}/link-preview`, { link });
+  previewLink(link: string, seen?: SeenListing): Observable<LinkPreview> {
+    return this.http.post<LinkPreview>(`${this.url}/link-preview`, { link, ...(seen && { page: { title: seen.title, price: seen.price, photos: seen.photos } }) });
   }
 
   photo(listId: string, itemId: string, version: string): Observable<Blob> {

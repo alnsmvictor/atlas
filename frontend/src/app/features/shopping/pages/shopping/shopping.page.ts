@@ -5,6 +5,7 @@ import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 import { Observable, finalize } from "rxjs";
 import { ShoppingItem, ShoppingItemStatus, ShoppingList, UpdateShoppingItemRequest } from "../../../../core/models/shopping.model";
+import { forgetListing, savedListing } from "../../../../core/services/saved-listing";
 import { ShoppingService } from "../../../../core/services/shopping.service";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
 import { MoneyInputDirective } from "../../../../shared/forms/money-input.directive";
@@ -17,7 +18,8 @@ import { ShoppingBoxComponent } from "../../components/shopping-box/shopping-box
 import { ShoppingThumbComponent } from "../../components/shopping-box/shopping-thumb.component";
 import { Purchase, ShoppingCheckoutComponent } from "../../components/shopping-checkout/shopping-checkout.component";
 import { ItemFormMode, ShoppingItemFormComponent } from "../../components/shopping-item-form/shopping-item-form.component";
-import { ShoppingLinkFormComponent } from "../../components/shopping-link-form/shopping-link-form.component";
+import { LinkStart, ShoppingLinkFormComponent } from "../../components/shopping-link-form/shopping-link-form.component";
+import { ShoppingSaveButtonComponent } from "../../components/shopping-save-button/shopping-save-button.component";
 import { ShoppingListFormComponent } from "../../components/shopping-list-form/shopping-list-form.component";
 import { Slot, beltOf, copiesOf, hostOf, itemCount, itemsIn, lastListId, linkIn, onList, plainMoney, priceOf, rememberList, roomIn, sumOf, ticksUntil, toLeaveForLater } from "../../utils/shopping";
 
@@ -29,7 +31,7 @@ const MENU_ROOM = 400;
   standalone: true,
   imports: [
     FormsModule, NgTemplateOutlet, RouterLink, IconComponent, MoneyInputDirective, CountUpDirective, FitHeightDirective,
-    ShoppingBagComponent, ShoppingBoxComponent, ShoppingThumbComponent, ShoppingCheckoutComponent, ShoppingItemFormComponent, ShoppingLinkFormComponent, ShoppingListFormComponent,
+    ShoppingBagComponent, ShoppingBoxComponent, ShoppingThumbComponent, ShoppingCheckoutComponent, ShoppingItemFormComponent, ShoppingLinkFormComponent, ShoppingListFormComponent, ShoppingSaveButtonComponent,
   ],
   templateUrl: "./shopping.page.html",
   styleUrl: "./shopping.page.scss",
@@ -53,8 +55,9 @@ export class ShoppingPage implements OnInit {
   readonly openMenu = signal<{ id: string; isUp: boolean } | null>(null);
   readonly listForm = signal<{ list: ShoppingList | null } | null>(null);
   readonly itemForm = signal<{ item: ShoppingItem | null; mode: ItemFormMode } | null>(null);
-  readonly linkForm = signal<{ item: ShoppingItem | null; start: { link: string; quantity?: string; price?: number } } | null>(null);
+  readonly linkForm = signal<{ item: ShoppingItem | null; start: LinkStart } | null>(null);
   readonly isCheckingOut = signal(false);
+  readonly isSaveButtonOpen = signal(false);
   /** Fica na tela até o próximo item ir para o carrinho. */
   readonly purchase = signal<Purchase | null>(null);
 
@@ -129,7 +132,10 @@ export class ShoppingPage implements OnInit {
       .getAll()
       .pipe(finalize(() => this.hasLoaded.set(true)))
       .subscribe({
-        next: (lists) => this.lists.set(lists),
+        next: (lists) => {
+          this.lists.set(lists);
+          this.openSaved();
+        },
         error: () => this.loadError.set("Não foi possível carregar suas listas."),
       });
   }
@@ -168,6 +174,19 @@ export class ShoppingPage implements OnInit {
   openLink(link: string, item: ShoppingItem | null = null): void {
     this.itemForm.set(null);
     this.linkForm.set({ item, start: item ? { link } : { link, quantity: this.newQuantity().trim(), price: this.newPrice() } });
+  }
+
+  /** O anúncio que veio do botão Salvar no Atlas. Sem nenhuma lista, ele espera a primeira ser criada. */
+  private openSaved(): void {
+    const seen = savedListing();
+    if (!seen || !this.list()) return;
+    forgetListing();
+    this.linkForm.set({ item: null, start: { link: seen.link, seen } });
+  }
+
+  askSaveButton(): void {
+    this.linkForm.set(null);
+    this.isSaveButtonOpen.set(true);
   }
 
   onPaste(event: ClipboardEvent): void {
@@ -234,6 +253,7 @@ export class ShoppingPage implements OnInit {
     this.listForm.set(null);
     this.replace(list);
     this.select(list);
+    this.openSaved();
   }
 
   onListDeleted(id: string): void {

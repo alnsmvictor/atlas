@@ -1,9 +1,10 @@
 import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
+import { Router, provideRouter } from "@angular/router";
 import { ShoppingItem, ShoppingList } from "../../../../core/models/shopping.model";
 import { environment } from "../../../../../environments/environment";
+import { routes } from "../../../../app.routes";
 import { ShoppingListsPage } from "../shopping-lists/shopping-lists.page";
 import { ShoppingPage } from "./shopping.page";
 
@@ -23,7 +24,8 @@ describe("lista de compras", () => {
 
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    sessionStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)] });
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
@@ -107,6 +109,33 @@ describe("lista de compras", () => {
     expect(field(".quick [name=name]").value).toBe("");
   });
 
+  it("o anúncio salvo pelo botão passa pelo login e abre pronto para conferir", async () => {
+    const seen = { link: AD, title: "Garrafa 100%", price: "1.129,90", photos: ["https://img.com/g.jpg"] };
+    localStorage.removeItem("atlas_token");
+    await TestBed.inject(Router).navigateByUrl(`/salvar#${encodeURIComponent(JSON.stringify(seen))}`);
+    expect(TestBed.inject(Router).url).toBe("/login");
+
+    await open([]);
+    expect(root().querySelector("app-shopping-link-form")).toBeNull();
+    await open([listOf("a", [])]);
+    const request = http.expectOne(`${URL_BASE}/link-preview`);
+    expect(request.request.body).toEqual({ link: AD, page: { title: seen.title, price: seen.price, photos: seen.photos } });
+    request.flush({ link: AD, title: "Garrafa", name: "Garrafa", price: 1129.9, photo: "data:image/webp;base64,AAAA" });
+    await fixture.whenStable();
+    expect(field("app-shopping-link-form [name=name]").value).toBe("Garrafa");
+
+    // Só uma vez: recarregar a página não abre de novo.
+    await open([listOf("a", [])]);
+    http.expectNone(`${URL_BASE}/link-preview`);
+  });
+
+  it("ensina a pôr o botão nos favoritos", async () => {
+    await open([listOf("a", [])]);
+    await click("Lista a");
+    await click("Salvar de qualquer loja");
+    expect(root().querySelector("app-shopping-save-button a")!.getAttribute("href")).toMatch(/^javascript:/);
+  });
+
   it("dá para abrir a janela sem colar nada, com a lista vazia ou não", async () => {
     for (const items of [[], [item("1", "Arroz", 10)]]) {
       await open([listOf("a", items)]);
@@ -130,6 +159,7 @@ describe("lista de compras", () => {
     http.expectOne(`${URL_BASE}/link-preview`).flush({ link: AD, title: null, name: "Luminaria", price: null, photo: null });
     await fixture.whenStable();
     expect(text()).toContain("A loja não enviou a foto");
+    expect(button("Usar o botão Salvar no Atlas")).toBeTruthy();
     expect(text()).toContain("Enviar foto");
 
     await click("Adicionar");

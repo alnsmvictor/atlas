@@ -40,6 +40,14 @@ export const updateShoppingItemSchema = z.object({
 
 export const linkPreviewSchema = z.object({
   link: z.string().trim().min(1, "Cole o link do anúncio").max(2000, "Este link é longo demais"),
+  /** O que o botão Salvar no Atlas já leu na página aberta: a loja não é visitada de novo. */
+  page: z
+    .object({
+      title: z.string().max(300).nullable(),
+      price: z.string().max(40).nullable(),
+      photos: z.array(z.string().max(2000)).max(3),
+    })
+    .optional(),
 });
 
 export const checkoutSchema = z.object({

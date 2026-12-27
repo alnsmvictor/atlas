@@ -1,5 +1,5 @@
 import { AppError } from "../../shared/errors/AppError";
-import { cleanLink, readListing, shorten, titleFromUrl } from "../../shared/links/listing";
+import { cleanLink, cleanTitle, parsePrice, readListing, shorten, titleFromUrl } from "../../shared/links/listing";
 import { toItemPhoto } from "../../shared/links/photo";
 import { parsePublicUrl, safeFetch } from "../../shared/links/safe-fetch";
 
@@ -19,17 +19,28 @@ function decodePage(body: Buffer) {
   }
 }
 
+interface SeenPage {
+  title: string | null;
+  price: string | null;
+  photos: string[];
+}
+
 export class LinkPreviewService {
   constructor(private readonly fetchPage = safeFetch) {}
 
   /** Lê o anúncio sem guardar nada: a pessoa confere antes de adicionar. */
-  async read(link: string) {
+  async read(link: string, seen?: SeenPage) {
     const url = parsePublicUrl(link);
     const signal = AbortSignal.timeout(TIMEOUT);
     let address = url;
     let title: string | null = null;
     let price: number | null = null;
     let photo: Buffer | null = null;
+
+    if (seen) {
+      const photo = await this.readPhoto(seen.photos, signal);
+      return this.toPreview(url, url, (seen.title && cleanTitle(seen.title)) || null, parsePrice(seen.price), photo);
+    }
 
     try {
       const page = await this.fetchPage(url.href, { accept: "text/html,application/xhtml+xml", maxBytes: PAGE_LIMIT, signal });
@@ -49,6 +60,10 @@ export class LinkPreviewService {
       // Loja fora do ar, lenta ou que recusa leitura: segue sem foto, com o que o link disser.
     }
 
+    return this.toPreview(url, address, title, price, photo);
+  }
+
+  private toPreview(url: URL, address: URL, title: string | null, price: number | null, photo: Buffer | null) {
     const name = title ?? titleFromUrl(url);
 
     return {

@@ -10,6 +10,7 @@
       <a routerLink="/app/shopping/lists"><app-icon name="squares-four-fill" [size]="16" />Todas as listas</a>
       <button type="button" (click)="listForm.set({ list: null })"><app-icon name="plus-bold" [size]="15" />Nova lista</button>
       <button type="button" (click)="listForm.set({ list: list() })"><app-icon name="pencil-simple-fill" [size]="16" />Editar esta lista</button>
+      <button class="wide" type="button" (click)="askSaveButton()"><app-icon name="bookmark-simple-fill" [size]="16" />Salvar de qualquer loja</button>
     </div>
   }
 </div>
@@ -235,7 +236,10 @@
   <app-shopping-item-form animate.leave="window-leave" [list]="list()!" [item]="form.item" [mode]="form.mode" (closed)="itemForm.set(null)" (saved)="onItemSaved($event)" (linkPasted)="openLink($event)" />
 }
 @if (linkForm(); as form) {
-  <app-shopping-link-form animate.leave="window-leave" [list]="list()!" [item]="form.item" [start]="form.start" (closed)="linkForm.set(null)" (saved)="onLinkSaved($event)" />
+  <app-shopping-link-form animate.leave="window-leave" [list]="list()!" [item]="form.item" [start]="form.start" (closed)="linkForm.set(null)" (saved)="onLinkSaved($event)" (saveButtonAsked)="askSaveButton()" />
+}
+@if (isSaveButtonOpen()) {
+  <app-shopping-save-button animate.leave="window-leave" (closed)="isSaveButtonOpen.set(false)" />
 }
 @if (isCheckingOut() && list(); as current) {
   <app-shopping-checkout animate.leave="window-leave" [list]="current" (closed)="isCheckingOut.set(false)" (finished)="onFinished($event)" />

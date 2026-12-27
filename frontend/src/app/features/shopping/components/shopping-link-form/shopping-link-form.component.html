@@ -17,6 +17,7 @@
       </p>
     </div>
     @if (wasSubmitted() && linkError()) { <p class="problem" role="alert">{{ linkError() }}</p> }
+    @if (wasBlocked()) { <p class="way wide" animate.enter="fade-enter">Esta loja não deixa o Atlas ler o anúncio. <button type="button" (click)="saveButtonAsked.emit()">Usar o botão Salvar no Atlas</button></p> }
 
     <div class="desk">
       <section class="listing" aria-hidden="true">

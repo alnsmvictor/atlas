@@ -2,7 +2,7 @@ import { HttpErrorResponse } from "@angular/common/http";
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, computed, inject, input, output, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Subscription, finalize } from "rxjs";
-import { LinkPreview, ShoppingItem, ShoppingList } from "../../../../core/models/shopping.model";
+import { LinkPreview, SeenListing, ShoppingItem, ShoppingList } from "../../../../core/models/shopping.model";
 import { ShoppingPhotoService } from "../../../../core/services/shopping-photo.service";
 import { ShoppingService } from "../../../../core/services/shopping.service";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
@@ -12,6 +12,14 @@ import { apiErrorMessage, money } from "../../../../shared/utils/finance";
 import { hostOf, linkIn, onList, priceOf, roomIn, sumOf } from "../../utils/shopping";
 import { toSmallPhoto } from "../../utils/photo";
 import { ShoppingBoxComponent } from "../shopping-box/shopping-box.component";
+
+export interface LinkStart {
+  link: string;
+  quantity?: string;
+  price?: number;
+  /** Já lido na página da loja pelo botão Salvar no Atlas. */
+  seen?: SeenListing;
+}
 
 /** O link vira item: a foto sai recortada do anúncio, e a pessoa confere tudo antes de guardar. */
 @Component({
@@ -30,9 +38,10 @@ export class ShoppingLinkFormComponent implements OnInit, OnDestroy {
   /** Preenchido quando o link é posto em um item que já existe. */
   readonly item = input<ShoppingItem | null>(null);
   /** O que já veio do campo da lista. */
-  readonly start = input<{ link: string; quantity?: string; price?: number }>({ link: "" });
+  readonly start = input<LinkStart>({ link: "" });
   readonly closed = output<void>();
   readonly saved = output<ShoppingList>();
+  readonly saveButtonAsked = output<void>();
 
   readonly link = signal("");
   readonly state = signal<"empty" | "reading" | "read" | "missing">("empty");
@@ -55,6 +64,8 @@ export class ShoppingLinkFormComponent implements OnInit, OnDestroy {
   readonly storeName = computed(() => hostOf(this.address() ?? "") || "Anúncio na loja");
   readonly linkError = computed(() => (!this.link().trim() ? "Cole o link do anúncio." : this.address() ? "" : "Este link não é válido."));
   readonly shownPhoto = computed(() => this.photo() ?? (this.item()?.photo ? this.photos.sourceOf(this.list().id, this.item()!)() : null));
+  /** A loja barrou o Atlas: o botão lê do navegador da pessoa. */
+  readonly wasBlocked = computed(() => this.state() === "missing" && !this.start().seen);
   readonly fromListing = computed(() => !!this.preview()?.photo);
 
   readonly effect = computed(() => {
@@ -114,7 +125,7 @@ export class ShoppingLinkFormComponent implements OnInit, OnDestroy {
     this.reading?.unsubscribe();
     this.errorMessage.set("");
     this.state.set("reading");
-    this.reading = this.shopping.previewLink(link).subscribe({
+    this.reading = this.shopping.previewLink(link, link === this.start().link ? this.start().seen : undefined).subscribe({
       next: (preview) => {
         const before = this.preview();
         this.preview.set(preview);

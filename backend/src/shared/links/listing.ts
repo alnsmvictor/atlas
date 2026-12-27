@@ -84,7 +84,7 @@ const imagesOf = (value: unknown): string[] =>
   asList(value).flatMap((image) => (typeof image === "string" ? [image] : isObject(image) ? imagesOf(image.contentUrl ?? image.url) : []));
 
 /** Tira do título o preço e o nome da loja: "Kit de potes - R$ 24,90 | Loja" vira "Kit de potes". */
-const cleanTitle = (title: string) =>
+export const cleanTitle = (title: string) =>
   title
     .replace(/\s*[-–—|•]\s*R\$\s?[\d.,]+.*$/i, "")
     .replace(/\s+\|\s+[^|]{1,40}$/, "")
@@ -149,6 +149,10 @@ const TRACKING = /^(utm_|matt_|cq_|gclid$|gbraid$|wbraid$|fbclid$|msclkid$|srslt
 export function cleanLink(url: URL) {
   const clean = new URL(url);
   clean.hash = "";
+
+  const [product] = /(^|\.)amazon\./.test(clean.hostname) ? (/\/(?:dp|gp\/product)\/[A-Z0-9]{10}(?=\/|$)/.exec(clean.pathname) ?? []) : [];
+  if (product) return `${clean.origin}${product}`;
+
   for (const name of [...clean.searchParams.keys()]) if (TRACKING.test(name)) clean.searchParams.delete(name);
   return clean.href;
 }

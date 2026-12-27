@@ -39,6 +39,14 @@ export interface CreateShoppingItemRequest {
   photo?: string | null;
 }
 
+/** O que o botão Salvar no Atlas leu na página da loja, do jeito que estava escrito. */
+export interface SeenListing {
+  link: string;
+  title: string | null;
+  price: string | null;
+  photos: string[];
+}
+
 /** O que a API conseguiu ler do anúncio. Loja que bloqueia a leitura vem sem foto e sem preço. */
 export interface LinkPreview {
   link: string;

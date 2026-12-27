@@ -37,9 +37,9 @@ export class ShoppingListsController {
   }
 
   async previewLink(req: Request, res: Response) {
-    const { link } = linkPreviewSchema.parse(req.body);
+    const { link, page } = linkPreviewSchema.parse(req.body);
 
-    return res.status(200).json(await linkPreviewService.read(link));
+    return res.status(200).json(await linkPreviewService.read(link, page));
   }
 
   async photo(req: Request, res: Response) {

@@ -7,6 +7,8 @@
 @keyframes turn { to { rotate: 1turn; } }
 .problem { margin-top: 8px; color: #ffd0ca; font-weight: 500; }
 
+.way { margin-top: 10px; color: #ddf3e8; button { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; background: none; } }
+
 .desk { display: grid; grid-template-columns: 380px 456px; justify-content: space-between; margin-top: 18px; }
 // A página da loja continua para baixo da janela.
 .listing { height: 486px; padding: 18px 40px 0; color: var(--atlas-text); background: #fff url("/images/papel-recibo.webp") center / cover; border-radius: 10px 10px 0 0; box-shadow: 0 10px 24px #04170f4d; header { display: flex; align-items: center; justify-content: space-between; color: var(--atlas-text-muted); span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } } h3 { display: -webkit-box; overflow: hidden; margin-top: 18px; font-size: 16px; font-weight: 600; line-height: 22px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } strong { display: inline-block; margin: 6px 0 14px -6px; padding: 0 6px; font-size: 26px; font-weight: 600; line-height: 38px; letter-spacing: -0.65px; background: #c5f7db; border-radius: 6px; } }

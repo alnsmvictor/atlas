@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 import { catchError, of, switchMap } from "rxjs";
 import { AuthService } from "../../../../core/services/auth.service";
+import { savedListing } from "../../../../core/services/saved-listing";
 import { WorkspaceService } from "../../../../core/services/workspace.service";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
 import { connectionMessage, isEmail } from "../../auth-errors";
@@ -60,7 +61,7 @@ export class LoginPage {
       .subscribe({
         next: ([workspace]) => {
           if (workspace) this.workspaceService.saveWorkspace(workspace.id);
-          this.router.navigateByUrl("/app/dashboard");
+          this.router.navigateByUrl(savedListing() ? "/app/shopping" : "/app/dashboard");
         },
         error: (error: HttpErrorResponse) => {
           this.isSaving.set(false);
