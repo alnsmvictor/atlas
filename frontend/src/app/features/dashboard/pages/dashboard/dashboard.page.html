@@ -4,16 +4,23 @@
     <button type="button" (click)="reload()">Tentar de novo</button>
   </section>
 } @else if (!hasData()) {
-  <section class="panel state" aria-live="polite"><p>Carregando seu dashboard…</p></section>
+  <div class="dashboard" role="status">
+    <span class="sr-only">Carregando seu dashboard…</span>
+    <i class="skeleton skeleton--hero"></i><i class="skeleton skeleton--hero"></i>
+    <i class="skeleton skeleton--panel"></i><i class="skeleton skeleton--panel"></i>
+    <i class="skeleton skeleton--panel"></i><i class="skeleton skeleton--panel"></i>
+  </div>
+} @else if (isEmpty() || areDominoesFalling()) {
+  <app-empty-start animate.leave="fade-leave" [falling]="areDominoesFalling()" (skipped)="endDominoes()" />
 } @else {
-  <div class="dashboard">
+  <div class="dashboard" [class.dashboard--intro]="intro()" [class.dashboard--refreshing]="isLoading()" [attr.aria-busy]="isLoading()" animate.enter="fade-enter">
     <section class="hero hero--balance">
       <div class="hero__main">
         <div class="hero__top">
           <span class="hero__seal"><app-icon name="wallet-fill" /></span>
           <h2>Saldo em contas</h2>
         </div>
-        <strong class="hero__value">{{ money(balance()) }}</strong>
+        <strong class="hero__value" [appCountUp]="balance()" [countFormat]="asMoney" [countFromZero]="intro()"></strong>
       </div>
       <dl>
         @for (account of topAccounts(); track account.id) {
@@ -29,7 +36,7 @@
           <h2>Fatura em aberto</h2>
           <a class="hero__link" routerLink="/app/cards">Ver fatura <app-icon name="arrow-up-right-bold" [size]="13" /></a>
         </div>
-        <strong class="hero__value">{{ money(invoice().total) }}</strong>
+        <strong class="hero__value" [appCountUp]="invoice().total" [countFormat]="asMoney" [countFromZero]="intro()"></strong>
       </div>
       <dl>
         <div><dt>Vencimento</dt><dd>{{ invoice().due }}</dd></div>
@@ -54,15 +61,15 @@
           <h2>Gastos por categoria</h2>
           <p>{{ money(spentTotal()) }}@if (plannedTotal() > 0) { de {{ money(plannedTotal()) }}}</p>
         </div>
-        <div class="segmented" role="group" aria-label="Realizado ou previsto">
+        <div class="segmented" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Realizado ou previsto">
           <button type="button" [attr.aria-pressed]="view() === 'realized'" (click)="view.set('realized')">Realizado</button>
           <button type="button" [attr.aria-pressed]="view() === 'predicted'" (click)="view.set('predicted')">Previsto</button>
         </div>
       </header>
 
       <ul>
-        @for (item of visibleCategories(); track item.id) {
-          <li class="category" [class.category--exceeded]="item.exceeded">
+        @for (item of visibleCategories(); track item.id; let i = $index) {
+          <li class="category" [style.--i]="i" [class.category--exceeded]="item.exceeded">
             <span class="seal" [style.color]="item.visual.color" [style.background]="item.visual.background"><app-icon [name]="item.visual.icon" /></span>
             <span class="category__name"><strong>{{ item.name }}</strong><small>{{ percent(item.share) }} do total</small></span>
             <span class="category__bar" aria-hidden="true">
@@ -93,8 +100,8 @@
       <div class="flow__legend" aria-hidden="true"><span>Renda</span><span>Despesa</span></div>
 
       <ol class="flow__chart">
-        @for (item of months(); track item.key) {
-          <li [class.active]="item.active" [attr.aria-label]="item.name + ': renda ' + money(item.income) + ', despesa ' + money(item.expense) + ', resultado ' + money(item.result)">
+        @for (item of months(); track item.key; let i = $index) {
+          <li [style.--i]="i" [class.active]="item.active" [attr.aria-label]="item.name + ': renda ' + money(item.income) + ', despesa ' + money(item.expense) + ', resultado ' + money(item.result)">
             <span class="flow__result" [class.positive]="item.result > 0" [style.--top]="item.incomeRatio > item.expenseRatio ? item.incomeRatio : item.expenseRatio">{{ signed(item.result) }}</span>
             <i class="flow__income" [style.--ratio]="item.incomeRatio"></i>
             <i class="flow__expense" [style.--ratio]="item.expenseRatio"></i>
@@ -105,9 +112,9 @@
 
       <div class="flow__totals">
         @if (currentMonth(); as current) {
-          <p class="flow__month">Resultado de {{ current.name }} <strong [class.positive]="current.result > 0">{{ current.result > 0 ? "+" : "" }}{{ money(current.result) }}</strong></p>
+          <p class="flow__month">Resultado de {{ current.name }} <strong [class.positive]="current.result > 0" [appCountUp]="current.result" [countFormat]="asResult"></strong></p>
         }
-        <p class="total">Lucro líquido no período <strong [class.positive]="netIncome() > 0">{{ money(netIncome()) }}</strong></p>
+        <p class="total">Lucro líquido no período <strong [class.positive]="netIncome() > 0" [appCountUp]="netIncome()" [countFormat]="asMoney"></strong></p>
       </div>
     </section>
 
@@ -169,7 +176,7 @@
         </span>
       </a>
 
-      <p class="total">Patrimônio líquido <strong>{{ money(netWorth()) }}</strong></p>
+      <p class="total">Patrimônio líquido <strong [appCountUp]="netWorth()" [countFormat]="asMoney"></strong></p>
     </section>
 
     <section class="panel goals">
@@ -190,7 +197,7 @@
             </span>
             <span class="goal__text">
               <strong>{{ goal.name }}</strong>
-              <b>{{ goalProgress(goal) }}%</b>
+              <b [appCountUp]="goalProgress(goal)" [countFormat]="asPercentage" [countFromZero]="intro()" [countDuration]="600"></b>
               <small>{{ money(goal.currentAmount) }} de {{ money(goal.targetAmount) }}</small>
             </span>
           </li>

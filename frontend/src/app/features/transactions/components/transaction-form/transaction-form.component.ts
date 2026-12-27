@@ -12,6 +12,8 @@ import {
 } from "../../../../core/models/transaction.model";
 import { TransactionsService } from "../../../../core/services/transaction.service";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
+import { SlidingPillDirective } from "../../../../shared/motion/sliding-pill.directive";
 import { IconName } from "../../../../shared/components/icon/icons";
 import { getCategoryVisual } from "../../../../shared/utils/category-visual";
 import {
@@ -37,14 +39,21 @@ import {
 type PaymentMethod = "ACCOUNT" | "CARD";
 type RequiredField = "amount" | "description" | "source" | "destination" | "card" | "date";
 
+export interface SavedTransaction {
+  date: string;
+  type: TransactionType;
+  amount: number;
+}
+
 /** O canhoto: o que muda no dinheiro da pessoa se ela confirmar. */
 interface Stub {
-  value: string;
+  value: number;
+  format: (value: number) => string;
   long: boolean;
   text: string;
   rows: { label: string; value: string }[];
   more?: string;
-  section?: { title: string; before: string; after: string; used?: number; added?: number };
+  section?: { title: string; before: string; after: number; used?: number; added?: number };
 }
 
 const FIELD_WORDS: Record<RequiredField, string> = {
@@ -59,21 +68,23 @@ const FIELD_WORDS: Record<RequiredField, string> = {
 @Component({
   selector: "app-transaction-form",
   standalone: true,
-  imports: [NgTemplateOutlet, ReactiveFormsModule, IconComponent],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, IconComponent, CountUpDirective, SlidingPillDirective],
   templateUrl: "./transaction-form.component.html",
   styleUrl: "./transaction-form.component.scss",
 })
 export class TransactionFormComponent implements OnInit, AfterViewInit {
   private readonly transactionsService = inject(TransactionsService);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly amountInput = viewChild.required<ElementRef<HTMLInputElement>>("amountInput");
 
   readonly context = input.required<FinanceContext>();
   /** Preenchida quando é edição. */
   readonly transaction = input<Transaction | null>(null);
   readonly closed = output<void>();
-  readonly saved = output<string>();
+  readonly saved = output<SavedTransaction>();
 
+  readonly asMoney = money;
   readonly isSubmitting = signal(false);
   readonly wasSubmitted = signal(false);
   readonly errorMessage = signal("");
@@ -230,7 +241,11 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
 
     this.isSubmitting.set(true);
     request.pipe(finalize(() => this.isSubmitting.set(false))).subscribe({
-      next: () => this.saved.emit(payload.transactionDate),
+      next: () => {
+        // Só depois da resposta: o canhoto destaca no picote enquanto a janela sai.
+        this.host.classList.add("is-torn");
+        this.saved.emit({ date: payload.transactionDate, type: payload.type, amount: payload.amount });
+      },
       error: (error: HttpErrorResponse) =>
         this.errorMessage.set(apiErrorMessage(error, "Não foi possível salvar a transação. Tente de novo.")),
     });
@@ -285,7 +300,7 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
     const section = {
       title: "Limite livre do cartão",
       before: money(limit - used),
-      after: money(limit - usedByOthers - next.amount),
+      after: limit - usedByOthers - next.amount,
       used: share(usedByOthers),
       added: Math.min(share(next.amount), 100 - share(usedByOthers)),
     };
@@ -295,7 +310,8 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
       const shown = Math.min(next.installments, 3);
       const rest = next.installments - shown;
       return {
-        value: `${next.installments}x de ${money(installmentAmount(next.amount, next.installments, next.installments - 1))}`,
+        value: installmentAmount(next.amount, next.installments, next.installments - 1),
+        format: (value) => `${next.installments}x de ${money(value)}`,
         long: true,
         text: "A compra ocupa o limite inteiro agora e se divide nas próximas faturas.",
         rows: Array.from({ length: shown }, (_, index) => ({
@@ -311,7 +327,8 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
     const total = toNumber(findInvoice(this.context().invoices, card.id, month)?.totalAmount);
     const before = total - invoiceDelta(previous, card, month);
     return {
-      value: money(before + next.amount),
+      value: before + next.amount,
+      format: money,
       long: false,
       text: `É o novo valor da fatura que vence em ${dueLabel(0)}.`,
       rows: previous
@@ -341,7 +358,8 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
     const totalAfter = accounts.reduce((sum, account) => sum + after(account.id), 0);
 
     return {
-      value: money(after(main.id)),
+      value: after(main.id),
+      format: money,
       long: false,
       text: `É o novo saldo de ${main.name}.${isTransfer ? " O total em contas não muda." : ""}`,
       rows: previous
@@ -355,8 +373,8 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
           ],
       section:
         isTransfer && source
-          ? { title: source.name, before: money(balance(source.id)), after: money(after(source.id)) }
-          : { title: "Saldo em contas", before: money(total), after: money(totalAfter) },
+          ? { title: source.name, before: money(balance(source.id)), after: after(source.id) }
+          : { title: "Saldo em contas", before: money(total), after: totalAfter },
     };
   }
 }

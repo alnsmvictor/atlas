@@ -1,18 +1,22 @@
 <div class="transactions">
   <h1>Transações</h1>
 
+  @if (isEmptySpace() || firstTransaction()) {
+    <app-empty-scale animate.leave="fade-leave" [month]="monthLabel()" [first]="firstTransaction()" (create)="openForm()" (skipped)="endScale()" />
+  } @else {
+
   <section class="summary" aria-label="Resumo do mês">
     <div class="card summary__income">
       <div><span class="summary__seal"><app-icon name="arrow-down-bold" [size]="18" /></span>Entradas</div>
-      <strong>{{ incomeText() }}</strong>
+      @if (hasLoaded()) { <strong [appCountUp]="income()" [countFormat]="asMoney" [countFromZero]="intro()"></strong> } @else { <i class="skeleton skeleton--value"></i> }
     </div>
     <div class="card summary__expense">
       <div><span class="summary__seal"><app-icon name="arrow-up-bold" [size]="18" /></span>Saídas</div>
-      <strong>{{ expenseText() }}</strong>
+      @if (hasLoaded()) { <strong [appCountUp]="expense()" [countFormat]="asMoney" [countFromZero]="intro()"></strong> } @else { <i class="skeleton skeleton--value"></i> }
     </div>
     <div class="card summary__result">
       <div><span class="summary__seal"><app-icon name="chart-line-up-fill" [size]="18" /></span>Resultado de {{ monthLabel() }}</div>
-      <strong>{{ resultText() }}</strong>
+      @if (hasLoaded()) { <strong [appCountUp]="result()" [countFormat]="asResult" [countFromZero]="intro()"></strong> } @else { <i class="skeleton skeleton--value"></i> }
     </div>
   </section>
 
@@ -27,7 +31,7 @@
       @if (activeFilters()) { <span>{{ activeFilters() }}</span> }
     </button>
 
-    <div class="segmented" role="group" aria-label="Tipo de transação">
+    <div class="segmented" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Tipo de transação">
       @for (option of typeOptions; track option.value) {
         <button type="button" [attr.aria-pressed]="type() === option.value" (click)="setType(option.value)">{{ option.label }}</button>
       }
@@ -67,7 +71,7 @@
   <div class="content" [class.content--single]="!selected()">
     <section class="list">
       <header>
-        <h2>{{ rows().length }} {{ rows().length === 1 ? "transação" : "transações" }}</h2>
+        <h2>@if (hasLoaded()) { {{ rows().length }} {{ rows().length === 1 ? "transação" : "transações" }} } @else { Transações }</h2>
         <div>
           <button type="button" (click)="isCategoryManagerOpen.set(true)"><app-icon name="tag-fill" [size]="16" />Categorias</button>
           <button type="button" [disabled]="!rows().length" (click)="exportCsv()"><app-icon name="download-simple-bold" [size]="16" />Exportar</button>
@@ -75,7 +79,10 @@
       </header>
 
       @if (isLoading()) {
-        <p class="state" role="status">Carregando transações...</p>
+        <div class="loading" role="status">
+          <span class="sr-only">Carregando transações…</span>
+          @for (row of [1, 2, 3, 4, 5, 6]; track row) { <div><i class="skeleton"></i><i class="skeleton"></i><i class="skeleton"></i><i class="skeleton"></i></div> }
+        </div>
       } @else if (errorMessage()) {
         <div class="state" role="alert"><p>{{ errorMessage() }}</p><button type="button" (click)="loadTransactions()">Tentar de novo</button></div>
       } @else if (!rows().length) {
@@ -89,14 +96,14 @@
           }
         </div>
       } @else {
-        <div class="days">
+        <div class="days" #daysList appSlidingPill=".row--selected">
           @for (group of days(); track group.key) {
             <div class="day" [class.day--today]="group.isToday">
-              <div class="day__date" [attr.aria-label]="group.label"><strong>{{ group.day }}</strong><span>{{ group.weekday }}</span></div>
-              <h3 class="day__label">{{ group.label }}</h3>
+              <div class="day__date" [attr.data-flip]="'data-' + group.key" [attr.aria-label]="group.label"><strong>{{ group.day }}</strong><span>{{ group.weekday }}</span></div>
+              <h3 class="day__label" [attr.data-flip]="'dia-' + group.key">{{ group.label }}</h3>
               <ul>
                 @for (row of group.rows; track row.transaction.id) {
-                  <li>
+                  <li [attr.data-flip]="row.transaction.id">
                     <button class="row" type="button" [class.row--selected]="row.transaction.id === selected()?.id" (click)="select(row.transaction)">
                       <span class="row__seal" [style.color]="row.visual.color" [style.background]="row.visual.background"><app-icon [name]="row.visual.icon" [size]="22" /></span>
                       <span class="row__text"><strong>{{ row.transaction.description }}</strong><span>{{ row.subtitle }}</span></span>
@@ -127,16 +134,18 @@
       />
     }
   </div>
+  }
 </div>
 
 @if (isFormOpen()) {
-  <app-transaction-form [context]="context()" [transaction]="transactionToEdit()" (closed)="isFormOpen.set(false)" (saved)="onSaved($event)" />
+  <app-transaction-form animate.leave="window-leave" [context]="context()" [transaction]="transactionToEdit()" (closed)="isFormOpen.set(false)" (saved)="onSaved($event)" />
 }
 @if (transactionToDelete(); as transaction) {
-  <app-transaction-delete [context]="context()" [transaction]="transaction" (closed)="transactionToDelete.set(null)" (deleted)="onDeleted()" />
+  <app-transaction-delete animate.leave="window-leave" [context]="context()" [transaction]="transaction" (closed)="transactionToDelete.set(null)" (deleted)="onDeleted()" />
 }
 @if (isCategoryManagerOpen()) {
   <app-category-manager
+    animate.leave="window-leave"
     [categories]="categories()"
     [isLoading]="isCategoriesLoading()"
     [loadError]="categoriesErrorMessage()"

@@ -1,6 +1,7 @@
-import { Component, computed, input, output } from "@angular/core";
+import { Component, ElementRef, computed, effect, inject, input, output, viewChild } from "@angular/core";
 import { Transaction } from "../../../../core/models/transaction.model";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { EASE_OBJECT, MotionService } from "../../../../shared/motion/motion";
 import {
   FinanceContext,
   countsInTotals,
@@ -30,6 +31,10 @@ const VISIBLE_PURCHASES = 2;
   styleUrl: "./transaction-detail.component.scss",
 })
 export class TransactionDetailComponent {
+  private readonly motion = inject(MotionService);
+  private readonly paper = viewChild.required<ElementRef<HTMLElement>>("paper");
+  private shownId = "";
+
   readonly transaction = input.required<Transaction>();
   readonly context = input.required<FinanceContext>();
   readonly closed = output<void>();
@@ -119,6 +124,18 @@ export class TransactionDetailComponent {
       left: limit ? { exceeded: total > limit, amount: money(Math.abs(limit - total)) } : null,
     };
   });
+
+  constructor() {
+    // Ao trocar de transação, o comprovante novo desce no lugar do anterior.
+    effect(() => {
+      const { id } = this.transaction();
+      const paper = this.paper().nativeElement;
+      if (this.shownId && this.shownId !== id) {
+        this.motion.play(paper, [{ opacity: 0, transform: "translateY(-28px)" }, { opacity: 1, offset: 0.5 }, { opacity: 1, transform: "none" }], { duration: 420, easing: EASE_OBJECT });
+      }
+      this.shownId = id;
+    });
+  }
 
   private accountName(id: string | null): string {
     return this.context().accounts.find((account) => account.id === id)?.name ?? "Conta removida";

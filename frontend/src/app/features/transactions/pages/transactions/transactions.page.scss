@@ -48,10 +48,11 @@ button:disabled { cursor: default; opacity: 0.5; }
   height: 46px;
   gap: 2px;
   padding: 4px;
+  position: relative;
   background: #e3e9e6;
   border-radius: 14px;
   button { padding: 0 13px; color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; background: none; border-radius: 11px; }
-  [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; background: var(--atlas-surface); }
+  [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; }
 }
 .select {
   position: relative;
@@ -82,6 +83,7 @@ button:disabled { cursor: default; opacity: 0.5; }
   header button { display: flex; height: 38px; align-items: center; gap: 7px; padding: 0 13px; font-size: 14px; font-weight: 600; background: var(--atlas-background); border-radius: 12px; app-icon { color: #4c5b54; } }
 }
 
+.days { position: relative; --pill-color: var(--atlas-primary-soft); --pill-radius: 16px; }
 .day { display: flex; gap: 4px; padding: 4px 0; & + & { border-top: 1px solid var(--atlas-border); } ul { min-width: 0; flex: 1; } }
 .day__label { display: none; }
 .day__date {
@@ -98,25 +100,31 @@ button:disabled { cursor: default; opacity: 0.5; }
 .day--today .day__date { color: var(--atlas-primary); span { color: inherit; font-weight: 600; } }
 
 .row { display: flex; width: 100%; height: 62px; align-items: center; gap: 14px; padding: 0 12px; text-align: left; background: none; border-radius: 16px; &:hover { background: var(--atlas-background); } }
-.row__seal { display: grid; width: 42px; height: 42px; flex: none; place-items: center; border-radius: 13px; }
+.row__seal { display: grid; width: 42px; height: 42px; flex: none; place-items: center; border-radius: 13px; transition: background-color var(--motion-switch) var(--ease-out); }
 .row__text { display: grid; min-width: 0; flex: 1; gap: 1px; > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } > span { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; } }
 .row__situation { width: 78px; flex: none; color: var(--atlas-text-muted); font-size: 14px; }
 .row__amount { min-width: 118px; flex: none; text-align: right; white-space: nowrap; }
 
 .more { display: flex; height: 46px; flex: none; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; background: var(--atlas-background); border-radius: 14px; app-icon { color: var(--atlas-text-muted); } }
+.skeleton--value { width: 180px; height: 28px; margin: 5px 0; border-radius: 10px; }
+.loading > div { display: flex; height: 70px; align-items: center; gap: 14px; padding: 0 12px; .skeleton { height: 16px; border-radius: 8px; } .skeleton:nth-child(1) { width: 32px; height: 40px; } .skeleton:nth-child(2) { width: 42px; height: 42px; border-radius: 13px; } .skeleton:nth-child(3) { max-width: 220px; flex: 1; } .skeleton:nth-child(4) { width: 90px; margin-left: auto; } }
 .state { display: grid; justify-items: center; gap: 16px; padding: 56px 24px; color: var(--atlas-text-muted); text-align: center; button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; background: var(--atlas-primary); border-radius: 14px; } }
 
 @media (min-width: 1181px) {
-  .row--selected, .row--selected:hover { background: var(--atlas-primary-soft); .row__seal { background: #fff !important; } }
+  .row--selected, .row--selected:hover { background: none; .row__seal { background: #fff !important; } }
 }
 
 @media (max-width: 1180px) {
   .summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .card { padding: 18px 20px; > strong { font-size: 26px; line-height: 32px; } }
   .content { grid-template-columns: minmax(0, 1fr); }
+  .days::before { display: none; }
   .detail { display: none; }
-  .detail--open { position: fixed; inset: 0; z-index: 50; display: flex; overflow-y: auto; padding: 18px max(16px, calc(50% - 220px)) calc(24px + env(safe-area-inset-bottom)); background: var(--atlas-background); }
+  .detail--open { position: fixed; inset: 0; z-index: 50; display: flex; overflow-y: auto; padding: 18px max(16px, calc(50% - 220px)) calc(24px + env(safe-area-inset-bottom)); background: var(--atlas-background); animation: sheet-in var(--motion-window-in) var(--ease-out); }
 }
+
+@keyframes sheet-in { from { transform: translateY(var(--sheet-y, 100%)); } }
+@media (prefers-reduced-motion: reduce) { .detail--open { --sheet-y: 0; } }
 
 @media (max-width: 760px) {
   .transactions { gap: 14px; > h1 { display: block; font-size: 24px; font-weight: 600; line-height: 32px; letter-spacing: -0.6px; } }

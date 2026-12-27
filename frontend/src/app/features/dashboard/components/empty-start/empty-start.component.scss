@@ -1,0 +1,112 @@
+// Medidas do protótipo em unidades da cena: 1128 de largura no computador e 358 no celular.
+@function u($n) { @return calc(var(--u) * #{$n}); }
+
+:host { display: block; container-type: inline-size; }
+h2, p, dl, dd { margin: 0; }
+
+.scene {
+  --u: min(1px, calc(100cqw / 1128));
+  overflow: hidden;
+  color: #fff;
+  background: #07804c url("/images/fundo-cena.webp") center / cover;
+  border-radius: 28px;
+}
+.stage { position: relative; width: u(1128); height: u(904); margin: 0 auto; }
+
+.totals {
+  dt { position: absolute; color: #e3f6eb; font-weight: 500; }
+  dd { position: absolute; font-weight: 600; white-space: nowrap; }
+  div:first-child dt { top: u(24); left: u(32); font-size: 15px; line-height: 20px; }
+  div:first-child dd { top: u(44); left: u(32); font-size: u(50); line-height: u(60); letter-spacing: -0.036em; }
+  div:last-child dt { top: u(24); left: u(396); font-size: 14px; line-height: 19px; }
+  div:last-child dd { top: u(48); left: u(396); font-size: 20px; line-height: 27px; letter-spacing: -0.5px; }
+}
+
+.call {
+  position: absolute;
+  top: u(150);
+  left: u(32);
+  z-index: 5;
+  width: u(420);
+  h2 { width: u(330); font-size: u(42); font-weight: 600; line-height: u(47); letter-spacing: -0.025em; }
+  p { width: u(400); margin-top: u(12); color: #e3f6eb; font-size: max(15px, u(18)); line-height: 1.34; }
+}
+.call__button { display: inline-flex; width: 190px; height: 50px; align-items: center; justify-content: center; gap: 8px; margin-top: u(24); color: var(--atlas-primary); font-size: 16px; font-weight: 600; text-decoration: none; background: #fff; border-radius: 15px; }
+.push { position: absolute; top: u(404); left: u(36); width: u(64); height: u(140); overflow: visible; }
+.table { position: absolute; bottom: 0; left: -50cqw; width: 200cqw; height: u(98); background: #04170f73; }
+.hint { position: absolute; top: u(838); left: u(32); color: #e3f6eb; font-size: 16px; font-weight: 500; line-height: 22px; }
+
+.domino {
+  position: absolute;
+  bottom: u(98);
+  left: u(var(--x));
+  width: u(var(--w));
+  height: u(calc(var(--w) * 2));
+  color: var(--atlas-text);
+  background: #fbf5eb;
+  border: 0 solid #d9cdaf;
+  border-width: 0 u(calc(var(--w) * 0.045)) u(calc(var(--w) * 0.045)) 0;
+  border-radius: u(calc(var(--w) * 0.1));
+  box-shadow: 0 10px 22px #04170f8c;
+  transform: rotate(var(--lean, 0deg));
+  transform-origin: 100% 100%;
+}
+.domino--account { --x: 104; --w: 128; --lean: 8deg; --fall: 38deg; --title: 18; --text: 14; height: u(250); }
+.domino--transaction { --x: 270; --w: 164; --fall: 33deg; --title: 21; --text: 15; height: u(330); }
+.domino--card { --x: 478; --w: 220; --fall: 31deg; --title: 26; --text: 17; }
+.domino--goal { --x: 742; --w: 290; --fall: 82deg; --title: 32; --text: 19; }
+
+.domino__dots {
+  position: relative;
+  height: 50%;
+  i { position: absolute; width: u(calc(var(--w) * 0.21)); height: u(calc(var(--w) * 0.21)); border-radius: 50%; translate: -50% -50%; }
+}
+.domino__text {
+  margin: 0 12%;
+  padding-top: u(calc(var(--w) * 0.12));
+  border-top: 2px solid #cfc3a4;
+  strong { display: block; font-size: u(var(--title)); font-weight: 600; line-height: 1.34; letter-spacing: -0.025em; }
+  span { display: block; margin-top: 0.15em; color: #5b5443; font-size: u(var(--text)); line-height: 1.35; }
+}
+
+// Cada peça espera a anterior encostar nela.
+.is-falling {
+  cursor: pointer;
+  .domino { animation: topple 620ms calc(150ms + var(--i) * 120ms) cubic-bezier(0.5, 0, 0.85, 0.5) both; }
+  .call, .push, .hint { animation: vanish 160ms forwards; }
+}
+@keyframes topple { from { transform: rotate(var(--lean, 0deg)); } to { transform: rotate(var(--fall)); } }
+@keyframes vanish { to { opacity: 0; } }
+
+@container (max-width: 760px) {
+  .scene { --u: min(1.1px, calc(100cqw / 358)); border-radius: 26px; }
+  .stage { width: u(358); height: u(816); }
+  .push, .table, .hint { display: none; }
+
+  .totals {
+    div:first-child dt { top: u(20); left: u(20); }
+    div:first-child dd { top: u(38); left: u(20); font-size: u(42); line-height: u(50); }
+    div:last-child dt { top: u(20); right: u(20); left: auto; }
+    div:last-child dd { top: u(48); right: u(20); left: auto; }
+  }
+  .call { top: u(118); left: u(20); width: u(318); h2 { width: auto; font-size: u(25); line-height: u(34); } p { width: auto; margin-top: u(4); font-size: 15px; } }
+  .call__button { width: 100%; margin-top: u(16); }
+
+  .domino {
+    bottom: auto;
+    left: u(20);
+    display: flex;
+    width: u(var(--w));
+    height: u(var(--h));
+    align-items: stretch;
+    border-width: 0 4px 5px 0;
+    border-radius: 14px;
+    transform-origin: 0 0;
+  }
+  .domino--account { --w: 250; --h: 92; --lean: 3.5deg; --fall: 13deg; top: u(300); }
+  .domino--transaction { --w: 270; --h: 98; --fall: 10deg; top: u(416); }
+  .domino--card { --w: 294; --h: 104; --fall: 8deg; top: u(534); }
+  .domino--goal { --w: 318; --h: 112; --fall: 6deg; top: u(658); }
+  .domino__dots { width: u(var(--h)); height: auto; flex: none; i { width: u(calc(var(--h) * 0.19)); height: u(calc(var(--h) * 0.19)); } }
+  .domino__text { display: flex; flex-direction: column; justify-content: center; margin: 12px 8px 7px 2px; padding: 0 0 0 12px; border-top: 0; border-left: 2px solid #cfc3a4; strong { font-size: 19px; } span { margin: 0; font-size: 14px; } }
+}

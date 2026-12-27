@@ -7,7 +7,7 @@
       <strong>Excluir transação</strong>
     </header>
 
-    <div class="shredder">
+    <div class="shredder" [class.is-shredded]="isShredded()">
       <div class="strips" aria-hidden="true">
         @for (strip of strips; track strip.left) {
           <div class="strip" [style.left.px]="strip.left" [style.top.px]="strip.top" [style.height.px]="strip.height" [style.transform]="strip.transform">
@@ -24,6 +24,9 @@
         </div>
         <strong class="receipt__amount">{{ amount() }}</strong>
         @if (invoiceText()) { <p class="receipt__invoice">{{ invoiceText() }}</p> }
+        <dl class="receipt__data">
+          @for (row of printed(); track row.label) { <div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div> }
+        </dl>
       </div>
       <div class="mouth" aria-hidden="true"></div>
     </div>
@@ -43,11 +46,11 @@
             </div>
           }
         </dl>
-        @if (errorMessage()) { <p class="alert" role="alert">{{ errorMessage() }}</p> }
+        @if (errorMessage()) { <p class="alert" animate.enter="error-enter" role="alert">{{ errorMessage() }}</p> }
       </div>
       <div class="actions">
-        <button #cancelButton class="button" type="button" [disabled]="isDeleting()" (click)="close()">Cancelar</button>
-        <button class="button button--danger" type="button" [disabled]="isDeleting()" (click)="confirm()">{{ isDeleting() ? "Excluindo..." : "Excluir" }}</button>
+        <button #cancelButton class="button" type="button" [disabled]="isDeleting()" (click)="close()">{{ isShredded() ? "Fechar" : "Cancelar" }}</button>
+        <button class="button button--danger" type="button" [disabled]="isDeleting() || isShredded()" (click)="confirm()">{{ isDeleting() ? "Excluindo…" : isShredded() ? "Excluída" : "Excluir" }}</button>
       </div>
     </section>
   </div>

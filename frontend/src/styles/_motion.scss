@@ -1,0 +1,121 @@
+// Ritmo único do Atlas. Cada tela escolhe um destes tempos em vez de criar o seu.
+:root {
+  --motion-touch: 140ms;
+  --motion-switch: 220ms;
+  --motion-window-in: 280ms;
+  --motion-window-out: 200ms;
+  --motion-value: 500ms;
+  --motion-object: 600ms;
+
+  --ease-out: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.8, 0.4);
+  --ease-object: cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+
+// ---------- Toque ----------
+button,
+a[class*="action"],
+a[class*="button"],
+.tabs__new {
+  transition: scale var(--motion-touch) var(--ease-out), background-color var(--motion-touch) var(--ease-out);
+}
+
+button:active:not(:disabled, [data-still]),
+a[class*="action"]:active,
+a[class*="button"]:active,
+.tabs__new:active {
+  scale: 0.98;
+}
+
+// ---------- Fundo que desliza até a opção ativa (diretiva appSlidingPill) ----------
+[data-pill] {
+  isolation: isolate;
+
+  &::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    width: var(--pill-w, 0);
+    height: var(--pill-h, 0);
+    content: "";
+    background: var(--pill-color, var(--atlas-surface));
+    border-radius: var(--pill-radius, 11px);
+    opacity: var(--pill-opacity, 0);
+    transform: translate(var(--pill-x, 0), var(--pill-y, 0));
+    pointer-events: none;
+  }
+}
+
+[data-pill="ready"]::before {
+  transition: transform var(--motion-switch) var(--ease-out), width var(--motion-switch) var(--ease-out),
+    height var(--motion-switch) var(--ease-out), opacity var(--motion-touch) var(--ease-out);
+}
+
+// ---------- Janelas ----------
+// No desktop o fundo escurece e a janela sobe 12 px. No celular a tela inteira sobe de baixo:
+// cada janela declara isso com --dialog-y, --dialog-opacity e --panel-y no seu próprio ponto de quebra.
+.dialog {
+  animation: dialog-in var(--motion-window-in) var(--ease-out);
+
+  > :not(.dialog__backdrop) {
+    animation: panel-in var(--motion-window-in) var(--ease-out);
+  }
+}
+
+.window-leave {
+  pointer-events: none;
+  animation: hold var(--motion-window-out);
+
+  .dialog {
+    animation: dialog-out var(--motion-window-out) var(--ease-in) forwards;
+
+    > :not(.dialog__backdrop) {
+      animation: panel-out var(--motion-window-out) var(--ease-in) forwards;
+    }
+  }
+}
+
+// ---------- Peças pequenas ----------
+.error-enter { overflow: hidden; animation: open-space 160ms var(--ease-out); }
+.menu-enter { transform-origin: top right; animation: menu-in var(--motion-switch) var(--ease-out); }
+.fade-enter { animation: fade-in 160ms var(--ease-out); }
+.fade-leave { pointer-events: none; animation: fade-out 160ms var(--ease-out) forwards; }
+
+// ---------- Carregamento: só aparece depois de 300 ms de espera ----------
+.skeleton {
+  display: block;
+  background: var(--atlas-track);
+  border-radius: 14px;
+  opacity: 0;
+  animation: fade-in 200ms 300ms forwards, breathe 1.6s 500ms ease-in-out infinite alternate;
+}
+
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@keyframes hold { from { visibility: visible; } to { visibility: visible; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes breathe { to { background-color: var(--atlas-border); } }
+@keyframes open-space { from { max-height: 0; margin-top: -6px; opacity: 0; } to { max-height: 60px; } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+@keyframes dialog-in { from { opacity: var(--dialog-opacity, 0); transform: translateY(var(--dialog-y, 0)); } }
+@keyframes dialog-out { to { opacity: var(--dialog-opacity, 0); transform: translateY(var(--dialog-y, 0)); } }
+@keyframes panel-in { from { opacity: var(--dialog-opacity, 0); transform: translateY(var(--panel-y, 12px)); } }
+@keyframes panel-out { to { opacity: var(--dialog-opacity, 0); transform: translateY(var(--panel-y, 12px)); } }
+
+// ---------- Movimento reduzido: tudo vira um esmaecer curto ----------
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-switch: 1ms;
+    --motion-window-in: 120ms;
+    --motion-window-out: 120ms;
+    --motion-value: 1ms;
+    --motion-object: 1ms;
+  }
+
+  .dialog, .window-leave { --dialog-y: 0 !important; --panel-y: 0 !important; --dialog-opacity: 0 !important; }
+  .error-enter, .menu-enter { animation: fade-in 120ms; }
+  .skeleton { animation: fade-in 1ms 300ms forwards; }
+  button:active:not(:disabled), a:active { scale: none; }
+}

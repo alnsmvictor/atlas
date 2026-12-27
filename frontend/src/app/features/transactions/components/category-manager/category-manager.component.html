@@ -1,163 +1,120 @@
-<div
-    class="transaction-modal category-modal"
-    
-    [class.transaction-modal--closing]="isClosing()"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="category-modal-title"
-  >
-    <button
-      class="transaction-modal__backdrop"
-      type="button"
-      aria-label="Fechar modal"
-      (click)="close()"
-    ></button>
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="category-manager-title">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
 
-    <section class="transaction-modal__sheet category-modal__sheet">
-      <header class="transaction-modal__header">
-        <div>
-          <span class="transaction-modal__eyebrow">Atlas Categories</span>
-          <h2 id="category-modal-title">Categorias</h2>
-          <p>Veja as categorias existentes e crie novas com icones padronizados.</p>
+  <form class="window" [formGroup]="form" (ngSubmit)="submit()">
+    <header class="mobile-top">
+      <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      <strong>Categorias</strong>
+    </header>
+
+    <section class="shelf" aria-label="Categorias existentes">
+      @if (isLoading() && !categories().length) {
+        <p role="status">Carregando categorias…</p>
+      } @else if (loadError()) {
+        <p role="alert">{{ loadError() }}</p>
+      } @else if (!categories().length) {
+        <div class="shelf__empty">
+          <h3>Nenhuma categoria criada</h3>
+          <p>Crie uma categoria para organizar suas transações.</p>
+          <ul class="stamps" aria-hidden="true">
+            @for (place of [1, 2, 3, 4]; track place) { <li><span class="place"></span></li> }
+          </ul>
         </div>
+      } @else {
+        <header>
+          <h3>{{ categories().length }} {{ categories().length === 1 ? "categoria" : "categorias" }}</h3>
+          <p><span class="pointer">Escolha um carimbo</span><span class="touch">Toque em um carimbo</span> para editar</p>
+        </header>
+        @for (group of groups(); track group.type) {
+          <section>
+            <h4>{{ group.title }}</h4>
+            @if (group.stamps.length) {
+              <ul class="stamps">
+                @for (item of group.stamps; track item.category.id) {
+                  <li>
+                    <button type="button" [attr.aria-pressed]="selected()?.id === item.category.id" [attr.aria-label]="'Editar ' + item.category.name" (click)="pick(item.category, $event)">
+                      @if (selected()?.id === item.category.id) {
+                        <span class="place"></span>
+                      } @else {
+                        <app-stamp [class.is-landing]="landedId() === item.category.id" [color]="item.visual.color" [icon]="item.visual.icon" />
+                      }
+                      <span class="stamps__name">{{ item.category.name }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p>Nenhuma categoria deste tipo</p>
+            }
+          </section>
+        }
+      }
+    </section>
 
-        <button class="transaction-modal__close" type="button" aria-label="Fechar" (click)="close()">
-          <span class="material-symbols-outlined" aria-hidden="true">close</span>
-        </button>
+    <section class="sheet">
+      <header>
+        <h2 id="category-manager-title">{{ selected() ? "Editar categoria" : "Nova categoria" }}</h2>
+        <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
       </header>
 
-      <div class="category-manager">
-        <section class="category-existing" aria-label="Categorias existentes">
-          <div class="category-section-title">
-            <h3>Existentes</h3>
-            <span>{{ categories().length }}</span>
-          </div>
-
-          <div class="form-alert" *ngIf="isLoading()" role="status">
-            <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
-            <p>Carregando categorias...</p>
-          </div>
-
-          <div class="form-alert form-alert--error" *ngIf="!isLoading() && loadError()" role="alert">
-            <span class="material-symbols-outlined" aria-hidden="true">error</span>
-            <p>{{ loadError() }}</p>
-          </div>
-
-          <div class="category-empty" *ngIf="!isLoading() && !loadError() && categories().length === 0">
-            <span class="material-symbols-outlined" aria-hidden="true">category</span>
-            <strong>Nenhuma categoria criada</strong>
-            <p>Crie uma categoria para organizar suas transacoes.</p>
-          </div>
-
-          <div class="category-list category-list--modal" *ngIf="!isLoading() && !loadError() && categories().length > 0">
-            <article class="category-chip" *ngFor="let category of categories()">
-              <span class="category-chip__icon" [style.background]="getCategoryColor(category)">
-                <span class="material-symbols-outlined" aria-hidden="true">{{ getCategoryIcon(category) }}</span>
-              </span>
-              <div>
-                <strong>{{ category.name }}</strong>
-                <small>{{ getTypeLabel(category.type) }}</small>
-              </div>
-              <button class="category-chip__edit" type="button" aria-label="Editar categoria" (click)="editCategory(category)">
-                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-              </button>
-            </article>
-          </div>
-        </section>
-
-        <form class="category-form" [formGroup]="categoryForm" (ngSubmit)="submitCategory()">
-          <div class="category-preview-card">
-            <div class="category-preview-card__icon" [style.background]="categoryForm.controls.color.value">
-              <span class="material-symbols-outlined" aria-hidden="true">{{ categoryForm.controls.icon.value }}</span>
-            </div>
-            <div>
-              <strong>{{ getCategoryPreviewName() }}</strong>
-              <span>Preview</span>
-            </div>
-          </div>
-
-          <label class="form-field form-field--wide">
-            <span>Nome da categoria</span>
-            <input type="text" formControlName="name" maxlength="20" placeholder="Ex: Viagens, Saude, Casa..." />
-            <small *ngIf="hasCategoryFieldError('name', 'required')">Informe o nome da categoria.</small>
-            <small *ngIf="hasCategoryFieldError('name', 'minlength')">Use pelo menos 2 caracteres.</small>
-          </label>
-
-          <section class="transaction-type-toggle" aria-label="Tipo da categoria">
-            <label
-              *ngFor="let option of transactionTypes"
-              class="transaction-type-button"
-              [class.transaction-type-button--active]="categoryForm.controls.type.value === option.value"
-              [class.transaction-type-button--income]="option.value === 'INCOME'"
-              [class.transaction-type-button--expense]="option.value === 'EXPENSE'"
-              [class.transaction-type-button--transfer]="option.value === 'TRANSFER'"
-            >
-              <input
-                type="radio"
-                formControlName="type"
-                [value]="option.value"
-                (change)="selectCategoryType(option.value)"
-              />
-              <span class="material-symbols-outlined" aria-hidden="true">{{ option.icon }}</span>
-              <span>{{ option.label }}</span>
-            </label>
-          </section>
-
-          <section class="category-picker">
-            <span>Escolha um icone</span>
-            <div class="category-icon-grid">
-              <button
-                type="button"
-                *ngFor="let option of categoryIconOptions"
-                [class.category-icon-option--active]="categoryForm.controls.icon.value === option.value"
-                class="category-icon-option"
-                [attr.aria-label]="option.label"
-                (click)="selectCategoryIcon(option.value)"
-              >
-                <span class="material-symbols-outlined" aria-hidden="true">{{ option.value }}</span>
-              </button>
-            </div>
-          </section>
-
-          <section class="category-picker">
-            <span>Cor da categoria</span>
-            <div class="category-color-row">
-              <button
-                type="button"
-                *ngFor="let option of categoryColorOptions"
-                [style.background]="option.value"
-                [style.color]="option.value"
-                [class.category-color-option--active]="categoryForm.controls.color.value === option.value"
-                class="category-color-option"
-                [attr.aria-label]="option.label"
-                (click)="selectCategoryColor(option.value)"
-              ></button>
-              <label
-                class="category-color-custom"
-                [class.category-color-option--active]="isCustomCategoryColor()"
-                [style.--custom-color]="categoryForm.controls.color.value"
-              >
-                <input type="color" formControlName="color" />
-                <span class="material-symbols-outlined" aria-hidden="true">palette</span>
-              </label>
-            </div>
-          </section>
-
-          <div class="form-alert form-alert--error" *ngIf="categoryCreateErrorMessage()" role="alert">
-            <span class="material-symbols-outlined" aria-hidden="true">error</span>
-            <p>{{ categoryCreateErrorMessage() }}</p>
-          </div>
-
-          <footer class="transaction-modal__actions category-modal__actions">
-            <button class="cancel-action" type="button" (click)="close()" [disabled]="isCreatingCategory()">
-              Cancelar
-            </button>
-            <button class="primary-action" type="submit" [disabled]="isCreatingCategory()">
-              <span class="button-spinner" *ngIf="isCreatingCategory()" aria-hidden="true"></span>
-              <span>{{ categorySubmitLabel() }}</span>
-            </button>
-          </footer>
-        </form>
+      <div class="proof" #proof>
+        <p>Prévia da categoria</p>
+        <div class="mark" #mark [style.color]="value().color">
+          <app-icon [name]="previewIcon()" [size]="32" />
+          <strong>{{ value().name.trim() || "Categoria" }}</strong>
+        </div>
+        <app-stamp #stamp class="proof__stamp" [color]="value().color" [icon]="previewIcon()" [iconSize]="36" />
       </div>
+
+      <label class="field">
+        <span>Nome da categoria</span>
+        <input #nameInput type="text" formControlName="name" maxlength="20" autocomplete="off" placeholder="Ex.: Viagens, Saúde, Casa" [class.is-invalid]="wasSubmitted() && nameError()" [attr.aria-invalid]="wasSubmitted() && !!nameError()" />
+        @if (wasSubmitted() && nameError(); as error) { <small animate.enter="error-enter"><app-icon name="warning-circle-fill" [size]="15" />{{ error }}</small> }
+      </label>
+
+      <div class="field">
+        <span>Tipo</span>
+        <div class="types" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Tipo da categoria">
+          @for (type of types; track type.value) {
+            <button type="button" [attr.aria-pressed]="value().type === type.value" (click)="form.controls.type.setValue(type.value)">{{ type.label }}</button>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <span>Ícone</span>
+        <div class="icons" role="group" aria-label="Ícone">
+          @for (option of icons; track option.value) {
+            <button type="button" [attr.aria-label]="option.label" [attr.aria-pressed]="value().icon === option.value" [style.background]="value().icon === option.value ? value().color : null" (click)="chooseIcon(option.value)"><app-icon [name]="option.icon" [size]="21" /></button>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <span>Cor</span>
+        <div class="colors" role="group" aria-label="Cor">
+          @for (color of colors; track color.value) {
+            <button type="button" [attr.aria-label]="color.label" [attr.aria-pressed]="value().color.toUpperCase() === color.value" (click)="chooseColor(color.value)"><i [style.background]="color.value"></i></button>
+          }
+          <label class="colors__custom" [class.is-active]="isCustomColor()">
+            <input type="color" aria-label="Outra cor" [value]="value().color" (change)="chooseColor($any($event.target).value)" />
+            <i [style.background]="isCustomColor() ? value().color : '#4b3fb5'"><app-icon name="palette-fill" /></i>
+          </label>
+        </div>
+      </div>
+
+      @if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }
+      <p class="sr-only" role="status">{{ notice() }}</p>
+      <ng-container [ngTemplateOutlet]="actions" />
     </section>
+
+    <div class="mobile-actions"><ng-container [ngTemplateOutlet]="actions" /></div>
+  </form>
+</div>
+
+<ng-template #actions>
+  <div class="actions">
+    <button class="button" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
+    <button class="button button--primary" type="submit" [disabled]="isSaving()">{{ isSaving() ? "Salvando…" : selected() ? "Salvar categoria" : "Criar categoria" }}</button>
   </div>
+</ng-template>

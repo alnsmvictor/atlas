@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from "@angular/common/http";
-import { AfterViewInit, Component, ElementRef, HostListener, computed, inject, input, output, signal, viewChild } from "@angular/core";
+import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, computed, inject, input, output, signal, viewChild } from "@angular/core";
 import { finalize } from "rxjs";
 import { Transaction } from "../../../../core/models/transaction.model";
 import { TransactionsService } from "../../../../core/services/transaction.service";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { MotionService } from "../../../../shared/motion/motion";
 import {
   FinanceContext,
   accountDelta,
@@ -22,6 +23,7 @@ import {
   signedAmount,
   toNumber,
   transactionVisual,
+  typeLabel,
 } from "../../utils/finance";
 
 interface Change {
@@ -44,8 +46,10 @@ const STRIPS = [
   templateUrl: "./transaction-delete.component.html",
   styleUrl: "./transaction-delete.component.scss",
 })
-export class TransactionDeleteComponent implements AfterViewInit {
+export class TransactionDeleteComponent implements AfterViewInit, OnDestroy {
   private readonly transactionsService = inject(TransactionsService);
+  private readonly motion = inject(MotionService);
+  private closeTimer?: number;
   private readonly cancelButton = viewChild.required<ElementRef<HTMLButtonElement>>("cancelButton");
 
   readonly transaction = input.required<Transaction>();
@@ -54,6 +58,9 @@ export class TransactionDeleteComponent implements AfterViewInit {
   readonly deleted = output<void>();
 
   readonly isDeleting = signal(false);
+  /** O comprovante só vira tiras quando a API confirma. */
+  readonly isShredded = signal(false);
+  private readonly finalChanges = signal<Change[] | null>(null);
   readonly errorMessage = signal("");
 
   private readonly category = computed(() => this.context().categories.find((item) => item.id === this.transaction().categoryId));
@@ -80,7 +87,9 @@ export class TransactionDeleteComponent implements AfterViewInit {
     return [
       { label: "Data", value: new Intl.DateTimeFormat("pt-BR").format(parseDay(transaction.transactionDate)) },
       { label: "Pagamento", value: this.card()?.name ?? account?.name ?? "" },
-      { label: "Parcelas", value: `${installmentsOf(transaction)}x` },
+      transaction.cardId
+        ? { label: "Parcelas", value: `${installmentsOf(transaction)}x` }
+        : { label: "Tipo", value: typeLabel(transaction.type) },
     ];
   });
 
@@ -92,6 +101,9 @@ export class TransactionDeleteComponent implements AfterViewInit {
   });
 
   readonly changes = computed<Change[]>(() => {
+    const final = this.finalChanges();
+    if (final) return final;
+
     const transaction = this.transaction();
     const movement = movementOf(transaction);
     const card = this.card();
@@ -137,6 +149,10 @@ export class TransactionDeleteComponent implements AfterViewInit {
     this.cancelButton().nativeElement.focus();
   }
 
+  ngOnDestroy(): void {
+    window.clearTimeout(this.closeTimer);
+  }
+
   @HostListener("document:keydown.escape")
   close(): void {
     if (!this.isDeleting()) this.closed.emit();
@@ -149,7 +165,14 @@ export class TransactionDeleteComponent implements AfterViewInit {
       .delete(this.transaction().id)
       .pipe(finalize(() => this.isDeleting.set(false)))
       .subscribe({
-        next: () => this.deleted.emit(),
+        next: () => {
+          // Os dados recarregam por trás; a janela guarda os valores que a pessoa confirmou.
+          this.finalChanges.set(this.changes());
+          this.isShredded.set(true);
+          this.deleted.emit();
+          if (this.motion.reduced) this.closed.emit();
+          else this.closeTimer = window.setTimeout(() => this.closed.emit(), 850);
+        },
         error: (error: HttpErrorResponse) =>
           this.errorMessage.set(apiErrorMessage(error, "Não foi possível excluir a transação. Tente de novo.")),
       });

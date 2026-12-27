@@ -1,4 +1,4 @@
-<aside class="sidebar" id="menu-lateral" [class.sidebar--open]="isOpen">
+<aside class="sidebar" appSlidingPill=".sidebar__link--active" id="menu-lateral" [class.sidebar--open]="isOpen">
   <a class="sidebar__brand" routerLink="/app/dashboard" (click)="closeSidebar.emit()">
     <app-logo-mark />
     <span>atlas</span>

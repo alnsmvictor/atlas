@@ -1,6 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit, computed, inject, signal } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
+import { ActivatedRoute, Router } from "@angular/router";
 import { finalize } from "rxjs";
 import { Account, AccountType, CreateAccountRequest, UpdateAccountRequest } from "../../../../core/models/account.model";
 import { AccountsService } from "../../../../core/services/accounts.service";
@@ -23,6 +24,8 @@ interface SummaryCard {
 export class AccountsPage implements OnInit {
   private readonly accountsService = inject(AccountsService);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly accounts = signal<Account[]>([]);
   readonly isLoading = signal(false);
@@ -109,6 +112,12 @@ export class AccountsPage implements OnInit {
 
   ngOnInit(): void {
     this.loadAccounts();
+
+    // O Início vazio manda para cá já com o formulário aberto.
+    if (this.route.snapshot.queryParamMap.has("nova")) {
+      this.openCreateModal();
+      this.router.navigate([], { relativeTo: this.route, queryParams: { nova: null }, queryParamsHandling: "merge", replaceUrl: true });
+    }
   }
 
   loadAccounts(): void {

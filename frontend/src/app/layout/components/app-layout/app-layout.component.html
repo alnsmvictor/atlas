@@ -1,18 +1,18 @@
 <app-sidebar [isOpen]="isSidebarOpen" (closeSidebar)="closeSidebar()" />
 
 @if (isSidebarOpen) {
-  <button class="overlay" type="button" aria-label="Fechar menu" (click)="closeSidebar()"></button>
+  <button class="overlay" type="button" data-still animate.enter="fade-enter" animate.leave="fade-leave" aria-label="Fechar menu" (click)="closeSidebar()"></button>
 }
 
 <div class="page">
   <app-header />
 
-  <main>
-    <router-outlet />
+  <main #content>
+    <router-outlet (activate)="showScreen()" />
   </main>
 </div>
 
-<nav class="tabs" aria-label="Atalhos">
+<nav class="tabs" appSlidingPill="a.active" aria-label="Atalhos">
   <a routerLink="/app/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">
     <app-icon name="squares-four-fill" [size]="22" />
     Dashboard

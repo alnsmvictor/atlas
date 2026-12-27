@@ -11,7 +11,7 @@
       <div class="paper">
         <h2 id="transaction-form-title">{{ isEdit() ? "Editar transação" : "Nova transação" }}</h2>
 
-        <div class="toggle toggle--type" role="group" aria-label="Tipo da transação">
+        <div class="toggle toggle--type" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Tipo da transação">
           @for (type of types; track type.value) {
             <button type="button" [attr.aria-pressed]="value().type === type.value" (click)="selectType(type.value)">
               <app-icon [name]="type.icon" [size]="16" />{{ type.label }}
@@ -27,20 +27,20 @@
               <input #amountInput type="text" inputmode="numeric" autocomplete="off" [value]="amountText()" [class.is-zero]="value().amount === 0" [attr.aria-invalid]="showsError('amount')" (input)="typeAmount($event)" (click)="keepCaretAtEnd(amountInput)" (keydown)="keepCaretAtEnd(amountInput)" />
             </span>
           </label>
-          @if (showsError("amount")) { <small>Informe o valor da transação.</small> }
+          @if (showsError("amount")) { <small animate.enter="error-enter">Informe o valor da transação.</small> }
         </div>
 
         <div class="fields" [class.fields--income]="value().type === 'INCOME'">
           <label class="field field--wide" [class.field--invalid]="showsError('description')">
             <span>Descrição</span>
             <span class="control"><input type="text" formControlName="description" maxlength="120" placeholder="Mercado, salário, aluguel..." /></span>
-            @if (showsError("description")) { <small>Informe uma descrição.</small> }
+            @if (showsError("description")) { <small animate.enter="error-enter">Informe uma descrição.</small> }
           </label>
 
           @if (value().type === "EXPENSE") {
             <div class="field field--method">
               <span>Forma de pagamento</span>
-              <div class="toggle" role="group" aria-label="Forma de pagamento">
+              <div class="toggle" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Forma de pagamento">
                 <button type="button" [attr.aria-pressed]="value().paymentMethod === 'ACCOUNT'" (click)="selectPaymentMethod('ACCOUNT')"><app-icon name="wallet-fill" [size]="17" />Conta</button>
                 <button type="button" [attr.aria-pressed]="value().paymentMethod === 'CARD'" (click)="selectPaymentMethod('CARD')"><app-icon name="credit-card-fill" [size]="17" />Cartão</button>
               </div>
@@ -57,7 +57,7 @@
                 </select>
                 <app-icon name="caret-down-bold" [size]="13" />
               </span>
-              @if (showsError("source")) { <small>Selecione a conta de origem.</small> }
+              @if (showsError("source")) { <small animate.enter="error-enter">Selecione a conta de origem.</small> }
             </label>
           }
 
@@ -71,8 +71,8 @@
                 </select>
                 <app-icon name="caret-down-bold" [size]="13" />
               </span>
-              @if (showsError("destination")) { <small>Selecione a conta de destino.</small> }
-              @if (wasSubmitted() && sameAccount()) { <small>Escolha uma conta diferente da origem.</small> }
+              @if (showsError("destination")) { <small animate.enter="error-enter">Selecione a conta de destino.</small> }
+              @if (wasSubmitted() && sameAccount()) { <small animate.enter="error-enter">Escolha uma conta diferente da origem.</small> }
             </label>
           }
 
@@ -86,7 +86,7 @@
                 </select>
                 <app-icon name="caret-down-bold" [size]="13" />
               </span>
-              @if (showsError("card")) { <small>Selecione o cartão.</small> }
+              @if (showsError("card")) { <small animate.enter="error-enter">Selecione o cartão.</small> }
             </label>
 
             <label class="field">
@@ -106,7 +106,7 @@
               <input type="date" formControlName="transactionDate" />
               <app-icon class="control__calendar" name="calendar-blank-fill" [size]="17" />
             </span>
-            @if (showsError("date")) { <small>Informe a data.</small> }
+            @if (showsError("date")) { <small animate.enter="error-enter">Informe a data.</small> }
           </label>
 
           <label class="field">
@@ -129,19 +129,20 @@
           </label>
         </div>
 
-        @if (errorMessage()) { <p class="alert" role="alert">{{ errorMessage() }}</p> }
+        @if (errorMessage()) { <p class="alert" animate.enter="error-enter" role="alert">{{ errorMessage() }}</p> }
         <ng-container [ngTemplateOutlet]="actions" />
       </div>
 
-      <aside class="stub" [class.stub--empty]="!stub()" aria-live="polite">
+      <aside class="stub" [class.stub--empty]="!stub()">
         <div class="stub__main">
           <div class="stub__top">
             <span>{{ isEdit() ? "Depois de salvar" : "Depois de criar" }}</span>
             <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
           </div>
           @if (stub(); as preview) {
-            <strong class="stub__value" [class.stub__value--long]="preview.long">{{ preview.value }}</strong>
+            <strong class="stub__value" [class.stub__value--long]="preview.long" aria-hidden="true" [appCountUp]="preview.value" [countFormat]="preview.format" [countDuration]="240"></strong>
             <p>{{ preview.text }}</p>
+            <p class="sr-only" aria-live="polite">{{ preview.format(preview.value) }}. {{ preview.text }}</p>
           } @else if (sameAccount()) {
             <strong class="stub__missing">Mesma conta</strong>
             <p>Escolha contas diferentes para ver o que muda.</p>
@@ -164,7 +165,7 @@
               }
               <dl class="stub__change">
                 <div><dt>Hoje</dt><dd>{{ section.before }}</dd></div>
-                <div><dt>Depois</dt><dd>{{ section.after }}</dd></div>
+                <div><dt>Depois</dt><dd [appCountUp]="section.after" [countFormat]="asMoney" [countDuration]="240"></dd></div>
               </dl>
             </section>
           }
@@ -180,7 +181,7 @@
   <div class="actions">
     <button class="button button--quiet" type="button" [disabled]="isSubmitting()" (click)="close()">Cancelar</button>
     <button class="button button--primary" type="submit" [disabled]="isSubmitting()">
-      {{ isSubmitting() ? "Salvando..." : isEdit() ? "Salvar alterações" : "Criar transação" }}
+      {{ isSubmitting() ? "Salvando…" : isEdit() ? "Salvar alterações" : "Criar transação" }}
     </button>
   </div>
 </ng-template>

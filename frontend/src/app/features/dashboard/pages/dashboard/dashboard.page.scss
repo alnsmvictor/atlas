@@ -88,11 +88,13 @@ small { color: var(--atlas-text-muted); font-size: 13px; line-height: 18px; }
   display: flex;
   gap: 2px;
   padding: 4px;
+  position: relative;
   background: var(--atlas-background);
   border-radius: 12px;
+  --pill-radius: 9px;
 
   button { height: 34px; padding: 0 14px; color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; letter-spacing: inherit; cursor: pointer; background: none; border: 0; border-radius: 9px; }
-  button[aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; background: var(--atlas-surface); }
+  button[aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; }
 }
 
 .category {
@@ -113,7 +115,8 @@ small { color: var(--atlas-text-muted); font-size: 13px; line-height: 18px; }
   height: 10px;
   gap: 1%;
   i { width: 86.300%; overflow: hidden; background: var(--atlas-track); border-radius: 6px; }
-  b { display: block; height: 100%; background: var(--atlas-income); border-radius: 6px; }
+  b { display: block; height: 100%; background: var(--atlas-income); border-radius: 6px; transition: width var(--motion-value) var(--ease-out); }
+  em { transition: width var(--motion-value) var(--ease-out); }
 }
 .category--exceeded .category__bar {
   i { border-radius: 6px 0 0 6px; }
@@ -154,7 +157,7 @@ small { color: var(--atlas-text-muted); font-size: 13px; line-height: 18px; }
 
   li { position: relative; font-size: 13px; line-height: 18px; text-align: center; }
   .active { background: var(--atlas-primary-soft); border-radius: 14px; }
-  i { position: absolute; bottom: 34px; width: var(--bar); height: calc(var(--ratio) * var(--max)); border-radius: 6px; }
+  i { position: absolute; bottom: 34px; width: var(--bar); height: calc(var(--ratio) * var(--max)); border-radius: 6px; transition: height var(--motion-value) var(--ease-out); }
 }
 .flow__income { right: calc(50% + 1px); background: var(--atlas-income); opacity: 0.45; }
 .flow__expense { left: calc(50% + 1px); background: #a9b5b0; opacity: 0.6; }
@@ -214,10 +217,31 @@ small { color: var(--atlas-text-muted); font-size: 13px; line-height: 18px; }
   flex: none;
   svg { width: 100%; height: 100%; overflow: visible; }
   path { fill: none; stroke: var(--atlas-track); stroke-width: 10.880; }
-  .goal__done { stroke: var(--atlas-income); }
+  .goal__done { stroke: var(--atlas-income); transition: stroke-dasharray var(--motion-object) var(--ease-out); }
   img { position: absolute; top: 22.400%; left: 19.500%; width: 61%; }
 }
 .goal__text { display: grid; min-width: 0; gap: 1px; b { font-size: 30px; font-weight: 600; line-height: 41px; letter-spacing: -0.75px; } }
+
+// ---------- Movimento ----------
+.dashboard { transition: opacity var(--motion-switch) var(--ease-out); }
+.dashboard--refreshing { opacity: 0.6; transition-delay: 300ms; }
+.skeleton--hero { height: 216px; border-radius: 24px; }
+.skeleton--panel { height: 420px; border-radius: 24px; }
+
+.dashboard--intro {
+  .category__bar b { animation: grow-right var(--motion-value) calc(var(--i) * 40ms) var(--ease-out) both; }
+  .category__bar em { animation: grow-right 240ms 700ms var(--ease-out) both; }
+  .flow__income, .flow__expense { animation: grow-up var(--motion-value) calc(var(--i) * 60ms) var(--ease-out) both; }
+  .flow__result { animation: show 200ms calc(320ms + var(--i) * 60ms) both; }
+  .active { animation: highlight 300ms 700ms var(--ease-out) both; }
+  .goal__done { animation: draw var(--motion-object) var(--ease-out) both; }
+}
+
+@keyframes grow-right { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes grow-up { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+@keyframes show { from { opacity: 0; } }
+@keyframes highlight { from { background-color: transparent; } }
+@keyframes draw { from { stroke-dasharray: 0 100; } }
 
 @media (max-width: 1280px) {
   .hero__value { font-size: 40px; letter-spacing: -1.6px; }

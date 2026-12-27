@@ -59,7 +59,7 @@ p { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; }
   .is-left::before { background: var(--atlas-track); }
   .is-exceeded { &::before { background: var(--atlas-error); } strong { color: var(--atlas-error); } }
 }
-.bar { display: flex; height: 14px; gap: 2px; overflow: hidden; background: var(--atlas-track); border-radius: 7px; i { background: #a5dfc2; } b { background: var(--atlas-income); border-radius: 0 7px 7px 0; } }
+.bar { display: flex; height: 14px; gap: 2px; overflow: hidden; background: var(--atlas-track); border-radius: 7px; i, b { transition: width var(--motion-value) var(--ease-out); } i { background: #a5dfc2; } b { background: var(--atlas-income); border-radius: 0 7px 7px 0; } }
 .bar--exceeded b { background: var(--atlas-error); }
 
 .actions { display: flex; gap: 10px; }

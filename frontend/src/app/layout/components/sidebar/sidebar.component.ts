@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, Output } from "@angular/core";
 import { RouterLink, RouterLinkActive } from "@angular/router";
 import { IconComponent } from "../../../shared/components/icon/icon.component";
 import { IconName } from "../../../shared/components/icon/icons";
+import { SlidingPillDirective } from "../../../shared/motion/sliding-pill.directive";
 import { LogoMarkComponent } from "../../../shared/components/logo-mark.component";
 
 interface SidebarItem {
@@ -18,7 +19,7 @@ interface SidebarGroup {
 @Component({
   selector: "app-sidebar",
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, IconComponent, LogoMarkComponent],
+  imports: [RouterLink, RouterLinkActive, IconComponent, LogoMarkComponent, SlidingPillDirective],
   templateUrl: "./sidebar.component.html",
   styleUrl: "./sidebar.component.scss",
 })

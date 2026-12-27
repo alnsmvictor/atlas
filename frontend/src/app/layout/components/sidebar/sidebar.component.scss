@@ -13,6 +13,8 @@
   padding: 24px 16px;
   overflow-y: auto;
   background: var(--atlas-surface);
+  --pill-color: var(--atlas-primary-soft);
+  --pill-radius: 12px;
 }
 
 a {
@@ -66,9 +68,11 @@ a {
   font-weight: 500;
   line-height: 20px;
   border-radius: 12px;
+  transition: color var(--motion-touch) var(--ease-out);
 
   app-icon {
     color: var(--atlas-icon);
+    transition: color var(--motion-touch) var(--ease-out);
   }
 
   &:hover {
@@ -82,7 +86,7 @@ a {
 
   &,
   &:hover {
-    background: var(--atlas-primary-soft);
+    background: none;
   }
 
   app-icon {
@@ -119,12 +123,13 @@ a {
     width: min(300px, 84vw);
     visibility: hidden;
     transform: translateX(-100%);
-    transition: transform 220ms ease, visibility 220ms;
+    transition: transform var(--motion-window-out) var(--ease-in), visibility var(--motion-window-out);
   }
 
   .sidebar--open {
     visibility: visible;
     transform: none;
+    transition: transform var(--motion-window-in) var(--ease-out), visibility var(--motion-window-in);
   }
 }
 

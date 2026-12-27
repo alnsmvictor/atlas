@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from "@angular/core";
+import { Component, DestroyRef, ElementRef, Injector, OnDestroy, OnInit, computed, inject, signal, viewChild } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
 import { catchError, finalize, forkJoin, map, of } from "rxjs";
@@ -13,11 +13,16 @@ import { CategorySpendingService } from "../../../../core/services/category-spen
 import { DashboardPeriodService } from "../../../../core/services/dashboard-period.service";
 import { TransactionsService } from "../../../../core/services/transaction.service";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
+import { flipList } from "../../../../shared/motion/flip-list";
+import { MotionService } from "../../../../shared/motion/motion";
+import { SlidingPillDirective } from "../../../../shared/motion/sliding-pill.directive";
 import { CategoryVisual } from "../../../../shared/utils/category-visual";
 import { CategoryManagerComponent } from "../../components/category-manager/category-manager.component";
+import { EmptyScaleComponent, FirstTransaction } from "../../components/empty-scale/empty-scale.component";
 import { TransactionDeleteComponent } from "../../components/transaction-delete/transaction-delete.component";
 import { TransactionDetailComponent } from "../../components/transaction-detail/transaction-detail.component";
-import { TransactionFormComponent } from "../../components/transaction-form/transaction-form.component";
+import { SavedTransaction, TransactionFormComponent } from "../../components/transaction-form/transaction-form.component";
 import {
   FinanceContext,
   countsInTotals,
@@ -65,7 +70,10 @@ const capitalize = (value: string): string => value.charAt(0).toUpperCase() + va
   standalone: true,
   imports: [
     IconComponent,
+    CountUpDirective,
+    SlidingPillDirective,
     CategoryManagerComponent,
+    EmptyScaleComponent,
     TransactionDeleteComponent,
     TransactionDetailComponent,
     TransactionFormComponent,
@@ -73,7 +81,7 @@ const capitalize = (value: string): string => value.charAt(0).toUpperCase() + va
   templateUrl: "./transactions.page.html",
   styleUrl: "./transactions.page.scss",
 })
-export class TransactionsPage implements OnInit {
+export class TransactionsPage implements OnInit, OnDestroy {
   private readonly transactionsService = inject(TransactionsService);
   private readonly accountsService = inject(AccountsService);
   private readonly categoriesService = inject(CategoriesService);
@@ -83,6 +91,10 @@ export class TransactionsPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly motion = inject(MotionService);
+  private readonly daysList = viewChild<ElementRef<HTMLElement>>("daysList");
+  private scaleTimer?: number;
 
   readonly transactions = signal<Transaction[]>([]);
   readonly accounts = signal<Account[]>([]);
@@ -91,6 +103,7 @@ export class TransactionsPage implements OnInit {
   readonly categories = signal<Category[]>([]);
   readonly limits = signal(new Map<string, number>());
   readonly isLoading = signal(true);
+  readonly hasLoaded = signal(false);
   readonly isCategoriesLoading = signal(false);
   readonly errorMessage = signal("");
   readonly supportError = signal(false);
@@ -137,14 +150,16 @@ export class TransactionsPage implements OnInit {
     this.transactions().filter((transaction) => transaction.transactionDate.startsWith(this.month())),
   );
   readonly monthLabel = computed(() => monthName(parseDay(`${this.month()}-01`)));
-  private readonly income = computed(() => this.sum("INCOME"));
-  private readonly expense = computed(() => this.sum("EXPENSE"));
-  readonly incomeText = computed(() => money(this.income()));
-  readonly expenseText = computed(() => money(this.expense()));
-  readonly resultText = computed(() => {
-    const result = this.income() - this.expense();
-    return `${result > 0 ? "+" : ""}${money(result)}`;
-  });
+  readonly income = computed(() => this.sum("INCOME"));
+  readonly expense = computed(() => this.sum("EXPENSE"));
+  readonly result = computed(() => this.income() - this.expense());
+  readonly intro = signal(false);
+  readonly asMoney = money;
+  readonly asResult = (value: number): string => (value > 0 ? "+" : "") + money(value);
+
+  /** Só o espaço sem nenhuma transação mostra a balança; mês vazio continua com a lista. */
+  readonly firstTransaction = signal<FirstTransaction | null>(null);
+  readonly isEmptySpace = computed(() => this.hasLoaded() && !this.errorMessage() && this.transactions().length === 0);
 
   readonly activeFilters = computed(
     () => [this.categoryId(), this.paymentId(), this.situation()].filter(Boolean).length,
@@ -228,7 +243,13 @@ export class TransactionsPage implements OnInit {
     this.errorMessage.set("");
 
     this.transactionsService.getAll().pipe(finalize(() => this.isLoading.set(false))).subscribe({
-      next: (transactions) => this.transactions.set(transactions),
+      next: (transactions) => {
+        if (!this.hasLoaded()) this.intro.set(this.motion.firstVisit("transacoes"));
+        this.changeList(() => {
+          this.transactions.set(transactions);
+          this.hasLoaded.set(true);
+        });
+      },
       error: () => this.errorMessage.set("Não foi possível carregar suas transações."),
     });
   }
@@ -267,33 +288,34 @@ export class TransactionsPage implements OnInit {
   }
 
   setSearch(event: Event): void {
-    this.search.set((event.target as HTMLInputElement).value);
-    this.restartList();
+    const { value } = event.target as HTMLInputElement;
+    this.changeList(() => this.search.set(value), true);
   }
 
   setType(type: TransactionType | ""): void {
-    this.type.set(type);
-    this.restartList();
+    this.changeList(() => this.type.set(type), true);
   }
 
   setFilter(filter: "categoryId" | "paymentId" | "situation", event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
-    if (filter === "situation") this.situation.set(value as Situation | "");
-    else this[filter].set(value);
-    this.restartList();
+    this.changeList(() => {
+      if (filter === "situation") this.situation.set(value as Situation | "");
+      else this[filter].set(value);
+    }, true);
   }
 
   clearFilters(): void {
-    this.search.set("");
-    this.type.set("");
-    this.categoryId.set("");
-    this.paymentId.set("");
-    this.situation.set("");
-    this.restartList();
+    this.changeList(() => {
+      this.search.set("");
+      this.type.set("");
+      this.categoryId.set("");
+      this.paymentId.set("");
+      this.situation.set("");
+    }, true);
   }
 
   showMore(): void {
-    this.visibleLimit.update((limit) => limit + PAGE_SIZE);
+    this.changeList(() => this.visibleLimit.update((limit) => limit + PAGE_SIZE));
   }
 
   select(transaction: Transaction): void {
@@ -314,8 +336,12 @@ export class TransactionsPage implements OnInit {
     this.isFormOpen.set(true);
   }
 
-  onSaved(date: string): void {
+  onSaved({ date, type, amount }: SavedTransaction): void {
     this.isFormOpen.set(false);
+    if (this.isEmptySpace() && !this.motion.reduced) {
+      this.firstTransaction.set({ type, amount });
+      this.scaleTimer = window.setTimeout(() => this.endScale(), 1700);
+    }
     if (!date.startsWith(this.month())) {
       const saved = parseDay(date);
       this.notice.set(`Transação salva em ${monthName(saved)} de ${saved.getFullYear()}. Troque o mês no topo para vê-la.`);
@@ -323,8 +349,16 @@ export class TransactionsPage implements OnInit {
     this.reload();
   }
 
+  endScale(): void {
+    window.clearTimeout(this.scaleTimer);
+    this.firstTransaction.set(null);
+  }
+
+  ngOnDestroy(): void {
+    window.clearTimeout(this.scaleTimer);
+  }
+
   onDeleted(): void {
-    this.transactionToDelete.set(null);
     this.isDetailOpen.set(false);
     this.selectedId.set(null);
     this.reload();
@@ -363,9 +397,14 @@ export class TransactionsPage implements OnInit {
     this.loadSupportData();
   }
 
-  private restartList(): void {
-    this.visibleLimit.set(PAGE_SIZE);
-    this.selectedId.set(null);
+  /** Toda mudança na lista passa por aqui, para as linhas se reorganizarem em vez de pular. */
+  private changeList(change: () => void, restart = false): void {
+    flipList(this.daysList()?.nativeElement, this.motion, this.injector, () => {
+      change();
+      if (!restart) return;
+      this.visibleLimit.set(PAGE_SIZE);
+      this.selectedId.set(null);
+    });
   }
 
   private loadLimits(period: string): void {

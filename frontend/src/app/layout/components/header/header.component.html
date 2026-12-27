@@ -11,7 +11,7 @@
       </button>
 
       @if (isWorkspaceMenuOpen) {
-        <div class="menu menu--workspace">
+        <div class="menu menu--workspace" animate.enter="menu-enter">
           @for (workspace of workspaces(); track workspace.id) {
             <button type="button" class="menu__item" [class.menu__item--active]="workspace.id === selectedWorkspace()?.id" (click)="selectWorkspace(workspace, $event)">
               <span class="chip__seal"><app-icon name="lock-key-fill" [size]="16" /></span>
@@ -34,7 +34,7 @@
       </button>
 
       @if (isPeriodMenuOpen) {
-        <div class="menu menu--period">
+        <div class="menu menu--period" animate.enter="menu-enter">
           <div class="menu__month">
             <button type="button" aria-label="Mês anterior" (click)="selectPreviousMonth($event)"><app-icon name="caret-left-bold" [size]="16" /></button>
             <strong aria-live="polite">{{ getSelectedMonthLabel() }}</strong>

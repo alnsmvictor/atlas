@@ -4,7 +4,7 @@ button, input, select { font: inherit; letter-spacing: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: wait; opacity: 0.6; }
 
-.dialog { position: fixed; inset: 0; z-index: 60; display: grid; overflow-y: auto; overscroll-behavior: contain; padding: 32px; background: #0e1a1599; animation: appear 160ms ease-out; }
+.dialog { position: fixed; inset: 0; z-index: 60; display: grid; overflow-y: auto; overscroll-behavior: contain; padding: 32px; background: #0e1a1599; }
 .dialog__backdrop { position: absolute; inset: 0; cursor: default; background: none; border: 0; }
 .slip { position: relative; width: 960px; margin: auto; }
 .slip__shadow { display: grid; grid-template-columns: 620px 340px; filter: drop-shadow(0 18px 22px #0e1a152b); }
@@ -30,6 +30,7 @@ button:disabled { cursor: wait; opacity: 0.6; }
 .toggle {
   display: flex;
   height: 46px;
+  position: relative;
   gap: 2px;
   padding: 4px;
   background: #e3e9e6;
@@ -37,7 +38,7 @@ button:disabled { cursor: wait; opacity: 0.6; }
 
   button { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: center; gap: 7px; padding: 0; color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; background: none; border: 0; border-radius: 11px; }
   app-icon { color: var(--atlas-icon); }
-  [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; background: #fff; app-icon { color: var(--atlas-primary); } }
+  [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; app-icon { color: var(--atlas-primary); } }
 }
 .toggle--type { height: 48px; button { gap: 8px; font-size: 15px; } }
 
@@ -60,6 +61,7 @@ button:disabled { cursor: wait; opacity: 0.6; }
   align-items: center;
   background: var(--atlas-background);
   border-radius: 14px;
+  transition: box-shadow var(--motion-touch) var(--ease-out);
 
   input, select { width: 100%; height: 100%; min-width: 0; padding: 0 14px; color: var(--atlas-text); font-weight: 500; text-overflow: ellipsis; background: none; border: 0; border-radius: inherit; outline: 0; appearance: none; }
   select { padding-right: 34px; cursor: pointer; }
@@ -82,6 +84,7 @@ button:disabled { cursor: wait; opacity: 0.6; }
   background: var(--atlas-background);
   border: 2px solid transparent;
   border-radius: 18px;
+  transition: border-color var(--motion-touch) var(--ease-out);
 
   > span:first-child { color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; line-height: 19px; }
   b { color: var(--atlas-text-muted); font-size: 28px; font-weight: 500; letter-spacing: -0.7px; }
@@ -127,7 +130,7 @@ button:disabled { cursor: wait; opacity: 0.6; }
 .stub__rows > div { display: flex; height: 54px; align-items: center; justify-content: space-between; gap: 12px; }
 .stub__rows > div + div { border-top: 1px solid #ffffff2e; }
 .stub__rows dd { font-size: 17px; line-height: 23px; }
-.stub__bar { display: flex; height: 12px; gap: 2px; overflow: hidden; background: #ffffff38; border-radius: 6px; i { background: #8fd9b5; } b { background: #fff; border-radius: 0 6px 6px 0; } }
+.stub__bar { display: flex; height: 12px; gap: 2px; overflow: hidden; background: #ffffff38; border-radius: 6px; i, b { transition: width 240ms var(--ease-out); } i { background: #8fd9b5; } b { background: #fff; border-radius: 0 6px 6px 0; } }
 .stub__change { display: grid; gap: 8px; }
 .stub__change > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .stub__change dd { font-size: 16px; font-weight: 500; line-height: 22px; }
@@ -142,10 +145,19 @@ button:disabled { cursor: wait; opacity: 0.6; }
 }
 .stub__missing { color: var(--atlas-text); font-size: 28px; font-weight: 600; line-height: 34px; letter-spacing: -0.7px; }
 
-@keyframes appear { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .dialog { animation: none; } }
+// O canhoto destaca no picote quando a API confirma.
+:host(.is-torn.window-leave) {
+  animation-duration: 560ms;
+  .dialog, .slip { animation-delay: 360ms; }
+  .stub { animation: tear 560ms var(--ease-in) forwards; }
+}
+@keyframes tear { 30% { transform: translate(6px, 2px) rotate(1deg); } to { opacity: 0; transform: var(--tear, translate(70px, 36px) rotate(7deg)); } }
+@media (prefers-reduced-motion: reduce) {
+  :host(.is-torn.window-leave) { animation-duration: var(--motion-window-out); .dialog, .slip { animation-delay: 0ms; } .stub { animation: none; } }
+}
 
 @media (max-width: 1040px) {
+  :host { --tear: translateY(80px) rotate(3deg); --dialog-y: 100%; --dialog-opacity: 1; --panel-y: 0; }
   .dialog { display: block; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); background: var(--atlas-background); }
   .dialog__backdrop, .paper h2, .paper .actions, .stub .square { display: none; }
   .slip { display: grid; width: 100%; max-width: 480px; gap: 16px; }

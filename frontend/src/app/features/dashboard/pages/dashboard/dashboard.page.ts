@@ -14,8 +14,12 @@ import { GoalsService } from "../../../../core/services/goals.service";
 import { InvestmentsService } from "../../../../core/services/investments.service";
 import { WorkspaceService } from "../../../../core/services/workspace.service";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
+import { MotionService } from "../../../../shared/motion/motion";
+import { SlidingPillDirective } from "../../../../shared/motion/sliding-pill.directive";
 import { IconName } from "../../../../shared/components/icon/icons";
 import { getCategoryVisual } from "../../../../shared/utils/category-visual";
+import { EmptyStartComponent } from "../../components/empty-start/empty-start.component";
 
 type SpendingView = "realized" | "predicted";
 type Amount = number | string | null | undefined;
@@ -26,7 +30,7 @@ const DAY = 86_400_000;
 @Component({
   selector: "app-dashboard-page",
   standalone: true,
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, CountUpDirective, SlidingPillDirective, EmptyStartComponent],
   templateUrl: "./dashboard.page.html",
   styleUrl: "./dashboard.page.scss",
 })
@@ -38,10 +42,14 @@ export class DashboardPage implements OnInit, OnDestroy {
   private readonly investmentsService = inject(InvestmentsService);
   private readonly spendingService = inject(CategorySpendingService);
   private readonly workspaceService = inject(WorkspaceService);
+  private readonly motion = inject(MotionService);
 
   readonly isLoading = signal(true);
   readonly errorMessage = signal("");
   readonly view = signal<SpendingView>("predicted");
+  /** Barras, colunas e arcos só se desenham na primeira visita da sessão. */
+  readonly intro = signal(false);
+  readonly areDominoesFalling = signal(false);
 
   private readonly month = signal("");
   private readonly overview = signal<DashboardOverview | null>(null);
@@ -52,8 +60,13 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   private periodSubscription?: Subscription;
   private requestId = 0;
+  private dominoTimer?: number;
 
   readonly hasData = computed(() => this.overview() !== null);
+  readonly isEmpty = computed(() => {
+    const overview = this.overview();
+    return !!overview && !overview.balancesByAccount.length && !overview.summary.transactions;
+  });
   readonly balance = computed(() => this.toNumber(this.overview()?.summary.balance));
   readonly accounts = computed<AccountBalance[]>(() => this.overview()?.balancesByAccount ?? []);
   readonly topAccounts = computed(() => this.accounts().slice(0, 2));
@@ -179,11 +192,21 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.periodSubscription?.unsubscribe();
+    window.clearTimeout(this.dominoTimer);
+  }
+
+  endDominoes(): void {
+    window.clearTimeout(this.dominoTimer);
+    this.areDominoesFalling.set(false);
   }
 
   reload(): void {
     this.load(this.periodService.getSelectedMonth());
   }
+
+  readonly asMoney = (value: number): string => this.money(value);
+  readonly asResult = (value: number): string => (value > 0 ? "+" : "") + this.money(value);
+  readonly asPercentage = (value: number): string => `${Math.round(value)}%`;
 
   money(value: Amount): string {
     return this.format(Math.abs(this.toNumber(value)), 2, this.toNumber(value) < 0 ? "− R$ " : "R$ ");
@@ -260,7 +283,6 @@ export class DashboardPage implements OnInit, OnDestroy {
 
     this.isLoading.set(true);
     this.errorMessage.set("");
-    this.overview.set(null);
 
     forkJoin({
       overview: this.dashboardService.getOverview(this.periodService.getSelectedPeriodRange()),
@@ -281,12 +303,28 @@ export class DashboardPage implements OnInit, OnDestroy {
         this.allGoals.set(goals);
         this.investments.set(investments);
         this.spending.set(spending);
+        if (!this.hasData()) this.intro.set(this.motion.firstVisit("inicio"));
         this.overview.set(overview);
+        this.checkFirstAccount();
       },
       error: () => {
         if (requestId === this.requestId) this.errorMessage.set("Não foi possível carregar os dados do período.");
       },
     });
+  }
+
+  /** Quem viu a tela vazia e voltou com a primeira conta vê os dominós caírem uma vez. */
+  private checkFirstAccount(): void {
+    const key = `atlas_inicio_vazio_${this.workspaceService.getWorkspace() ?? ""}`;
+
+    if (this.isEmpty()) {
+      this.motion.write(key, "1");
+    } else if (this.motion.read(key)) {
+      this.motion.write(key, null);
+      if (this.motion.reduced) return;
+      this.areDominoesFalling.set(true);
+      this.dominoTimer = window.setTimeout(() => this.endDominoes(), 1250);
+    }
   }
 
   private fail(message: string): void {

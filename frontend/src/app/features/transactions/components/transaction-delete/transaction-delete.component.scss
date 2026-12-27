@@ -3,14 +3,17 @@ h2, p, dl, dd { margin: 0; }
 button { font: inherit; letter-spacing: inherit; cursor: pointer; }
 button:disabled { cursor: wait; opacity: 0.6; }
 
-.dialog { position: fixed; inset: 0; z-index: 60; display: grid; overflow-y: auto; overscroll-behavior: contain; padding: 32px; background: #0b1712f0; animation: appear 160ms ease-out; }
+.dialog { position: fixed; inset: 0; z-index: 60; display: grid; overflow-y: auto; overscroll-behavior: contain; padding: 32px; background: #0b1712f0; }
 .dialog__backdrop { position: absolute; inset: 0; cursor: default; background: none; border: 0; }
 .window { position: relative; display: grid; width: 900px; min-height: 500px; grid-template-columns: 440px 460px; margin: auto; overflow: hidden; background: #fff; border-radius: 28px; }
 .mobile-top { display: none; }
 .square { display: grid; width: 44px; height: 44px; flex: none; place-items: center; padding: 0; color: var(--atlas-text); background: var(--atlas-background); border: 0; border-radius: 14px; }
 .square--white { background: #fff; }
 
-.shredder { position: relative; overflow: hidden; background: #07804c url("/images/fundo-fragmentadora.webp") center / cover; }
+// A boca sobe comendo o papel; abaixo dela só sobram as tiras. Tudo anda junto, na mesma curva.
+.shredder { --mouth: 206px; --travel: 204px; --paper: 366px; position: relative; overflow: hidden; background: #07804c url("/images/fundo-fragmentadora.webp") center / cover; }
+.strips { position: absolute; inset: 0; visibility: hidden; clip-path: inset(calc(var(--mouth) + var(--travel)) 0 0); transition: clip-path var(--motion-object) var(--ease-object); }
+.is-shredded .strips { visibility: visible; clip-path: inset(var(--mouth) 0 0); }
 .strip {
   position: absolute;
   width: 20px;
@@ -23,12 +26,16 @@ button:disabled { cursor: wait; opacity: 0.6; }
   dt { color: var(--atlas-text-muted); }
   dd { font-weight: 600; }
 }
-.receipt { position: absolute; top: 36px; left: 36px; display: flex; width: 368px; height: 190px; flex-direction: column; gap: 12px; padding: 22px 20px; background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 8px 20px #04170f66; }
+.receipt { position: absolute; top: 36px; left: 36px; display: flex; width: 368px; height: var(--paper); flex-direction: column; gap: 12px; padding: 22px 20px; clip-path: inset(-20px -20px 0 -20px round 20px); transition: clip-path var(--motion-object) var(--ease-object); background: #fff; border-radius: 20px; box-shadow: 0 8px 20px #04170f66; }
+.is-shredded .receipt { clip-path: inset(-20px -20px calc(var(--paper) - var(--mouth) + 26px) -20px); }
+.receipt__data { display: grid; gap: 20px; margin-top: auto; padding-bottom: 14px; div { display: flex; justify-content: space-between; gap: 12px; } dt { color: var(--atlas-text-muted); } dd { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } }
 .receipt p { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; }
 .receipt__top { display: flex; align-items: center; gap: 13px; div { min-width: 0; } strong { display: block; overflow: hidden; font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; text-overflow: ellipsis; white-space: nowrap; } }
 .receipt__amount { font-size: 40px; font-weight: 600; line-height: 48px; letter-spacing: -1px; white-space: nowrap; }
 .seal { display: grid; width: 48px; height: 48px; flex: none; place-items: center; border-radius: 15px; }
-.mouth { position: absolute; top: 206px; left: 22px; width: 396px; height: 34px; background: linear-gradient(#2a3a33, #121d18); border: 1px solid #ffffff24; border-radius: 17px; box-shadow: 0 4px 12px #0e1a154d; &::after { position: absolute; inset: 12px 5px; content: ""; background: #050a08; border-radius: 4px; } }
+.mouth { position: absolute; top: 206px; left: 22px; width: 396px; height: 34px; background: linear-gradient(#2a3a33, #121d18); border: 1px solid #ffffff24; border-radius: 17px; box-shadow: 0 4px 12px #0e1a154d; transform: translateY(var(--travel)); transition: transform var(--motion-object) var(--ease-object); &::after { position: absolute; inset: 12px 5px; content: ""; background: #050a08; border-radius: 4px; } }
+
+.is-shredded .mouth { transform: none; }
 
 .confirm { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 28px 32px 32px; }
 .confirm__text {
@@ -48,18 +55,17 @@ button:disabled { cursor: wait; opacity: 0.6; }
 .button { height: 48px; flex: 1; color: var(--atlas-text); font-weight: 600; background: #e3e9e6; border: 0; border-radius: 16px; }
 .button--danger { color: #fff; background: var(--atlas-error); }
 
-@keyframes appear { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .dialog { animation: none; } }
-
 @media (max-width: 960px) {
+  :host { --dialog-y: 100%; --dialog-opacity: 1; --panel-y: 0; }
   .dialog { display: block; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); background: var(--atlas-background); }
   .dialog__backdrop, .confirm__top, .receipt__invoice { display: none; }
   .window { display: flex; width: 100%; max-width: 440px; min-height: 0; flex-direction: column; gap: 16px; overflow: visible; background: none; border-radius: 0; }
   .mobile-top { display: flex; align-items: center; gap: 12px; strong { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; } }
-  .shredder { height: 390px; border-radius: 24px; }
-  .receipt { top: 24px; right: 24px; left: 24px; width: auto; height: 164px; }
+  .shredder { --mouth: 168px; --travel: 168px; --paper: 302px; height: 390px; border-radius: 24px; }
+  .receipt { top: 24px; right: 24px; left: 24px; width: auto; }
+  .receipt__data { gap: 12px; }
   .mouth { top: 168px; right: 10px; left: 10px; width: auto; }
-  .strips { position: absolute; top: -18px; left: 50%; width: 440px; margin-left: -220px; transform: scale(0.83); }
+  .strips { inset: 0 auto 0 50%; width: 440px; margin-left: -220px; .strip { margin-top: -38px; } }
   .confirm { gap: 18px; padding: 20px; background: #fff; border-radius: 22px; }
   .confirm__text { gap: 18px; dl { gap: 14px; } }
   .confirm__question { font-weight: 500; }
