@@ -1,0 +1,66 @@
+:host { font-size: 15px; line-height: 20px; }
+h2, p, dl, dd { margin: 0; }
+button { font: inherit; letter-spacing: inherit; cursor: pointer; }
+button:disabled { cursor: wait; opacity: 0.6; }
+
+.dialog { position: fixed; inset: 0; z-index: 60; display: grid; overflow-y: auto; overscroll-behavior: contain; padding: 32px; background: #0b1712f0; animation: appear 160ms ease-out; }
+.dialog__backdrop { position: absolute; inset: 0; cursor: default; background: none; border: 0; }
+.window { position: relative; display: grid; width: 900px; min-height: 500px; grid-template-columns: 440px 460px; margin: auto; overflow: hidden; background: #fff; border-radius: 28px; }
+.mobile-top { display: none; }
+.square { display: grid; width: 44px; height: 44px; flex: none; place-items: center; padding: 0; color: var(--atlas-text); background: var(--atlas-background); border: 0; border-radius: 14px; }
+.square--white { background: #fff; }
+
+.shredder { position: relative; overflow: hidden; background: #07804c url("/images/fundo-fragmentadora.webp") center / cover; }
+.strip {
+  position: absolute;
+  width: 20px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 5px 8px #04170f66;
+  transform-origin: top left;
+  dl { position: absolute; top: 50px; display: grid; width: 328px; gap: 20px; }
+  div { display: flex; justify-content: space-between; white-space: nowrap; }
+  dt { color: var(--atlas-text-muted); }
+  dd { font-weight: 600; }
+}
+.receipt { position: absolute; top: 36px; left: 36px; display: flex; width: 368px; height: 190px; flex-direction: column; gap: 12px; padding: 22px 20px; background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 8px 20px #04170f66; }
+.receipt p { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; }
+.receipt__top { display: flex; align-items: center; gap: 13px; div { min-width: 0; } strong { display: block; overflow: hidden; font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; text-overflow: ellipsis; white-space: nowrap; } }
+.receipt__amount { font-size: 40px; font-weight: 600; line-height: 48px; letter-spacing: -1px; white-space: nowrap; }
+.seal { display: grid; width: 48px; height: 48px; flex: none; place-items: center; border-radius: 15px; }
+.mouth { position: absolute; top: 206px; left: 22px; width: 396px; height: 34px; background: linear-gradient(#2a3a33, #121d18); border: 1px solid #ffffff24; border-radius: 17px; box-shadow: 0 4px 12px #0e1a154d; &::after { position: absolute; inset: 12px 5px; content: ""; background: #050a08; border-radius: 4px; } }
+
+.confirm { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 28px 32px 32px; }
+.confirm__text {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  h2 { font-size: 24px; font-weight: 600; line-height: 32px; letter-spacing: -0.6px; }
+  dl { display: grid; gap: 18px; }
+  dt { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; }
+  dd { display: flex; align-items: center; gap: 10px; margin-top: 1px; color: var(--atlas-text-muted); font-size: 16px; line-height: 27px; }
+  dd strong { color: var(--atlas-text); font-size: 20px; font-weight: 600; letter-spacing: -0.5px; }
+}
+.confirm__top { display: flex; align-items: center; justify-content: space-between; }
+.confirm__question { font-size: 16px; line-height: 22px; }
+.alert { padding: 12px 14px; color: var(--atlas-error); font-size: 14px; background: var(--atlas-error-container); border-radius: 14px; }
+.actions { display: flex; gap: 10px; }
+.button { height: 48px; flex: 1; color: var(--atlas-text); font-weight: 600; background: #e3e9e6; border: 0; border-radius: 16px; }
+.button--danger { color: #fff; background: var(--atlas-error); }
+
+@keyframes appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dialog { animation: none; } }
+
+@media (max-width: 960px) {
+  .dialog { display: block; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); background: var(--atlas-background); }
+  .dialog__backdrop, .confirm__top, .receipt__invoice { display: none; }
+  .window { display: flex; width: 100%; max-width: 440px; min-height: 0; flex-direction: column; gap: 16px; overflow: visible; background: none; border-radius: 0; }
+  .mobile-top { display: flex; align-items: center; gap: 12px; strong { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; } }
+  .shredder { height: 390px; border-radius: 24px; }
+  .receipt { top: 24px; right: 24px; left: 24px; width: auto; height: 164px; }
+  .mouth { top: 168px; right: 10px; left: 10px; width: auto; }
+  .strips { position: absolute; top: -18px; left: 50%; width: 440px; margin-left: -220px; transform: scale(0.83); }
+  .confirm { gap: 18px; padding: 20px; background: #fff; border-radius: 22px; }
+  .confirm__text { gap: 18px; dl { gap: 14px; } }
+  .confirm__question { font-weight: 500; }
+}

@@ -1,0 +1,163 @@
+<div
+    class="transaction-modal category-modal"
+    
+    [class.transaction-modal--closing]="isClosing()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="category-modal-title"
+  >
+    <button
+      class="transaction-modal__backdrop"
+      type="button"
+      aria-label="Fechar modal"
+      (click)="close()"
+    ></button>
+
+    <section class="transaction-modal__sheet category-modal__sheet">
+      <header class="transaction-modal__header">
+        <div>
+          <span class="transaction-modal__eyebrow">Atlas Categories</span>
+          <h2 id="category-modal-title">Categorias</h2>
+          <p>Veja as categorias existentes e crie novas com icones padronizados.</p>
+        </div>
+
+        <button class="transaction-modal__close" type="button" aria-label="Fechar" (click)="close()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div class="category-manager">
+        <section class="category-existing" aria-label="Categorias existentes">
+          <div class="category-section-title">
+            <h3>Existentes</h3>
+            <span>{{ categories().length }}</span>
+          </div>
+
+          <div class="form-alert" *ngIf="isLoading()" role="status">
+            <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
+            <p>Carregando categorias...</p>
+          </div>
+
+          <div class="form-alert form-alert--error" *ngIf="!isLoading() && loadError()" role="alert">
+            <span class="material-symbols-outlined" aria-hidden="true">error</span>
+            <p>{{ loadError() }}</p>
+          </div>
+
+          <div class="category-empty" *ngIf="!isLoading() && !loadError() && categories().length === 0">
+            <span class="material-symbols-outlined" aria-hidden="true">category</span>
+            <strong>Nenhuma categoria criada</strong>
+            <p>Crie uma categoria para organizar suas transacoes.</p>
+          </div>
+
+          <div class="category-list category-list--modal" *ngIf="!isLoading() && !loadError() && categories().length > 0">
+            <article class="category-chip" *ngFor="let category of categories()">
+              <span class="category-chip__icon" [style.background]="getCategoryColor(category)">
+                <span class="material-symbols-outlined" aria-hidden="true">{{ getCategoryIcon(category) }}</span>
+              </span>
+              <div>
+                <strong>{{ category.name }}</strong>
+                <small>{{ getTypeLabel(category.type) }}</small>
+              </div>
+              <button class="category-chip__edit" type="button" aria-label="Editar categoria" (click)="editCategory(category)">
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+              </button>
+            </article>
+          </div>
+        </section>
+
+        <form class="category-form" [formGroup]="categoryForm" (ngSubmit)="submitCategory()">
+          <div class="category-preview-card">
+            <div class="category-preview-card__icon" [style.background]="categoryForm.controls.color.value">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ categoryForm.controls.icon.value }}</span>
+            </div>
+            <div>
+              <strong>{{ getCategoryPreviewName() }}</strong>
+              <span>Preview</span>
+            </div>
+          </div>
+
+          <label class="form-field form-field--wide">
+            <span>Nome da categoria</span>
+            <input type="text" formControlName="name" maxlength="20" placeholder="Ex: Viagens, Saude, Casa..." />
+            <small *ngIf="hasCategoryFieldError('name', 'required')">Informe o nome da categoria.</small>
+            <small *ngIf="hasCategoryFieldError('name', 'minlength')">Use pelo menos 2 caracteres.</small>
+          </label>
+
+          <section class="transaction-type-toggle" aria-label="Tipo da categoria">
+            <label
+              *ngFor="let option of transactionTypes"
+              class="transaction-type-button"
+              [class.transaction-type-button--active]="categoryForm.controls.type.value === option.value"
+              [class.transaction-type-button--income]="option.value === 'INCOME'"
+              [class.transaction-type-button--expense]="option.value === 'EXPENSE'"
+              [class.transaction-type-button--transfer]="option.value === 'TRANSFER'"
+            >
+              <input
+                type="radio"
+                formControlName="type"
+                [value]="option.value"
+                (change)="selectCategoryType(option.value)"
+              />
+              <span class="material-symbols-outlined" aria-hidden="true">{{ option.icon }}</span>
+              <span>{{ option.label }}</span>
+            </label>
+          </section>
+
+          <section class="category-picker">
+            <span>Escolha um icone</span>
+            <div class="category-icon-grid">
+              <button
+                type="button"
+                *ngFor="let option of categoryIconOptions"
+                [class.category-icon-option--active]="categoryForm.controls.icon.value === option.value"
+                class="category-icon-option"
+                [attr.aria-label]="option.label"
+                (click)="selectCategoryIcon(option.value)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">{{ option.value }}</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="category-picker">
+            <span>Cor da categoria</span>
+            <div class="category-color-row">
+              <button
+                type="button"
+                *ngFor="let option of categoryColorOptions"
+                [style.background]="option.value"
+                [style.color]="option.value"
+                [class.category-color-option--active]="categoryForm.controls.color.value === option.value"
+                class="category-color-option"
+                [attr.aria-label]="option.label"
+                (click)="selectCategoryColor(option.value)"
+              ></button>
+              <label
+                class="category-color-custom"
+                [class.category-color-option--active]="isCustomCategoryColor()"
+                [style.--custom-color]="categoryForm.controls.color.value"
+              >
+                <input type="color" formControlName="color" />
+                <span class="material-symbols-outlined" aria-hidden="true">palette</span>
+              </label>
+            </div>
+          </section>
+
+          <div class="form-alert form-alert--error" *ngIf="categoryCreateErrorMessage()" role="alert">
+            <span class="material-symbols-outlined" aria-hidden="true">error</span>
+            <p>{{ categoryCreateErrorMessage() }}</p>
+          </div>
+
+          <footer class="transaction-modal__actions category-modal__actions">
+            <button class="cancel-action" type="button" (click)="close()" [disabled]="isCreatingCategory()">
+              Cancelar
+            </button>
+            <button class="primary-action" type="submit" [disabled]="isCreatingCategory()">
+              <span class="button-spinner" *ngIf="isCreatingCategory()" aria-hidden="true"></span>
+              <span>{{ categorySubmitLabel() }}</span>
+            </button>
+          </footer>
+        </form>
+      </div>
+    </section>
+  </div>

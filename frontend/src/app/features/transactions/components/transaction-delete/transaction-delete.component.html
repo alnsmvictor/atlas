@@ -1,0 +1,54 @@
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="transaction-delete-title">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" (click)="close()"></button>
+
+  <div class="window">
+    <header class="mobile-top">
+      <button class="square square--white" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      <strong>Excluir transação</strong>
+    </header>
+
+    <div class="shredder">
+      <div class="strips" aria-hidden="true">
+        @for (strip of strips; track strip.left) {
+          <div class="strip" [style.left.px]="strip.left" [style.top.px]="strip.top" [style.height.px]="strip.height" [style.transform]="strip.transform">
+            <dl [style.left.px]="strip.offset">
+              @for (row of printed(); track row.label) { <div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div> }
+            </dl>
+          </div>
+        }
+      </div>
+      <div class="receipt">
+        <div class="receipt__top">
+          <span class="seal" [style.color]="visual().color" [style.background]="visual().background"><app-icon [name]="visual().icon" [size]="25" /></span>
+          <div><strong>{{ transaction().description }}</strong><p>{{ subtitle() }}</p></div>
+        </div>
+        <strong class="receipt__amount">{{ amount() }}</strong>
+        @if (invoiceText()) { <p class="receipt__invoice">{{ invoiceText() }}</p> }
+      </div>
+      <div class="mouth" aria-hidden="true"></div>
+    </div>
+
+    <section class="confirm">
+      <div class="confirm__text">
+        <div class="confirm__top">
+          <h2 id="transaction-delete-title">Excluir transação</h2>
+          <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+        </div>
+        <p class="confirm__question">Tem certeza que deseja excluir esta transação?</p>
+        <dl>
+          @for (change of changes(); track change.label) {
+            <div>
+              <dt>{{ change.label }}</dt>
+              <dd><span>{{ change.before }}</span><app-icon name="arrow-right-bold" [size]="14" /><strong>{{ change.after }}</strong></dd>
+            </div>
+          }
+        </dl>
+        @if (errorMessage()) { <p class="alert" role="alert">{{ errorMessage() }}</p> }
+      </div>
+      <div class="actions">
+        <button #cancelButton class="button" type="button" [disabled]="isDeleting()" (click)="close()">Cancelar</button>
+        <button class="button button--danger" type="button" [disabled]="isDeleting()" (click)="confirm()">{{ isDeleting() ? "Excluindo..." : "Excluir" }}</button>
+      </div>
+    </section>
+  </div>
+</div>

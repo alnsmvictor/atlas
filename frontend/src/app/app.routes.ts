@@ -44,6 +44,7 @@ export const routes: Routes = [
       },
       {
         path: "transactions",
+        data: { title: "Transações" },
         loadComponent: () =>
           import("./features/transactions/pages/transactions/transactions.page").then(
             (m) => m.TransactionsPage,

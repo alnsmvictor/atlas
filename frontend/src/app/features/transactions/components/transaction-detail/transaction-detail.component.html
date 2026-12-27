@@ -1,0 +1,58 @@
+<header class="top">
+  <button class="square" type="button" aria-label="Voltar" (click)="closed.emit()"><app-icon name="caret-left-bold" [size]="18" /></button>
+  <strong>Transação</strong>
+</header>
+
+<div class="shadow">
+  <article class="receipt">
+    <div class="receipt__main">
+      <div class="receipt__title">
+        <span class="seal" [style.color]="visual().color" [style.background]="visual().background"><app-icon [name]="visual().icon" [size]="25" /></span>
+        <div><h2>{{ transaction().description }}</h2><p>{{ type() }}</p></div>
+        <button class="square square--soft" type="button" aria-label="Fechar detalhe" (click)="closed.emit()"><app-icon name="x-bold" [size]="17" /></button>
+      </div>
+      <strong class="receipt__amount" [class.positive]="transaction().type === 'INCOME'">{{ amount() }}</strong>
+      <p>{{ situation() }}</p>
+    </div>
+
+    <dl class="receipt__data">
+      <div><dt>Data</dt><dd>{{ date() }}</dd></div>
+      <div><dt>Categoria</dt>@if (category(); as item) { <dd>{{ item.name }}</dd> } @else { <dd class="muted">Sem categoria</dd> }</div>
+      @if (destination(); as name) {
+        <div><dt>De</dt><dd>{{ payment() }}</dd></div>
+        <div><dt>Para</dt><dd>{{ name }}</dd></div>
+      } @else {
+        <div><dt>{{ transaction().type === "INCOME" ? "Conta" : "Pagamento" }}</dt><dd>{{ payment() }}</dd></div>
+      }
+      @if (installments(); as text) { <div><dt>Parcelas</dt><dd>{{ text }}</dd></div> }
+      <div><dt>Notas</dt><dd [class.muted]="!transaction().notes">{{ transaction().notes || "Sem notas" }}</dd></div>
+    </dl>
+
+    @if (month(); as summary) {
+      <section class="receipt__month">
+        <div><h3>{{ summary.title }}</h3><p>{{ summary.total }}</p></div>
+        <div class="bar" [class.bar--exceeded]="summary.left?.exceeded">
+          @if (summary.othersShare) { <i [style.width.%]="summary.othersShare"></i> }
+          <b [style.width.%]="summary.currentShare"></b>
+        </div>
+        <ul>
+          <li class="is-current"><span>{{ summary.currentLabel }}</span><strong>{{ summary.currentAmount }}</strong></li>
+          @for (item of summary.others; track item.id) { <li><span>{{ item.label }}</span><strong>{{ item.amount }}</strong></li> }
+          @if (summary.hidden; as rest) { <li><span>{{ rest.label }}</span><strong>{{ rest.amount }}</strong></li> }
+          @if (summary.left; as left) {
+            <li class="is-left" [class.is-exceeded]="left.exceeded"><span>{{ left.exceeded ? "Acima do limite" : "Resta no limite" }}</span><strong>{{ left.amount }}</strong></li>
+          }
+        </ul>
+      </section>
+    }
+  </article>
+</div>
+
+@if (editable()) {
+  <div class="actions">
+    <button class="button button--primary" type="button" (click)="edit.emit()"><app-icon name="pencil-simple-fill" [size]="17" />Editar</button>
+    <button class="button" type="button" (click)="remove.emit()"><app-icon name="trash-fill" [size]="17" />Excluir</button>
+  </div>
+} @else {
+  <p class="managed">Lançamento criado pelo Atlas. Ele muda junto com a fatura, a assinatura ou a conta de origem.</p>
+}

@@ -1,67 +1,75 @@
-import { CommonModule } from "@angular/common";
-import { HttpErrorResponse } from "@angular/common/http";
 import { Component, DestroyRef, OnInit, computed, inject, signal } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from "@angular/forms";
-import { finalize } from "rxjs";
+import { catchError, finalize, forkJoin, map, of } from "rxjs";
 import { Account } from "../../../../core/models/account.model";
-import { Card } from "../../../../core/models/card.model";
-import {
-  Category,
-  CategoryType,
-  CreateCategoryRequest,
-  UpdateCategoryRequest,
-} from "../../../../core/models/category.model";
-import {
-  CreateTransactionRequest,
-  Transaction,
-  TransactionStatus,
-  TransactionType,
-  UpdateTransactionRequest,
-} from "../../../../core/models/transaction.model";
+import { Card, CardInvoice } from "../../../../core/models/card.model";
+import { Category } from "../../../../core/models/category.model";
+import { Transaction, TransactionType } from "../../../../core/models/transaction.model";
 import { AccountsService } from "../../../../core/services/accounts.service";
-import { CategoriesService } from "../../../../core/services/categories.service";
 import { CardsService } from "../../../../core/services/cards.service";
+import { CategoriesService } from "../../../../core/services/categories.service";
+import { CategorySpendingService } from "../../../../core/services/category-spending.service";
+import { DashboardPeriodService } from "../../../../core/services/dashboard-period.service";
 import { TransactionsService } from "../../../../core/services/transaction.service";
+import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { CategoryVisual } from "../../../../shared/utils/category-visual";
+import { CategoryManagerComponent } from "../../components/category-manager/category-manager.component";
+import { TransactionDeleteComponent } from "../../components/transaction-delete/transaction-delete.component";
+import { TransactionDetailComponent } from "../../components/transaction-detail/transaction-detail.component";
+import { TransactionFormComponent } from "../../components/transaction-form/transaction-form.component";
+import {
+  FinanceContext,
+  countsInTotals,
+  dayMonth,
+  findInvoice,
+  invoiceMonth,
+  money,
+  monthName,
+  parseDay,
+  signedAmount,
+  toDateInput,
+  toNumber,
+  transactionVisual,
+  typeLabel,
+} from "../../utils/finance";
 
-interface TransactionSummaryCard {
-  icon: string;
-  label: string;
-  value: string;
-  helper: string;
-  tone: "income" | "expense" | "transfer";
+type Situation = "Pago" | "Na fatura" | "Pendente" | "Cancelada";
+
+interface TransactionRow {
+  transaction: Transaction;
+  visual: CategoryVisual;
+  subtitle: string;
+  situation: Situation;
+  amount: string;
 }
 
-interface FlowBar {
+interface DayGroup {
+  key: string;
+  day: string;
+  weekday: string;
   label: string;
-  height: number;
-  tone: "income" | "expense" | "neutral";
+  isToday: boolean;
+  rows: TransactionRow[];
 }
 
-interface CategoryIconOption {
-  value: string;
-  label: string;
-}
+const PAGE_SIZE = 12;
 
-interface CategoryColorOption {
-  value: string;
-  label: string;
-}
+const normalize = (value: string): string =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-type TransactionModalMode = "create" | "edit";
-type ExpensePaymentMethod = "ACCOUNT" | "CARD";
+const capitalize = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
 
 @Component({
   selector: "app-transactions-page",
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [
+    IconComponent,
+    CategoryManagerComponent,
+    TransactionDeleteComponent,
+    TransactionDetailComponent,
+    TransactionFormComponent,
+  ],
   templateUrl: "./transactions.page.html",
   styleUrl: "./transactions.page.scss",
 })
@@ -70,958 +78,352 @@ export class TransactionsPage implements OnInit {
   private readonly accountsService = inject(AccountsService);
   private readonly categoriesService = inject(CategoriesService);
   private readonly cardsService = inject(CardsService);
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly spendingService = inject(CategorySpendingService);
+  private readonly periodService = inject(DashboardPeriodService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly transactions = signal<Transaction[]>([]);
   readonly accounts = signal<Account[]>([]);
   readonly cards = signal<Card[]>([]);
+  readonly invoices = signal<CardInvoice[]>([]);
   readonly categories = signal<Category[]>([]);
-  readonly isLoading = signal(false);
-  readonly isAccountsLoading = signal(false);
-  readonly isCardsLoading = signal(false);
+  readonly limits = signal(new Map<string, number>());
+  readonly isLoading = signal(true);
   readonly isCategoriesLoading = signal(false);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
-  readonly isCreateModalOpen = signal(false);
-  readonly isCreateModalClosing = signal(false);
-  readonly isCategoryModalOpen = signal(false);
-  readonly isCategoryModalClosing = signal(false);
-  readonly mode = signal<TransactionModalMode>("create");
-  readonly selectedTransaction = signal<Transaction | null>(null);
-  readonly transactionToDelete = signal<Transaction | null>(null);
-  readonly isSubmitting = signal(false);
-  readonly isDeleting = signal(false);
-  readonly isCreatingCategory = signal(false);
   readonly errorMessage = signal("");
-  readonly accountsErrorMessage = signal("");
-  readonly cardsErrorMessage = signal("");
+  readonly supportError = signal(false);
   readonly categoriesErrorMessage = signal("");
-  readonly createErrorMessage = signal("");
-  readonly transactionErrorMessage = signal("");
-  readonly categoryCreateErrorMessage = signal("");
-  readonly categoryMode = signal<"create" | "edit">("create");
-  readonly selectedCategory = signal<Category | null>(null);
-  readonly visibleTransactionsLimit = signal(12);
+  readonly notice = signal("");
 
-  readonly transactionTypes: { value: TransactionType; label: string; icon: string }[] = [
-    { value: "INCOME", label: "Receita", icon: "arrow_downward" },
-    { value: "EXPENSE", label: "Despesa", icon: "arrow_upward" },
-    { value: "TRANSFER", label: "Transferencia", icon: "swap_horiz" },
+  readonly month = toSignal(this.periodService.selectedMonth$, { requireSync: true });
+  readonly search = signal("");
+  readonly type = signal<TransactionType | "">("");
+  readonly categoryId = signal("");
+  /** Conta ou cartão. */
+  readonly paymentId = signal("");
+  readonly situation = signal<Situation | "">("");
+  readonly areFiltersOpen = signal(false);
+  readonly visibleLimit = signal(PAGE_SIZE);
+
+  readonly selectedId = signal<string | null>(null);
+  readonly isDetailDismissed = signal(false);
+  /** Em telas menores o recibo cobre a lista, então só abre com o toque da pessoa. */
+  readonly isDetailOpen = signal(false);
+  readonly isFormOpen = signal(false);
+  readonly transactionToEdit = signal<Transaction | null>(null);
+  readonly transactionToDelete = signal<Transaction | null>(null);
+  readonly isCategoryManagerOpen = signal(false);
+
+  readonly typeOptions: { value: TransactionType | ""; label: string }[] = [
+    { value: "", label: "Todas" },
+    { value: "INCOME", label: "Receitas" },
+    { value: "EXPENSE", label: "Despesas" },
+    { value: "TRANSFER", label: "Transferências" },
   ];
+  readonly situationOptions: Situation[] = ["Pago", "Na fatura", "Pendente", "Cancelada"];
 
-  readonly installmentOptions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24, 36, 48];
+  readonly context = computed<FinanceContext>(() => ({
+    accounts: this.accounts(),
+    cards: this.cards(),
+    invoices: this.invoices(),
+    categories: this.categories(),
+    transactions: this.transactions(),
+    limits: this.limits(),
+  }));
 
-  readonly categoryIconOptions: CategoryIconOption[] = [
-    { value: "category", label: "Geral" },
-    { value: "shopping_cart", label: "Compras" },
-    { value: "restaurant", label: "Restaurante" },
-    { value: "directions_car", label: "Transporte" },
-    { value: "home", label: "Casa" },
-    { value: "medical_services", label: "Saude" },
-    { value: "fitness_center", label: "Fitness" },
-    { value: "school", label: "Estudos" },
-    { value: "payments", label: "Pagamentos" },
-    { value: "redeem", label: "Presentes" },
-    { value: "flight", label: "Viagem" },
-    { value: "savings", label: "Reserva" },
-  ];
-
-  readonly categoryColorOptions: CategoryColorOption[] = [
-    { value: "#22C55E", label: "Verde" },
-    { value: "#3B82F6", label: "Azul" },
-    { value: "#F59E0B", label: "Amarelo" },
-    { value: "#EF4444", label: "Vermelho" },
-    { value: "#8B5CF6", label: "Roxo" },
-    { value: "#EC4899", label: "Rosa" },
-  ];
-
-  readonly transactionForm = this.formBuilder.nonNullable.group(
-    {
-      description: ["", [Validators.required, Validators.minLength(2)]],
-      amount: [0, [Validators.required, Validators.min(0.01)]],
-      type: ["EXPENSE" as TransactionType, [Validators.required]],
-      paymentMethod: ["ACCOUNT" as ExpensePaymentMethod],
-      sourceAccountId: [""],
-      destinationAccountId: [""],
-      cardId: [""],
-      installmentsCount: [1, [Validators.required, Validators.min(1), Validators.max(48)]],
-      categoryId: [""],
-      notes: [""],
-      transactionDate: [this.getTodayDate(), [Validators.required]],
-    },
-    {
-      validators: this.validateTransactionRules,
-    }
+  readonly monthTransactions = computed(() =>
+    this.transactions().filter((transaction) => transaction.transactionDate.startsWith(this.month())),
   );
-
-  readonly categoryForm = this.formBuilder.nonNullable.group({
-    name: ["", [Validators.required, Validators.minLength(2)]],
-    type: ["INCOME" as CategoryType, [Validators.required]],
-    color: ["#22C55E"],
-    icon: ["category"],
+  readonly monthLabel = computed(() => monthName(parseDay(`${this.month()}-01`)));
+  private readonly income = computed(() => this.sum("INCOME"));
+  private readonly expense = computed(() => this.sum("EXPENSE"));
+  readonly incomeText = computed(() => money(this.income()));
+  readonly expenseText = computed(() => money(this.expense()));
+  readonly resultText = computed(() => {
+    const result = this.income() - this.expense();
+    return `${result > 0 ? "+" : ""}${money(result)}`;
   });
 
-  readonly totalIncome = computed(() => this.sumByType("INCOME"));
+  readonly activeFilters = computed(
+    () => [this.categoryId(), this.paymentId(), this.situation()].filter(Boolean).length,
+  );
+  readonly hasFilters = computed(() => !!(this.activeFilters() || this.type() || this.search().trim()));
 
-  readonly totalExpense = computed(() => this.sumByType("EXPENSE"));
+  readonly rows = computed<TransactionRow[]>(() => {
+    const search = normalize(this.search().trim());
+    const paymentId = this.paymentId();
 
-  readonly netBalance = computed(() => this.totalIncome() - this.totalExpense());
+    return this.monthTransactions()
+      .filter(
+        (transaction) =>
+          (!this.type() || transaction.type === this.type()) &&
+          (!this.categoryId() || transaction.categoryId === this.categoryId()) &&
+          (!paymentId ||
+            [transaction.cardId, transaction.sourceAccountId, transaction.destinationAccountId].includes(paymentId)) &&
+          normalize(transaction.description).includes(search),
+      )
+      .map((transaction) => this.toRow(transaction))
+      .filter((row) => !this.situation() || row.situation === this.situation());
+  });
 
-  readonly summaryCards = computed<TransactionSummaryCard[]>(() => [
-    {
-      icon: "trending_up",
-      label: "Receitas",
-      value: this.formatCurrency(this.totalIncome()),
-      helper: "Total de entradas",
-      tone: "income",
-    },
-    {
-      icon: "trending_down",
-      label: "Despesas",
-      value: this.formatCurrency(this.totalExpense()),
-      helper: "Total de saidas",
-      tone: "expense",
-    },
-    {
-      icon: "account_balance_wallet",
-      label: "Saldo Liquido",
-      value: this.formatCurrency(this.netBalance()),
-      helper: `${this.transactions().length} transacao(oes)`,
-      tone: "transfer",
-    },
-  ]);
+  readonly days = computed<DayGroup[]>(() => {
+    const today = toDateInput(new Date());
+    const groups = new Map<string, DayGroup>();
 
-  readonly flowBars = computed<FlowBar[]>(() => {
-    const recentTransactions = this.transactions().slice(0, 8).reverse();
-    const maxAmount = Math.max(
-      ...recentTransactions.map((transaction) => this.toNumber(transaction.amount)),
-      1
-    );
+    for (const row of this.rows().slice(0, this.visibleLimit())) {
+      const key = row.transaction.transactionDate.slice(0, 10);
+      const date = parseDay(key);
+      const isToday = key === today;
+      const weekday = new Intl.DateTimeFormat("pt-BR", { weekday: "long" }).format(date).replace("-feira", "");
 
-    return recentTransactions.map((transaction) => ({
-      label: this.formatShortDate(transaction.transactionDate),
-      height: Math.max(18, Math.round((this.toNumber(transaction.amount) / maxAmount) * 100)),
-      tone:
-        transaction.type === "INCOME"
-          ? "income"
-          : transaction.type === "EXPENSE"
-            ? "expense"
-            : "neutral",
-    }));
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          day: String(date.getDate()).padStart(2, "0"),
+          weekday: isToday ? "Hoje" : weekday.slice(0, 3),
+          label: isToday ? `Hoje, ${weekday}, ${dayMonth(date)}` : `${capitalize(weekday)}, ${dayMonth(date)}`,
+          isToday,
+          rows: [],
+        });
+      }
+      groups.get(key)!.rows.push(row);
+    }
+
+    return [...groups.values()];
+  });
+
+  readonly nextPageCount = computed(() => Math.min(PAGE_SIZE, Math.max(0, this.rows().length - this.visibleLimit())));
+
+  readonly selected = computed<Transaction | null>(() => {
+    if (this.isDetailDismissed()) return null;
+    const rows = this.rows();
+    return (rows.find((row) => row.transaction.id === this.selectedId()) ?? rows[0])?.transaction ?? null;
   });
 
   ngOnInit(): void {
     this.loadTransactions();
-    this.loadAccounts();
-    this.loadCards();
+    this.loadSupportData();
     this.loadCategories();
+
+    this.periodService.selectedMonth$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((month) => {
+      this.visibleLimit.set(PAGE_SIZE);
+      this.selectedId.set(null);
+      this.isDetailOpen.set(false);
+      this.notice.set("");
+      this.loadLimits(month);
+    });
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       if (!params.has("nova")) return;
 
-      this.openCreateModal();
+      this.openForm();
       this.router.navigate([], { relativeTo: this.route, queryParams: { nova: null }, queryParamsHandling: "merge", replaceUrl: true });
     });
   }
 
   loadTransactions(): void {
-    this.isLoading.set(true);
+    this.isLoading.set(this.transactions().length === 0);
     this.errorMessage.set("");
 
-    this.transactionsService.getAll().pipe(
-      finalize(() => {
-        this.isLoading.set(false);
-      })
-    ).subscribe({
-      next: (transactions) => {
-        this.transactions.set(transactions);
-        this.visibleTransactionsLimit.set(12);
-      },
-      error: () => {
-        this.errorMessage.set("Nao foi possivel carregar suas transacoes.");
-      },
+    this.transactionsService.getAll().pipe(finalize(() => this.isLoading.set(false))).subscribe({
+      next: (transactions) => this.transactions.set(transactions),
+      error: () => this.errorMessage.set("Não foi possível carregar suas transações."),
     });
   }
 
-  createTransaction(): void {
-    this.openCreateModal();
-  }
-
-  openCreateModal(): void {
-    this.mode.set("create");
-    this.selectedTransaction.set(null);
-    this.createErrorMessage.set("");
-    this.transactionErrorMessage.set("");
-    this.resetTransactionForm();
-    this.isCreateModalClosing.set(false);
-    this.isCreateModalOpen.set(true);
-
-    if (this.accounts().length === 0 && !this.isAccountsLoading()) {
-      this.loadAccounts();
-    }
-
-    if (this.cards().length === 0 && !this.isCardsLoading()) {
-      this.loadCards();
-    }
-
-    if (this.categories().length === 0 && !this.isCategoriesLoading()) {
-      this.loadCategories();
-    }
-  }
-
-  openEditModal(transaction: Transaction): void {
-    this.mode.set("edit");
-    this.selectedTransaction.set(transaction);
-    this.createErrorMessage.set("");
-    this.transactionErrorMessage.set("");
-    this.fillTransactionForm(transaction);
-    this.isCreateModalClosing.set(false);
-    this.isCreateModalOpen.set(true);
-
-    if (this.accounts().length === 0 && !this.isAccountsLoading()) {
-      this.loadAccounts();
-    }
-
-    if (this.cards().length === 0 && !this.isCardsLoading()) {
-      this.loadCards();
-    }
-
-    if (this.categories().length === 0 && !this.isCategoriesLoading()) {
-      this.loadCategories();
-    }
-  }
-
-  openCategoryModal(): void {
-    this.categoryMode.set("create");
-    this.selectedCategory.set(null);
-    this.resetCategoryForm();
-    this.categoryCreateErrorMessage.set("");
-    this.isCategoryModalClosing.set(false);
-    this.isCategoryModalOpen.set(true);
-  }
-
-  closeCreateModal(): void {
-    this.closeTransactionModal();
-  }
-
-  closeTransactionModal(): void {
-    if (this.isSubmitting()) {
-      return;
-    }
-
-    this.isCreateModalClosing.set(true);
-    window.setTimeout(() => {
-      this.isCreateModalOpen.set(false);
-      this.isCreateModalClosing.set(false);
-      this.createErrorMessage.set("");
-      this.transactionErrorMessage.set("");
-      this.mode.set("create");
-      this.selectedTransaction.set(null);
-      this.resetTransactionForm();
-    }, 220);
-  }
-
-  closeCategoryModal(): void {
-    if (this.isCreatingCategory()) {
-      return;
-    }
-
-    this.isCategoryModalClosing.set(true);
-    window.setTimeout(() => {
-      this.isCategoryModalOpen.set(false);
-      this.isCategoryModalClosing.set(false);
-      this.categoryCreateErrorMessage.set("");
-      this.categoryMode.set("create");
-      this.selectedCategory.set(null);
-      this.resetCategoryForm();
-    }, 220);
-  }
-
-  submitTransaction(): void {
-    this.createErrorMessage.set("");
-    this.transactionErrorMessage.set("");
-
-    if (this.transactionForm.invalid) {
-      this.transactionForm.markAllAsTouched();
-      this.createErrorMessage.set("Preencha os campos obrigatorios para criar a transacao.");
-      return;
-    }
-
-    const payload = this.buildTransactionPayload();
-
-    if (this.mode() === "edit") {
-      this.updateTransaction(payload);
-      return;
-    }
-
-    this.createNewTransaction(payload);
-  }
-
-  openDeleteConfirmation(transaction: Transaction): void {
-    this.transactionErrorMessage.set("");
-    this.transactionToDelete.set(transaction);
-  }
-
-  closeDeleteConfirmation(): void {
-    if (this.isDeleting()) {
-      return;
-    }
-
-    this.transactionToDelete.set(null);
-    this.transactionErrorMessage.set("");
-  }
-
-  confirmDeleteTransaction(): void {
-    const transaction = this.transactionToDelete();
-
-    if (!transaction) {
-      return;
-    }
-
-    this.isDeleting.set(true);
-    this.transactionErrorMessage.set("");
-
-    this.transactionsService.delete(transaction.id).pipe(
-      finalize(() => {
-        this.isDeleting.set(false);
-      })
-    ).subscribe({
-      next: () => {
-        this.transactionToDelete.set(null);
-        this.loadTransactions();
-      },
-      error: () => {
-        this.transactionErrorMessage.set("Nao foi possivel concluir a operacao.");
-      },
-    });
-  }
-
-  submitCategory(): void {
-    this.categoryCreateErrorMessage.set("");
-
-    if (this.categoryForm.invalid) {
-      this.categoryForm.markAllAsTouched();
-      this.categoryCreateErrorMessage.set("Preencha os campos obrigatorios para criar a categoria.");
-      return;
-    }
-
-    const formValue = this.categoryForm.getRawValue();
-    const payload: CreateCategoryRequest | UpdateCategoryRequest = {
-      name: formValue.name.trim(),
-      type: this.normalizeCategoryType(formValue.type),
-    };
-    const color = formValue.color.trim();
-    const icon = formValue.icon.trim();
-
-    if (color) {
-      payload.color = color;
-    }
-
-    if (icon) {
-      payload.icon = icon;
-    }
-
-    this.isCreatingCategory.set(true);
-
-    const request = this.categoryMode() === "edit" && this.selectedCategory()
-      ? this.categoriesService.update(this.selectedCategory()!.id, payload)
-      : this.categoriesService.create(payload);
-
-    request.pipe(
-      finalize(() => {
-        this.isCreatingCategory.set(false);
-      })
-    ).subscribe({
-      next: () => {
-        this.isCategoryModalOpen.set(false);
-        this.isCategoryModalClosing.set(false);
-        this.categoryMode.set("create");
-        this.selectedCategory.set(null);
-        this.resetCategoryForm();
-        this.loadCategories();
-      },
-      error: (error: HttpErrorResponse) => {
-        this.categoryCreateErrorMessage.set(this.getApiErrorMessage(error, "Nao foi possivel criar a categoria."));
-      },
-    });
-  }
-
-  selectTransactionType(type: TransactionType): void {
-    this.transactionForm.controls.type.setValue(type);
-    this.transactionForm.controls.categoryId.setValue("");
-
-    if (type === "INCOME") {
-      this.transactionForm.controls.sourceAccountId.setValue("");
-      this.transactionForm.controls.cardId.setValue("");
-      this.transactionForm.controls.installmentsCount.setValue(1);
-    }
-
-    if (type === "EXPENSE") {
-      this.transactionForm.controls.destinationAccountId.setValue("");
-    }
-
-    if (type === "TRANSFER") {
-      this.transactionForm.controls.cardId.setValue("");
-      this.transactionForm.controls.installmentsCount.setValue(1);
-    }
-
-    this.transactionForm.updateValueAndValidity();
-    this.createErrorMessage.set("");
-  }
-
-  visibleTransactions(): Transaction[] {
-    return this.transactions().slice(0, this.visibleTransactionsLimit());
-  }
-
-  canShowMoreTransactions(): boolean {
-    return this.transactions().length > this.visibleTransactions().length;
-  }
-
-  showMoreTransactions(): void {
-    this.visibleTransactionsLimit.update((limit) => limit + 12);
-  }
-
-  selectExpensePaymentMethod(method: ExpensePaymentMethod): void {
-    this.transactionForm.controls.paymentMethod.setValue(method);
-
-    if (method === "ACCOUNT") {
-      this.transactionForm.controls.cardId.setValue("");
-      this.transactionForm.controls.installmentsCount.setValue(1);
-    }
-
-    if (method === "CARD") {
-      this.transactionForm.controls.sourceAccountId.setValue("");
-    }
-
-    this.transactionForm.updateValueAndValidity();
-    this.createErrorMessage.set("");
-  }
-
-  selectCategoryType(type: CategoryType): void {
-    this.categoryForm.controls.type.setValue(this.normalizeCategoryType(type));
-    this.categoryForm.controls.type.markAsDirty();
-    this.categoryForm.controls.type.updateValueAndValidity();
-    this.categoryCreateErrorMessage.set("");
-  }
-
-  selectCategoryIcon(icon: string): void {
-    this.categoryForm.controls.icon.setValue(icon);
-    this.categoryCreateErrorMessage.set("");
-  }
-
-  selectCategoryColor(color: string): void {
-    this.categoryForm.controls.color.setValue(color);
-    this.categoryCreateErrorMessage.set("");
-  }
-
-  editCategory(category: Category): void {
-    this.categoryMode.set("edit");
-    this.selectedCategory.set(category);
-    this.categoryCreateErrorMessage.set("");
-    this.categoryForm.reset({
-      name: category.name,
-      type: this.normalizeCategoryType(category.type),
-      color: category.color || "#22C55E",
-      icon: this.getCategoryIcon(category),
-    });
-  }
-
-  categorySubmitLabel(): string {
-    if (this.isCreatingCategory()) {
-      return this.categoryMode() === "edit" ? "Salvando..." : "Criando...";
-    }
-
-    return this.categoryMode() === "edit" ? "Salvar categoria" : "Criar categoria";
-  }
-
-  isCustomCategoryColor(): boolean {
-    return !this.categoryColorOptions.some((option) => option.value === this.categoryForm.controls.color.value);
-  }
-
-  shouldShowSourceAccount(): boolean {
-    const type = this.transactionForm.controls.type.value;
-    const paymentMethod = this.transactionForm.controls.paymentMethod.value;
-    return type === "TRANSFER" || (type === "EXPENSE" && paymentMethod === "ACCOUNT");
-  }
-
-  shouldShowDestinationAccount(): boolean {
-    const type = this.transactionForm.controls.type.value;
-    return type === "INCOME" || type === "TRANSFER";
-  }
-
-  shouldShowExpensePaymentMethod(): boolean {
-    return this.transactionForm.controls.type.value === "EXPENSE";
-  }
-
-  shouldShowCardPayment(): boolean {
-    return this.transactionForm.controls.type.value === "EXPENSE"
-      && this.transactionForm.controls.paymentMethod.value === "CARD";
-  }
-
-  shouldRequireAccountSelection(): boolean {
-    return this.shouldShowSourceAccount() || this.shouldShowDestinationAccount();
-  }
-
-  isTransactionSubmitDisabled(): boolean {
-    return this.isSubmitting()
-      || (this.shouldRequireAccountSelection() && this.isAccountsLoading())
-      || (this.shouldShowCardPayment() && this.isCardsLoading());
-  }
-
-  hasFieldError(field: keyof typeof this.transactionForm.controls, error: string): boolean {
-    const control = this.transactionForm.controls[field];
-    return control.hasError(error) && (control.dirty || control.touched);
-  }
-
-  hasCategoryFieldError(field: keyof typeof this.categoryForm.controls, error: string): boolean {
-    const control = this.categoryForm.controls[field];
-    return control.hasError(error) && (control.dirty || control.touched);
-  }
-
-  hasFormError(error: string): boolean {
-    return this.transactionForm.hasError(error) && (this.transactionForm.dirty || this.transactionForm.touched);
-  }
-
-  getAccountLabel(account: Account): string {
-    return account.institution ? `${account.name} - ${account.institution}` : account.name;
-  }
-
-  getCardLabel(card: Card): string {
-    const institution = card.institution ? `${card.institution} - ` : "";
-    return `${card.name} - ${institution}${this.getCardBrandLabel(card.brand)}`;
-  }
-
-  getCardBrandLabel(brand: Card["brand"]): string {
-    const labels: Record<Card["brand"], string> = {
-      VISA: "Visa",
-      MASTERCARD: "Mastercard",
-      ELO: "Elo",
-      AMEX: "Amex",
-      HIPERCARD: "Hipercard",
-      OTHER: "Outro",
-    };
-
-    return labels[brand];
-  }
-
-  getInstallmentPreview(): string {
-    const amount = this.toNumber(this.transactionForm.controls.amount.value);
-    const installmentsCount = this.transactionForm.controls.installmentsCount.value;
-
-    if (!this.shouldShowCardPayment() || installmentsCount <= 1 || amount <= 0) {
-      return "";
-    }
-
-    return `${this.formatCurrency(amount)} em ${installmentsCount}x de ${this.formatCurrency(amount / installmentsCount)}`;
-  }
-
-  isInstallmentTransaction(transaction: Transaction): boolean {
-    return Number(transaction.installmentsCount ?? 1) > 1;
-  }
-
-  getCompatibleCategories(): Category[] {
-    const type = this.transactionForm.controls.type.value;
-    return this.categories().filter((category) => this.normalizeCategoryType(category.type) === type);
-  }
-
-  getRecentCategories(): Category[] {
-    return this.categories().slice(0, 6);
-  }
-
-  getCategoryIcon(category: Category): string {
-    const icon = category.icon || "";
-    const isKnownIcon = this.categoryIconOptions.some((option) => option.value === icon);
-    return isKnownIcon ? icon : this.getTypeIcon(category.type);
-  }
-
-  getCategoryColor(category: Category): string {
-    return category.color || this.getTypeColor(category.type);
-  }
-
-  getCategoryPreviewName(): string {
-    const name = this.categoryForm.controls.name.value.trim();
-    return name || "Minha Categoria";
-  }
-
-  getTypeLabel(type: TransactionType): string {
-    const labels: Record<TransactionType, string> = {
-      INCOME: "Receita",
-      EXPENSE: "Despesa",
-      TRANSFER: "Transferencia",
-    };
-
-    return labels[this.normalizeCategoryType(type)];
-  }
-
-  getStatusLabel(status: TransactionStatus): string {
-    const labels: Record<TransactionStatus, string> = {
-      PENDING: "Pendente",
-      PAID: "Pago",
-      CANCELED: "Cancelado",
-    };
-
-    return labels[status];
-  }
-
-  getTypeIcon(type: TransactionType): string {
-    const icons: Record<TransactionType, string> = {
-      INCOME: "arrow_downward",
-      EXPENSE: "arrow_upward",
-      TRANSFER: "swap_horiz",
-    };
-
-    return icons[type];
-  }
-
-  getTypeColor(type: TransactionType): string {
-    const colors: Record<TransactionType, string> = {
-      INCOME: "#006E2F",
-      EXPENSE: "#BA1A1A",
-      TRANSFER: "#475569",
-    };
-
-    return colors[type];
-  }
-
-  formatAmount(transaction: Transaction): string {
-    const amount = this.toNumber(transaction.amount);
-    const sign = transaction.type === "INCOME" ? "+" : transaction.type === "EXPENSE" ? "-" : "";
-
-    return `${sign}${this.formatCurrency(Math.abs(amount))}`;
-  }
-
-  formatCurrency(value: number | string): string {
-    const amount = this.toNumber(value);
-
-    return new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    }).format(amount);
-  }
-
-  formatDate(date: string): string {
-    const parsedDate = this.parseDateForDisplay(date);
-
-    if (Number.isNaN(parsedDate.getTime())) {
-      return "--/--/----";
-    }
-
-    return new Intl.DateTimeFormat("pt-BR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }).format(parsedDate);
-  }
-
-  formatTime(date: string): string {
-    const parsedDate = this.parseDateForDisplay(date);
-
-    if (Number.isNaN(parsedDate.getTime())) {
-      return "--:--";
-    }
-
-    return new Intl.DateTimeFormat("pt-BR", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(parsedDate);
-  }
-
-  private loadAccounts(): void {
-    this.isAccountsLoading.set(true);
-    this.accountsErrorMessage.set("");
-
-    this.accountsService.getAll().pipe(
-      finalize(() => {
-        this.isAccountsLoading.set(false);
-      })
-    ).subscribe({
-      next: (accounts) => {
-        this.accounts.set(accounts.filter((account) => account.isActive));
-      },
-      error: () => {
-        this.accountsErrorMessage.set("Nao foi possivel carregar suas contas.");
-      },
-    });
-  }
-
-  private loadCards(): void {
-    this.isCardsLoading.set(true);
-    this.cardsErrorMessage.set("");
-
-    this.cardsService.getAll().pipe(
-      finalize(() => {
-        this.isCardsLoading.set(false);
-      })
-    ).subscribe({
-      next: (cards) => {
-        this.cards.set(cards.filter((card) => card.status === "ACTIVE"));
-      },
-      error: () => {
-        this.cardsErrorMessage.set("Nao foi possivel carregar seus cartoes.");
-      },
-    });
-  }
-
-  private loadCategories(): void {
+  loadCategories(): void {
     this.isCategoriesLoading.set(true);
     this.categoriesErrorMessage.set("");
 
-    this.categoriesService.getAll().pipe(
-      finalize(() => {
-        this.isCategoriesLoading.set(false);
-      })
-    ).subscribe({
-      next: (categories) => {
-        this.categories.set(categories);
-      },
-      error: () => {
-        this.categoriesErrorMessage.set("Nao foi possivel carregar suas categorias.");
-      },
+    this.categoriesService.getAll().pipe(finalize(() => this.isCategoriesLoading.set(false))).subscribe({
+      next: (categories) => this.categories.set(categories),
+      error: () => this.categoriesErrorMessage.set("Não foi possível carregar suas categorias."),
     });
   }
 
-  private buildTransactionPayload(): CreateTransactionRequest | UpdateTransactionRequest {
-    const formValue = this.transactionForm.getRawValue();
-    const payload: CreateTransactionRequest | UpdateTransactionRequest = {
-      type: formValue.type,
-      amount: this.toNumber(formValue.amount),
-      description: formValue.description.trim(),
-      transactionDate: formValue.transactionDate,
+  /** Contas, cartões e faturas mudam a cada lançamento, por isso recarregam junto. */
+  loadSupportData(): void {
+    this.supportError.set(false);
+
+    this.accountsService.getAll().subscribe({
+      next: (accounts) => this.accounts.set(accounts.filter((account) => account.isActive)),
+      error: () => this.supportError.set(true),
+    });
+
+    this.cardsService.getAll().subscribe({
+      next: (cards) => {
+        this.cards.set(cards);
+        if (!cards.length) return;
+
+        const requests = cards.map((card) =>
+          this.cardsService.getInvoices(card.id).pipe(catchError(() => of(card.invoices ?? []))),
+        );
+        forkJoin(requests).pipe(map((lists) => lists.flat())).subscribe((invoices) => this.invoices.set(invoices));
+      },
+      error: () => this.supportError.set(true),
+    });
+  }
+
+  setSearch(event: Event): void {
+    this.search.set((event.target as HTMLInputElement).value);
+    this.restartList();
+  }
+
+  setType(type: TransactionType | ""): void {
+    this.type.set(type);
+    this.restartList();
+  }
+
+  setFilter(filter: "categoryId" | "paymentId" | "situation", event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (filter === "situation") this.situation.set(value as Situation | "");
+    else this[filter].set(value);
+    this.restartList();
+  }
+
+  clearFilters(): void {
+    this.search.set("");
+    this.type.set("");
+    this.categoryId.set("");
+    this.paymentId.set("");
+    this.situation.set("");
+    this.restartList();
+  }
+
+  showMore(): void {
+    this.visibleLimit.update((limit) => limit + PAGE_SIZE);
+  }
+
+  select(transaction: Transaction): void {
+    this.selectedId.set(transaction.id);
+    this.isDetailDismissed.set(false);
+    this.isDetailOpen.set(true);
+  }
+
+  closeDetail(): void {
+    // No celular, voltar só esconde o recibo; no computador, a pessoa pediu a lista inteira.
+    if (this.isDetailOpen() && window.innerWidth <= 1180) this.isDetailOpen.set(false);
+    else this.isDetailDismissed.set(true);
+  }
+
+  openForm(transaction: Transaction | null = null): void {
+    this.notice.set("");
+    this.transactionToEdit.set(transaction);
+    this.isFormOpen.set(true);
+  }
+
+  onSaved(date: string): void {
+    this.isFormOpen.set(false);
+    if (!date.startsWith(this.month())) {
+      const saved = parseDay(date);
+      this.notice.set(`Transação salva em ${monthName(saved)} de ${saved.getFullYear()}. Troque o mês no topo para vê-la.`);
+    }
+    this.reload();
+  }
+
+  onDeleted(): void {
+    this.transactionToDelete.set(null);
+    this.isDetailOpen.set(false);
+    this.selectedId.set(null);
+    this.reload();
+  }
+
+  /** Baixa o que está na lista, com os filtros aplicados. */
+  exportCsv(): void {
+    const cell = (value: string): string => {
+      // Evita que uma descrição como "=1+1" vire fórmula na planilha.
+      const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+      return `"${safe.replace(/"/g, '""')}"`;
     };
-    const notes = formValue.notes.trim();
-    const categoryId = formValue.categoryId.trim();
-
-    if (notes) {
-      payload.notes = notes;
-    }
-
-    if (categoryId) {
-      payload.categoryId = categoryId;
-    }
-
-    if (formValue.type === "EXPENSE" && formValue.paymentMethod === "ACCOUNT") {
-      payload.sourceAccountId = formValue.sourceAccountId;
-    }
-
-    if (formValue.type === "EXPENSE" && formValue.paymentMethod === "CARD") {
-      payload.cardId = formValue.cardId;
-
-      if (formValue.installmentsCount > 1) {
-        payload.installmentsCount = formValue.installmentsCount;
-      }
-    }
-
-    if (formValue.type === "TRANSFER") {
-      payload.sourceAccountId = formValue.sourceAccountId;
-    }
-
-    if (formValue.type === "INCOME" || formValue.type === "TRANSFER") {
-      payload.destinationAccountId = formValue.destinationAccountId;
-    }
-
-    return payload;
+    const lines = this.rows().map(({ transaction, situation }) =>
+      [
+        cell(new Intl.DateTimeFormat("pt-BR").format(parseDay(transaction.transactionDate))),
+        cell(transaction.description),
+        cell(typeLabel(transaction.type)),
+        cell(this.categoryName(transaction)),
+        cell(this.paymentName(transaction)),
+        cell(situation),
+        (toNumber(transaction.amount) * (transaction.type === "EXPENSE" ? -1 : 1)).toFixed(2).replace(".", ","),
+        cell(transaction.notes ?? ""),
+      ].join(";"),
+    );
+    const header = "Data;Descrição;Tipo;Categoria;Conta ou cartão;Situação;Valor;Notas";
+    const url = URL.createObjectURL(new Blob([`\ufeff${[header, ...lines].join("\r\n")}`], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `atlas-transacoes-${this.month()}.csv`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url));
   }
 
-  private createNewTransaction(payload: CreateTransactionRequest): void {
-    this.isSubmitting.set(true);
-
-    this.transactionsService.create(payload).pipe(
-      finalize(() => {
-        this.isSubmitting.set(false);
-      })
-    ).subscribe({
-      next: () => {
-        this.finishTransactionSubmit();
-      },
-      error: (error: HttpErrorResponse) => {
-        this.createErrorMessage.set(this.getApiErrorMessage(error, "Nao foi possivel concluir a operacao."));
-      },
-    });
-  }
-
-  private updateTransaction(payload: UpdateTransactionRequest): void {
-    const transaction = this.selectedTransaction();
-
-    if (!transaction) {
-      this.createErrorMessage.set("Nao foi possivel concluir a operacao.");
-      return;
-    }
-
-    this.isSubmitting.set(true);
-
-    this.transactionsService.update(transaction.id, payload).pipe(
-      finalize(() => {
-        this.isSubmitting.set(false);
-      })
-    ).subscribe({
-      next: () => {
-        this.finishTransactionSubmit();
-      },
-      error: (error: HttpErrorResponse) => {
-        this.createErrorMessage.set(this.getApiErrorMessage(error, "Nao foi possivel concluir a operacao."));
-      },
-    });
-  }
-
-  private finishTransactionSubmit(): void {
-    this.isCreateModalOpen.set(false);
-    this.isCreateModalClosing.set(false);
-    this.mode.set("create");
-    this.selectedTransaction.set(null);
-    this.resetTransactionForm();
+  private reload(): void {
     this.loadTransactions();
+    this.loadSupportData();
   }
 
-  private fillTransactionForm(transaction: Transaction): void {
-    const paymentMethod: ExpensePaymentMethod = transaction.cardId ? "CARD" : "ACCOUNT";
-
-    this.transactionForm.reset({
-      description: transaction.description,
-      amount: this.toNumber(transaction.amount),
-      type: transaction.type,
-      paymentMethod,
-      sourceAccountId: transaction.sourceAccountId ?? "",
-      destinationAccountId: transaction.destinationAccountId ?? "",
-      cardId: transaction.cardId ?? "",
-      installmentsCount: Number(transaction.installmentsCount ?? 1),
-      categoryId: transaction.categoryId ?? "",
-      notes: transaction.notes ?? "",
-      transactionDate: this.formatDateInput(transaction.transactionDate),
-    });
-    this.transactionForm.updateValueAndValidity();
+  private restartList(): void {
+    this.visibleLimit.set(PAGE_SIZE);
+    this.selectedId.set(null);
   }
 
-  private resetTransactionForm(): void {
-    this.transactionForm.reset({
-      description: "",
-      amount: 0,
-      type: "EXPENSE",
-      paymentMethod: "ACCOUNT",
-      sourceAccountId: "",
-      destinationAccountId: "",
-      cardId: "",
-      installmentsCount: 1,
-      categoryId: "",
-      notes: "",
-      transactionDate: this.getTodayDate(),
+  private loadLimits(period: string): void {
+    const [year, month] = period.split("-").map(Number);
+    this.limits.set(new Map());
+
+    this.spendingService.getByPeriod(month, year).subscribe({
+      next: ({ plan }) => {
+        if (period === this.month()) {
+          this.limits.set(new Map(plan?.items.map((item) => [item.category.id, toNumber(item.limitAmount)])));
+        }
+      },
+      // Sem o planejamento o recibo mostra só o total do mês.
+      error: () => undefined,
     });
   }
 
-  private resetCategoryForm(): void {
-    this.categoryForm.reset({
-      name: "",
-      type: "INCOME",
-      color: "#22C55E",
-      icon: "category",
-    });
+  private toRow(transaction: Transaction): TransactionRow {
+    const category = this.categories().find((item) => item.id === transaction.categoryId);
+    const payment = this.paymentName(transaction);
+
+    return {
+      transaction,
+      visual: transactionVisual(transaction, category),
+      subtitle: transaction.type === "TRANSFER" || !category ? payment : `${category.name}, ${payment}`,
+      situation: this.situationOf(transaction),
+      amount: signedAmount(transaction),
+    };
   }
 
-  private normalizeCategoryType(type: string): CategoryType {
-    const normalizedType = type.toUpperCase();
+  private situationOf(transaction: Transaction): Situation {
+    if (transaction.status === "CANCELED") return "Cancelada";
+    if (transaction.status === "PAID") return "Pago";
 
-    if (normalizedType === "INCOME" || normalizedType === "EXPENSE" || normalizedType === "TRANSFER") {
-      return normalizedType;
-    }
+    const card = this.cards().find((item) => item.id === transaction.cardId);
+    if (!card) return transaction.cardId ? "Na fatura" : "Pendente";
 
-    return "EXPENSE";
+    const invoice = findInvoice(this.invoices(), card.id, invoiceMonth(card, transaction.transactionDate));
+    return invoice?.status === "PAID" ? "Pago" : "Na fatura";
   }
 
-  private getApiErrorMessage(error: HttpErrorResponse, fallback: string): string {
-    const response = error.error as { message?: string | string[] } | null;
-
-    if (typeof response?.message === "string") {
-      return response.message;
-    }
-
-    if (Array.isArray(response?.message) && response.message.length > 0) {
-      return response.message.join(" ");
-    }
-
-    return fallback;
+  private categoryName(transaction: Transaction): string {
+    return this.categories().find((category) => category.id === transaction.categoryId)?.name ?? "";
   }
 
-  private validateTransactionRules(control: AbstractControl): ValidationErrors | null {
-    const sourceAccountId = control.get("sourceAccountId")?.value as string;
-    const destinationAccountId = control.get("destinationAccountId")?.value as string;
-    const cardId = control.get("cardId")?.value as string;
-    const paymentMethod = control.get("paymentMethod")?.value as ExpensePaymentMethod;
-    const installmentsCount = Number(control.get("installmentsCount")?.value ?? 1);
-    const type = control.get("type")?.value as TransactionType;
-    const errors: ValidationErrors = {};
+  private paymentName(transaction: Transaction): string {
+    const account = (id: string | null): string => this.accounts().find((item) => item.id === id)?.name ?? "Conta";
 
-    if (((type === "EXPENSE" && paymentMethod === "ACCOUNT") || type === "TRANSFER") && !sourceAccountId) {
-      errors["sourceAccountRequired"] = true;
+    if (transaction.cardId) return this.cards().find((card) => card.id === transaction.cardId)?.name ?? "Cartão";
+    if (transaction.type === "TRANSFER") {
+      return `${account(transaction.sourceAccountId)} para ${account(transaction.destinationAccountId)}`;
     }
-
-    if (type === "EXPENSE" && paymentMethod === "CARD" && !cardId) {
-      errors["cardRequired"] = true;
-    }
-
-    if ((type === "INCOME" || type === "TRANSFER") && !destinationAccountId) {
-      errors["destinationAccountRequired"] = true;
-    }
-
-    if (type === "TRANSFER" && sourceAccountId && destinationAccountId && sourceAccountId === destinationAccountId) {
-      errors["sameAccountTransfer"] = true;
-    }
-
-    if (installmentsCount < 1 || installmentsCount > 48) {
-      errors["installmentsRange"] = true;
-    }
-
-    if (installmentsCount > 1 && (type !== "EXPENSE" || paymentMethod !== "CARD")) {
-      errors["invalidInstallments"] = true;
-    }
-
-    return Object.keys(errors).length > 0 ? errors : null;
+    return account(transaction.sourceAccountId ?? transaction.destinationAccountId);
   }
 
-  private formatShortDate(date: string): string {
-    const parsedDate = this.parseDateForDisplay(date);
-
-    if (Number.isNaN(parsedDate.getTime())) {
-      return "--";
-    }
-
-    return new Intl.DateTimeFormat("pt-BR", {
-      day: "2-digit",
-      month: "2-digit",
-    }).format(parsedDate);
-  }
-
-  private sumByType(type: TransactionType): number {
-    return this.transactions()
-      .filter((transaction) => transaction.type === type)
-      .reduce((total, transaction) => total + this.toNumber(transaction.amount), 0);
-  }
-
-  private getTodayDate(): string {
-    return new Date().toISOString().slice(0, 10);
-  }
-
-  private formatDateInput(date: string): string {
-    if (!date) {
-      return this.getTodayDate();
-    }
-
-    const dateOnly = date.slice(0, 10);
-    return /^\d{4}-\d{2}-\d{2}$/.test(dateOnly) ? dateOnly : this.getTodayDate();
-  }
-
-  private parseDateForDisplay(date: string): Date {
-    const dateOnly = date.slice(0, 10);
-
-    if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
-      const [year, month, day] = dateOnly.split("-").map(Number);
-      return new Date(year, month - 1, day);
-    }
-
-    return new Date(date);
-  }
-
-  private toNumber(value: number | string): number {
-    const amount = Number(value);
-    return Number.isFinite(amount) ? amount : 0;
+  private sum(type: TransactionType): number {
+    return this.monthTransactions()
+      .filter((transaction) => transaction.type === type && countsInTotals(transaction))
+      .reduce((total, transaction) => total + toNumber(transaction.amount), 0);
   }
 }

@@ -1,0 +1,186 @@
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="transaction-form-title">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" (click)="close()"></button>
+
+  <form class="slip" [formGroup]="form" (ngSubmit)="submit()">
+    <header class="slip__mobile-top">
+      <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      <strong>{{ isEdit() ? "Editar transação" : "Nova transação" }}</strong>
+    </header>
+
+    <div class="slip__shadow">
+      <div class="paper">
+        <h2 id="transaction-form-title">{{ isEdit() ? "Editar transação" : "Nova transação" }}</h2>
+
+        <div class="toggle toggle--type" role="group" aria-label="Tipo da transação">
+          @for (type of types; track type.value) {
+            <button type="button" [attr.aria-pressed]="value().type === type.value" (click)="selectType(type.value)">
+              <app-icon [name]="type.icon" [size]="16" />{{ type.label }}
+            </button>
+          }
+        </div>
+
+        <div class="field">
+          <label class="amount" [class.amount--invalid]="showsError('amount')">
+            <span>Valor</span>
+            <span class="amount__line">
+              <b>R$</b>
+              <input #amountInput type="text" inputmode="numeric" autocomplete="off" [value]="amountText()" [class.is-zero]="value().amount === 0" [attr.aria-invalid]="showsError('amount')" (input)="typeAmount($event)" (click)="keepCaretAtEnd(amountInput)" (keydown)="keepCaretAtEnd(amountInput)" />
+            </span>
+          </label>
+          @if (showsError("amount")) { <small>Informe o valor da transação.</small> }
+        </div>
+
+        <div class="fields" [class.fields--income]="value().type === 'INCOME'">
+          <label class="field field--wide" [class.field--invalid]="showsError('description')">
+            <span>Descrição</span>
+            <span class="control"><input type="text" formControlName="description" maxlength="120" placeholder="Mercado, salário, aluguel..." /></span>
+            @if (showsError("description")) { <small>Informe uma descrição.</small> }
+          </label>
+
+          @if (value().type === "EXPENSE") {
+            <div class="field field--method">
+              <span>Forma de pagamento</span>
+              <div class="toggle" role="group" aria-label="Forma de pagamento">
+                <button type="button" [attr.aria-pressed]="value().paymentMethod === 'ACCOUNT'" (click)="selectPaymentMethod('ACCOUNT')"><app-icon name="wallet-fill" [size]="17" />Conta</button>
+                <button type="button" [attr.aria-pressed]="value().paymentMethod === 'CARD'" (click)="selectPaymentMethod('CARD')"><app-icon name="credit-card-fill" [size]="17" />Cartão</button>
+              </div>
+            </div>
+          }
+
+          @if (usesSource()) {
+            <label class="field field--account" [class.field--invalid]="showsError('source')">
+              <span>{{ value().type === "TRANSFER" ? "Conta de origem" : "Conta" }}</span>
+              <span class="control">
+                <select formControlName="sourceAccountId" [class.is-empty]="!value().sourceAccountId">
+                  <option value="" disabled>Selecione uma conta</option>
+                  @for (account of context().accounts; track account.id) { <option [value]="account.id">{{ account.name }}</option> }
+                </select>
+                <app-icon name="caret-down-bold" [size]="13" />
+              </span>
+              @if (showsError("source")) { <small>Selecione a conta de origem.</small> }
+            </label>
+          }
+
+          @if (usesDestination()) {
+            <label class="field field--account" [class.field--invalid]="showsError('destination') || (wasSubmitted() && sameAccount())">
+              <span>Conta de destino</span>
+              <span class="control">
+                <select formControlName="destinationAccountId" [class.is-empty]="!value().destinationAccountId">
+                  <option value="" disabled>Selecione uma conta</option>
+                  @for (account of context().accounts; track account.id) { <option [value]="account.id">{{ account.name }}</option> }
+                </select>
+                <app-icon name="caret-down-bold" [size]="13" />
+              </span>
+              @if (showsError("destination")) { <small>Selecione a conta de destino.</small> }
+              @if (wasSubmitted() && sameAccount()) { <small>Escolha uma conta diferente da origem.</small> }
+            </label>
+          }
+
+          @if (paysWithCard()) {
+            <label class="field" [class.field--invalid]="showsError('card')">
+              <span>Cartão</span>
+              <span class="control">
+                <select formControlName="cardId" [class.is-empty]="!value().cardId">
+                  <option value="" disabled>Selecione um cartão</option>
+                  @for (card of activeCards(); track card.id) { <option [value]="card.id">{{ card.name }}</option> }
+                </select>
+                <app-icon name="caret-down-bold" [size]="13" />
+              </span>
+              @if (showsError("card")) { <small>Selecione o cartão.</small> }
+            </label>
+
+            <label class="field">
+              <span>Parcelas</span>
+              <span class="control">
+                <select formControlName="installmentsCount">
+                  @for (count of installmentOptions(); track count) { <option [ngValue]="count">{{ count }}x</option> }
+                </select>
+                <app-icon name="caret-down-bold" [size]="13" />
+              </span>
+            </label>
+          }
+
+          <label class="field" [class.field--invalid]="showsError('date')">
+            <span>Data</span>
+            <span class="control control--date">
+              <input type="date" formControlName="transactionDate" />
+              <app-icon class="control__calendar" name="calendar-blank-fill" [size]="17" />
+            </span>
+            @if (showsError("date")) { <small>Informe a data.</small> }
+          </label>
+
+          <label class="field">
+            <span>Categoria</span>
+            <span class="control" [class.control--sealed]="categoryVisual()">
+              @if (categoryVisual(); as visual) {
+                <span class="control__seal" [style.color]="visual.color" [style.background]="visual.background"><app-icon [name]="visual.icon" [size]="16" /></span>
+              }
+              <select formControlName="categoryId" [class.is-empty]="!value().categoryId">
+                <option value="">Sem categoria</option>
+                @for (category of compatibleCategories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }
+              </select>
+              <app-icon name="caret-down-bold" [size]="13" />
+            </span>
+          </label>
+
+          <label class="field field--notes">
+            <span>Notas</span>
+            <span class="control"><input type="text" formControlName="notes" placeholder="Detalhes opcionais" /></span>
+          </label>
+        </div>
+
+        @if (errorMessage()) { <p class="alert" role="alert">{{ errorMessage() }}</p> }
+        <ng-container [ngTemplateOutlet]="actions" />
+      </div>
+
+      <aside class="stub" [class.stub--empty]="!stub()" aria-live="polite">
+        <div class="stub__main">
+          <div class="stub__top">
+            <span>{{ isEdit() ? "Depois de salvar" : "Depois de criar" }}</span>
+            <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+          </div>
+          @if (stub(); as preview) {
+            <strong class="stub__value" [class.stub__value--long]="preview.long">{{ preview.value }}</strong>
+            <p>{{ preview.text }}</p>
+          } @else if (sameAccount()) {
+            <strong class="stub__missing">Mesma conta</strong>
+            <p>Escolha contas diferentes para ver o que muda.</p>
+          } @else {
+            <strong class="stub__missing">Falta preencher</strong>
+            <p>{{ missingText() }}</p>
+          }
+        </div>
+
+        @if (stub(); as preview) {
+          <dl class="stub__rows">
+            @for (row of preview.rows; track row.label) { <div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div> }
+          </dl>
+          @if (preview.more) { <p>{{ preview.more }}</p> }
+          @if (preview.section; as section) {
+            <section>
+              <h3>{{ section.title }}</h3>
+              @if (section.used !== undefined) {
+                <div class="stub__bar"><i [style.width.%]="section.used"></i><b [style.width.%]="section.added"></b></div>
+              }
+              <dl class="stub__change">
+                <div><dt>Hoje</dt><dd>{{ section.before }}</dd></div>
+                <div><dt>Depois</dt><dd>{{ section.after }}</dd></div>
+              </dl>
+            </section>
+          }
+        }
+      </aside>
+    </div>
+
+    <div class="slip__mobile-actions"><ng-container [ngTemplateOutlet]="actions" /></div>
+  </form>
+</div>
+
+<ng-template #actions>
+  <div class="actions">
+    <button class="button button--quiet" type="button" [disabled]="isSubmitting()" (click)="close()">Cancelar</button>
+    <button class="button button--primary" type="submit" [disabled]="isSubmitting()">
+      {{ isSubmitting() ? "Salvando..." : isEdit() ? "Salvar alterações" : "Criar transação" }}
+    </button>
+  </div>
+</ng-template>

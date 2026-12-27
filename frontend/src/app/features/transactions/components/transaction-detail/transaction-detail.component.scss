@@ -1,0 +1,74 @@
+:host { display: flex; min-width: 0; flex-direction: column; gap: 16px; font-size: 15px; line-height: 20px; }
+h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+li { list-style: none; }
+button { font: inherit; letter-spacing: inherit; cursor: pointer; }
+p { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; }
+
+.top { display: none; }
+.square { display: grid; width: 44px; height: 44px; flex: none; place-items: center; padding: 0; color: var(--atlas-text); background: #fff; border: 0; border-radius: 14px; }
+.square--soft { color: var(--atlas-text-muted); background: var(--atlas-background); }
+
+.shadow { filter: drop-shadow(0 10px 14px #0e1a1517); }
+.receipt {
+  --notch: 206px;
+  position: relative;
+  padding: 0 28px 34px;
+  background: #fff url("/images/papel-recibo.webp") center / 100% 100%;
+  border-radius: 24px 24px 0 0;
+  --mask:
+    radial-gradient(circle 11px at 0 var(--notch), #0000 97%, #000) left top / 51% calc(100% - 9px) no-repeat,
+    radial-gradient(circle 11px at 100% var(--notch), #0000 97%, #000) right top / 51% calc(100% - 9px) no-repeat,
+    radial-gradient(circle 8.5px at 50% 100%, #0000 97%, #000) left bottom / 17px 9.5px round no-repeat;
+  -webkit-mask: var(--mask);
+  mask: var(--mask);
+}
+.receipt__main { display: flex; height: 206px; flex-direction: column; gap: 12px; padding-top: 26px; }
+.receipt__title {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  div { min-width: 0; flex: 1; }
+  h2 { overflow: hidden; font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; text-overflow: ellipsis; white-space: nowrap; }
+}
+.seal { display: grid; width: 48px; height: 48px; flex: none; place-items: center; border-radius: 15px; }
+.receipt__amount { overflow: hidden; font-size: 42px; font-weight: 600; line-height: 50px; letter-spacing: -1.8px; text-overflow: ellipsis; white-space: nowrap; }
+.positive { color: var(--atlas-primary); }
+
+.receipt__data, .receipt__month {
+  position: relative;
+  &::before { position: absolute; inset: 0 -4px auto; height: 1.5px; content: ""; background: repeating-linear-gradient(90deg, #c3cdc8 0 5px, #0000 5px 10px); }
+}
+.receipt__data {
+  padding: 16px 0 20px;
+  div { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 16px; }
+  dt { flex: none; color: var(--atlas-text-muted); }
+  dd { overflow-wrap: anywhere; font-weight: 600; text-align: right; }
+  .muted { color: var(--atlas-text-muted); font-weight: 400; }
+}
+.receipt__month {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 24px;
+  h3 { font-size: 15px; font-weight: 600; line-height: 20px; }
+  li { display: flex; height: 38px; align-items: center; gap: 10px; color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; }
+  li::before { width: 12px; height: 12px; flex: none; content: ""; background: #a5dfc2; border-radius: 4px; }
+  li span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li strong { color: var(--atlas-text); font-weight: 600; }
+  .is-current { color: var(--atlas-text); font-weight: 600; &::before { background: var(--atlas-income); } }
+  .is-left::before { background: var(--atlas-track); }
+  .is-exceeded { &::before { background: var(--atlas-error); } strong { color: var(--atlas-error); } }
+}
+.bar { display: flex; height: 14px; gap: 2px; overflow: hidden; background: var(--atlas-track); border-radius: 7px; i { background: #a5dfc2; } b { background: var(--atlas-income); border-radius: 0 7px 7px 0; } }
+.bar--exceeded b { background: var(--atlas-error); }
+
+.actions { display: flex; gap: 10px; }
+.button { display: flex; height: 48px; flex: 1; align-items: center; justify-content: center; gap: 8px; color: var(--atlas-text); font-weight: 600; background: #fff; border: 0; border-radius: 14px; }
+.button--primary { color: #fff; background: var(--atlas-primary); }
+.managed { padding: 0 8px; }
+
+@media (max-width: 1180px) {
+  .top { display: flex; height: 44px; align-items: center; gap: 12px; strong { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; } }
+  .square--soft { display: none; }
+  .receipt { padding-inline: 20px; }
+}
