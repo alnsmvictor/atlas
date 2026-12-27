@@ -181,7 +181,8 @@ export class ShoppingPage implements OnInit {
     const list = this.list();
     const name = this.newName().trim();
     if (!list || this.isAdding()) return;
-    if (!name) return this.nameInput()?.nativeElement.focus();
+    // O + com o campo vazio abre a janela: no celular ele é o único botão de adicionar.
+    if (!name) return this.itemForm.set({ item: null, mode: "add" });
 
     const link = linkIn(name);
     if (link) return this.openLink(link);

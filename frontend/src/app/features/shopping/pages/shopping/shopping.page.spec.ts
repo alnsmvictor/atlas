@@ -90,7 +90,8 @@ describe("lista de compras", () => {
   it("com link, lê o anúncio, deixa conferir e só então adiciona", async () => {
     await open([listOf("a", [])]);
     await type(".quick [name=name]", AD);
-    await click("Adicionar item");
+    root().querySelector<HTMLButtonElement>(".quick button")!.click();
+    await fixture.whenStable();
     http.expectOne(`${URL_BASE}/link-preview`).flush({ link: AD, title: "Kit Luminária", name: "Luminária", price: 89.9, photo: "data:image/webp;base64,AAAA" });
     await fixture.whenStable();
     expect(text()).toContain("Anúncio lido");
@@ -106,10 +107,26 @@ describe("lista de compras", () => {
     expect(field(".quick [name=name]").value).toBe("");
   });
 
+  it("dá para abrir a janela sem colar nada, com a lista vazia ou não", async () => {
+    for (const items of [[], [item("1", "Arroz", 10)]]) {
+      await open([listOf("a", items)]);
+      const [add] = [...root().querySelectorAll<HTMLButtonElement>(".tools .add")];
+      add.click();
+      await fixture.whenStable();
+      expect(root().querySelector("app-shopping-item-form")).toBeTruthy();
+    }
+
+    await open([listOf("a", [])]);
+    root().querySelector<HTMLButtonElement>(".quick button")!.click();
+    await fixture.whenStable();
+    expect(root().querySelector("app-shopping-item-form")).toBeTruthy();
+  });
+
   it("quando a loja bloqueia, dá para adicionar sem foto", async () => {
     await open([listOf("a", [])]);
     await type(".quick [name=name]", AD);
-    await click("Adicionar item");
+    root().querySelector<HTMLButtonElement>(".quick button")!.click();
+    await fixture.whenStable();
     http.expectOne(`${URL_BASE}/link-preview`).flush({ link: AD, title: null, name: "Luminaria", price: null, photo: null });
     await fixture.whenStable();
     expect(text()).toContain("A loja não enviou a foto");

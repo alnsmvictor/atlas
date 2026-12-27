@@ -100,7 +100,10 @@
       <section class="counter counter--blank" [class.has-limit]="view.hasLimit">
         <header>
           <div class="main"><h2>{{ view.main.label }}</h2><strong>{{ asMoney(view.main.value) }}</strong>@if (!view.hasLimit) { <a routerLink="/app/category-spending">Definir limite em {{ view.category }}</a> }</div>
-          <div class="tools"><ng-container [ngTemplateOutlet]="picker" /></div>
+          <div class="tools">
+            <ng-container [ngTemplateOutlet]="picker" />
+            <button class="add" type="button" (click)="itemForm.set({ item: null, mode: 'add' })"><app-icon name="plus-bold" [size]="16" />Adicionar item</button>
+          </div>
         </header>
         <div class="start"><h2>O que falta comprar?</h2><ng-container [ngTemplateOutlet]="quickAdd" />@if (errorMessage()) { <p class="alert" role="alert" animate.enter="error-enter">{{ errorMessage() }}</p> }</div>
         <div class="belt" aria-hidden="true">
