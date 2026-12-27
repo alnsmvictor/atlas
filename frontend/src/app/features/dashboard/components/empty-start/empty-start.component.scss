@@ -14,12 +14,12 @@ h2, p, dl, dd { margin: 0; }
 .stage { position: relative; width: u(1128); height: u(904); margin: 0 auto; }
 
 .totals {
-  dt { position: absolute; color: #e3f6eb; font-weight: 500; }
+  dt { position: absolute; translate: 0 calc((var(--up, 1) - 1) * -14px); color: #e3f6eb; font-weight: 500; }
   dd { position: absolute; font-weight: 600; white-space: nowrap; }
-  div:first-child dt { top: u(24); left: u(32); font-size: 15px; line-height: 20px; }
+  div:first-child dt { top: u(24); left: u(32); font-size: calc(15px * var(--up, 1)); line-height: calc(20px * var(--up, 1)); }
   div:first-child dd { top: u(44); left: u(32); font-size: u(50); line-height: u(60); letter-spacing: -0.036em; }
-  div:last-child dt { top: u(24); left: u(396); font-size: 14px; line-height: 19px; }
-  div:last-child dd { top: u(48); left: u(396); font-size: 20px; line-height: 27px; letter-spacing: -0.5px; }
+  div:last-child dt { top: u(24); left: u(396); font-size: calc(14px * var(--up, 1)); line-height: calc(19px * var(--up, 1)); }
+  div:last-child dd { top: u(48); left: u(396); font-size: calc(20px * var(--up, 1)); line-height: calc(27px * var(--up, 1)); letter-spacing: -0.5px; }
 }
 
 .call {
@@ -29,12 +29,12 @@ h2, p, dl, dd { margin: 0; }
   z-index: 5;
   width: u(420);
   h2 { width: u(330); font-size: u(42); font-weight: 600; line-height: u(47); letter-spacing: -0.025em; }
-  p { width: u(400); margin-top: u(12); color: #e3f6eb; font-size: max(15px, u(18)); line-height: 1.34; }
+  p { width: u(400); margin-top: u(12); color: #e3f6eb; font-size: max(calc(15px * var(--up, 1)), u(18)); line-height: 1.34; }
 }
-.call__button { display: inline-flex; width: 190px; height: 50px; align-items: center; justify-content: center; gap: 8px; margin-top: u(24); color: var(--atlas-primary); font-size: 16px; font-weight: 600; text-decoration: none; background: #fff; border-radius: 15px; }
+.call__button { display: inline-flex; width: 190px; height: 50px; align-items: center; justify-content: center; gap: 8px; margin-top: u(24); color: var(--atlas-primary); font-size: calc(16px * var(--up, 1)); font-weight: 600; text-decoration: none; background: #fff; border-radius: 15px; }
 .push { position: absolute; top: u(404); left: u(36); width: u(64); height: u(140); overflow: visible; }
 .table { position: absolute; bottom: 0; left: -50cqw; width: 200cqw; height: u(98); background: #04170f73; }
-.hint { position: absolute; top: u(838); left: u(32); color: #e3f6eb; font-size: 16px; font-weight: 500; line-height: 22px; }
+.hint { position: absolute; top: u(838); left: u(32); color: #e3f6eb; font-size: calc(16px * var(--up, 1)); font-weight: 500; line-height: calc(22px * var(--up, 1)); }
 
 .domino {
   position: absolute;

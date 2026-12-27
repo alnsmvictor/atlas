@@ -1,10 +1,12 @@
 import { Component, output } from "@angular/core";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { FitHeightDirective } from "../../../../shared/motion/fit-height.directive";
 
 /** Gastos por categoria sem planejamento: gavetas fechadas e uma aberta com o convite. */
 @Component({
   selector: "app-empty-drawers",
   standalone: true,
+  hostDirectives: [FitHeightDirective],
   imports: [IconComponent],
   template: `
     <section class="cabinet">

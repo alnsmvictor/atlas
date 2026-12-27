@@ -3,6 +3,7 @@ import { TransactionType } from "../../../../core/models/transaction.model";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
 import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
 import { money } from "../../../../shared/utils/finance";
+import { FitHeightDirective } from "../../../../shared/motion/fit-height.directive";
 
 export interface FirstTransaction {
   type: TransactionType;
@@ -13,6 +14,7 @@ export interface FirstTransaction {
 @Component({
   selector: "app-empty-scale",
   standalone: true,
+  hostDirectives: [FitHeightDirective],
   imports: [IconComponent, CountUpDirective],
   template: `
     <section class="scene" [style.--tilt]="tilt()" [class.is-weighing]="first()" (click)="first() && skipped.emit()">

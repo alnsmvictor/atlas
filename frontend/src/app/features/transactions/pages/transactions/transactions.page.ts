@@ -94,6 +94,7 @@ export class TransactionsPage implements OnInit, OnDestroy {
   private readonly injector = inject(Injector);
   private readonly motion = inject(MotionService);
   private readonly daysList = viewChild<ElementRef<HTMLElement>>("daysList");
+  private readonly scroller = viewChild<ElementRef<HTMLElement>>("scroller");
   private scaleTimer?: number;
 
   readonly transactions = signal<Transaction[]>([]);
@@ -224,6 +225,7 @@ export class TransactionsPage implements OnInit, OnDestroy {
 
     this.periodService.selectedMonth$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((month) => {
       this.visibleLimit.set(PAGE_SIZE);
+      this.scroller()?.nativeElement.scrollTo(0, 0);
       this.selectedId.set(null);
       this.isDetailOpen.set(false);
       this.notice.set("");
@@ -405,6 +407,7 @@ export class TransactionsPage implements OnInit, OnDestroy {
     flipList(this.daysList()?.nativeElement, this.motion, this.injector, () => {
       change();
       if (!restart) return;
+      this.scroller()?.nativeElement.scrollTo(0, 0);
       this.visibleLimit.set(PAGE_SIZE);
       this.selectedId.set(null);
     });

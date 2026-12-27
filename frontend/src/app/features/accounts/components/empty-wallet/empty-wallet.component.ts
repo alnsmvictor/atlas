@@ -1,11 +1,13 @@
 import { Component, output } from "@angular/core";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
 import { PocketComponent } from "../../../../shared/components/pocket/pocket.component";
+import { FitHeightDirective } from "../../../../shared/motion/fit-height.directive";
 
 /** Contas vazio: a carteira aberta, com o lugar de cada tipo de conta. */
 @Component({
   selector: "app-empty-wallet",
   standalone: true,
+  hostDirectives: [FitHeightDirective],
   imports: [IconComponent, PocketComponent],
   template: `
     <div class="wallet">

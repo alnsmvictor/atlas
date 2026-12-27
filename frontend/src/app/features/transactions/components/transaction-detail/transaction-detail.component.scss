@@ -65,7 +65,21 @@ p { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; }
 .actions { display: flex; gap: 10px; }
 .button { display: flex; height: 48px; flex: 1; align-items: center; justify-content: center; gap: 8px; color: var(--atlas-text); font-weight: 600; background: #fff; border: 0; border-radius: 14px; }
 .button--primary { color: #fff; background: var(--atlas-primary); }
-.managed { padding: 0 8px; }
+
+// No computador o recibo ocupa a mesma altura da lista; se faltar espaço, só o miolo rola.
+@media (min-width: 1181px) {
+  .shadow { min-height: 0; flex: 1; }
+  .receipt { display: flex; height: 100%; flex-direction: column; }
+  .receipt__main { flex: none; }
+  .receipt__body { min-height: 0; flex: 1; overflow: hidden auto; margin: 0 -16px; padding: 0 16px; scrollbar-color: #c3cdc8 transparent; scrollbar-width: thin; }
+  .actions { flex: none; }
+}
+@media (min-width: 1181px) and (max-height: 1100px) {
+  .receipt { --notch: 188px; padding-bottom: 26px; }
+  .receipt__main { height: 188px; gap: 8px; padding-top: 24px; }
+  .receipt__data { padding: 10px 0 12px; div { min-height: 36px; } }
+  .receipt__month { gap: 10px; padding-top: 18px; li { height: 32px; } }
+}
 
 @media (max-width: 1180px) {
   .top { display: flex; height: 44px; align-items: center; gap: 12px; strong { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; } }

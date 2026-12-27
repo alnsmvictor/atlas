@@ -1,10 +1,12 @@
 import { Component, output } from "@angular/core";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { FitHeightDirective } from "../../../../shared/motion/fit-height.directive";
 
 /** Metas vazio: o elevador parado no térreo, de portas abertas. */
 @Component({
   selector: "app-empty-elevator",
   standalone: true,
+  hostDirectives: [FitHeightDirective],
   imports: [IconComponent],
   template: `
     <section class="building">

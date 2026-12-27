@@ -92,6 +92,7 @@ a[class*="button"]:active,
 .skeleton {
   display: block;
   background: var(--atlas-track);
+  max-height: calc(100dvh - 120px);
   border-radius: 14px;
   opacity: 0;
   animation: fade-in 200ms 300ms forwards, breathe 1.6s 500ms ease-in-out infinite alternate;

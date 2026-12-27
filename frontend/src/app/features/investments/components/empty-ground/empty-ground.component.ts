@@ -1,10 +1,12 @@
 import { Component, output } from "@angular/core";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { FitHeightDirective } from "../../../../shared/motion/fit-height.directive";
 
 /** Investimentos vazio: a semente plantada e o tamanho que a fatia terá em quatro valores. */
 @Component({
   selector: "app-empty-ground",
   standalone: true,
+  hostDirectives: [FitHeightDirective],
   imports: [IconComponent],
   template: `
     <section class="ground">

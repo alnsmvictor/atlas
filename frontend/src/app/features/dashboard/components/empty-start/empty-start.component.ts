@@ -1,11 +1,13 @@
 import { Component, input, output } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { FitHeightDirective } from "../../../../shared/motion/fit-height.directive";
 
 /** Início sem contas: quatro dominós. Com a primeira conta, a peça "Conta" tomba e derruba as outras. */
 @Component({
   selector: "app-empty-start",
   standalone: true,
+  hostDirectives: [FitHeightDirective],
   imports: [RouterLink, IconComponent],
   template: `
     <section class="scene" [class.is-falling]="falling()" (click)="falling() && skipped.emit()">

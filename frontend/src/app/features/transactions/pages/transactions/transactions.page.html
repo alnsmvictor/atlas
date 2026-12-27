@@ -96,29 +96,31 @@
           }
         </div>
       } @else {
-        <div class="days" #daysList appSlidingPill=".row--selected">
-          @for (group of days(); track group.key) {
-            <div class="day" [class.day--today]="group.isToday">
-              <div class="day__date" [attr.data-flip]="'data-' + group.key" [attr.aria-label]="group.label"><strong>{{ group.day }}</strong><span>{{ group.weekday }}</span></div>
-              <h3 class="day__label" [attr.data-flip]="'dia-' + group.key">{{ group.label }}</h3>
-              <ul>
-                @for (row of group.rows; track row.transaction.id) {
-                  <li [attr.data-flip]="row.transaction.id">
-                    <button class="row" type="button" [class.row--selected]="row.transaction.id === selected()?.id" (click)="select(row.transaction)">
-                      <span class="row__seal" [style.color]="row.visual.color" [style.background]="row.visual.background"><app-icon [name]="row.visual.icon" [size]="22" /></span>
-                      <span class="row__text"><strong>{{ row.transaction.description }}</strong><span>{{ row.subtitle }}</span></span>
-                      <span class="row__situation">{{ row.situation }}</span>
-                      <strong class="row__amount" [class.positive]="row.transaction.type === 'INCOME'">{{ row.amount }}</strong>
-                    </button>
-                  </li>
-                }
-              </ul>
-            </div>
+        <div class="scroller" #scroller>
+          <div class="days" #daysList appSlidingPill=".row--selected">
+            @for (group of days(); track group.key) {
+              <div class="day" [class.day--today]="group.isToday">
+                <div class="day__date" [attr.data-flip]="'data-' + group.key" [attr.aria-label]="group.label"><strong>{{ group.day }}</strong><span>{{ group.weekday }}</span></div>
+                <h3 class="day__label" [attr.data-flip]="'dia-' + group.key">{{ group.label }}</h3>
+                <ul>
+                  @for (row of group.rows; track row.transaction.id) {
+                    <li [attr.data-flip]="row.transaction.id">
+                      <button class="row" type="button" [class.row--selected]="row.transaction.id === selected()?.id" (click)="select(row.transaction)">
+                        <span class="row__seal" [style.color]="row.visual.color" [style.background]="row.visual.background"><app-icon [name]="row.visual.icon" [size]="22" /></span>
+                        <span class="row__text"><strong>{{ row.transaction.description }}</strong><span>{{ row.subtitle }}</span></span>
+                        <span class="row__situation">{{ row.situation }}</span>
+                        <strong class="row__amount" [class.positive]="row.transaction.type === 'INCOME'">{{ row.amount }}</strong>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+          @if (nextPageCount(); as count) {
+            <button class="more" type="button" (click)="showMore()">Ver mais {{ count }} {{ count === 1 ? "transação" : "transações" }}<app-icon name="caret-down-bold" [size]="13" /></button>
           }
         </div>
-        @if (nextPageCount(); as count) {
-          <button class="more" type="button" (click)="showMore()">Ver mais {{ count }} {{ count === 1 ? "transação" : "transações" }}<app-icon name="caret-down-bold" [size]="13" /></button>
-        }
       }
     </section>
 

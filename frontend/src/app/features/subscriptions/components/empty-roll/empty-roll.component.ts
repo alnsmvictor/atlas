@@ -1,11 +1,13 @@
 import { Component, output } from "@angular/core";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
 import { chargeWindow } from "../../utils/schedule";
+import { FitHeightDirective } from "../../../../shared/motion/fit-height.directive";
 
 /** Assinaturas vazio: o rolo em branco, com o primeiro furo já recortado. */
 @Component({
   selector: "app-empty-roll",
   standalone: true,
+  hostDirectives: [FitHeightDirective],
   imports: [IconComponent],
   template: `
     <section class="cabinet">

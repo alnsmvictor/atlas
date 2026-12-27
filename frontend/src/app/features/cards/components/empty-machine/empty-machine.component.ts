@@ -1,11 +1,13 @@
 import { Component, output } from "@angular/core";
 import { IconComponent } from "../../../../shared/components/icon/icon.component";
 import { IconName } from "../../../../shared/components/icon/icons";
+import { FitHeightDirective } from "../../../../shared/motion/fit-height.directive";
 
 /** Cartões vazio: a maquininha ligada, esperando o primeiro cartão. */
 @Component({
   selector: "app-empty-machine",
   standalone: true,
+  hostDirectives: [FitHeightDirective],
   imports: [IconComponent],
   template: `
     <div class="machine">

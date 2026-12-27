@@ -15,6 +15,7 @@
       <p>{{ situation() }}</p>
     </div>
 
+    <div class="receipt__body">
     <dl class="receipt__data">
       <div><dt>Data</dt><dd>{{ date() }}</dd></div>
       <div><dt>Categoria</dt>@if (category(); as item) { <dd>{{ item.name }}</dd> } @else { <dd class="muted">Sem categoria</dd> }</div>
@@ -45,6 +46,7 @@
         </ul>
       </section>
     }
+    </div>
   </article>
 </div>
 
@@ -53,6 +55,4 @@
     <button class="button button--primary" type="button" (click)="edit.emit()"><app-icon name="pencil-simple-fill" [size]="17" />Editar</button>
     <button class="button" type="button" (click)="remove.emit()"><app-icon name="trash-fill" [size]="17" />Excluir</button>
   </div>
-} @else {
-  <p class="managed">Lançamento criado pelo Atlas. Ele muda junto com a fatura, a assinatura ou a conta de origem.</p>
 }

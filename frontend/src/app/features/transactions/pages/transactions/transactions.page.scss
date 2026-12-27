@@ -84,6 +84,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 }
 
 .days { position: relative; --pill-color: var(--atlas-primary-soft); --pill-radius: 16px; }
+.scroller { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
 .day { display: flex; gap: 4px; padding: 4px 0; & + & { border-top: 1px solid var(--atlas-border); } ul { min-width: 0; flex: 1; } }
 .day__label { display: none; }
 .day__date {
@@ -110,7 +111,14 @@ button:disabled { cursor: default; opacity: 0.5; }
 .loading > div { display: flex; height: 70px; align-items: center; gap: 14px; padding: 0 12px; .skeleton { height: 16px; border-radius: 8px; } .skeleton:nth-child(1) { width: 32px; height: 40px; } .skeleton:nth-child(2) { width: 42px; height: 42px; border-radius: 13px; } .skeleton:nth-child(3) { max-width: 220px; flex: 1; } .skeleton:nth-child(4) { width: 90px; margin-left: auto; } }
 .state { display: grid; justify-items: center; gap: 16px; padding: 56px 24px; color: var(--atlas-text-muted); text-align: center; button { height: 48px; padding: 0 20px; color: #fff; font-weight: 600; background: var(--atlas-primary); border-radius: 14px; } }
 
+// No computador a página não cresce: a lista e o recibo dividem a altura que sobra e a rolagem fica dentro da lista.
 @media (min-width: 1181px) {
+  .transactions:has(.content) { height: calc(100dvh - 120px); min-height: 600px; }
+  .summary, .filters, .notice { flex: none; }
+  .content { min-height: 0; flex: 1; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .list { min-height: 0; padding-right: 6px; > header { padding-right: 22px; } }
+  .scroller { min-height: 0; flex: 1; overflow: hidden auto; padding-right: 4px; scrollbar-gutter: stable; scrollbar-color: #c3cdc8 transparent; scrollbar-width: thin; }
+
   .row--selected, .row--selected:hover { background: none; .row__seal { background: #fff !important; } }
 }
 
