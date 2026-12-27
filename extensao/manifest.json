@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Salvar no Atlas",
+  "description": "Leva a foto, o nome e o preço do produto aberto para a sua lista de compras no Atlas.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "121",
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["https://atlas-tau-peach.vercel.app/*"],
+  "background": { "service_worker": "salvar.js" },
+  "action": {
+    "default_title": "Salvar no Atlas",
+    "default_icon": { "16": "icones/16.png", "32": "icones/32.png", "48": "icones/48.png" }
+  },
+  "icons": { "16": "icones/16.png", "32": "icones/32.png", "48": "icones/48.png", "128": "icones/128.png" }
+}
