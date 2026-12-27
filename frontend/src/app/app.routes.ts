@@ -3,14 +3,9 @@ import { authGuard } from "./core/guards/auth.guard";
 
 export const routes: Routes = [
   {
-    path: "login",
-    loadComponent: () =>
-      import("./features/auth/pages/login/login.page").then((m) => m.LoginPage),
-  },
-  {
-    path: "register",
-    loadComponent: () =>
-      import("./features/auth/pages/register/register.page").then((m) => m.RegisterPage),
+    path: "",
+    pathMatch: "full",
+    redirectTo: "login",
   },
   {
     path: "app",
@@ -101,7 +96,12 @@ export const routes: Routes = [
   },
   {
     path: "",
-    redirectTo: "login",
-    pathMatch: "full",
+    loadComponent: () => import("./features/auth/layout/auth-layout.component").then((m) => m.AuthLayoutComponent),
+    children: [
+      { path: "login", loadComponent: () => import("./features/auth/pages/login/login.page").then((m) => m.LoginPage) },
+      { path: "register", loadComponent: () => import("./features/auth/pages/register/register.page").then((m) => m.RegisterPage) },
+      { path: "forgot-password", data: { scene: "apart" }, loadComponent: () => import("./features/auth/pages/forgot-password/forgot-password.page").then((m) => m.ForgotPasswordPage) },
+      { path: "reset-password", data: { scene: "apart" }, loadComponent: () => import("./features/auth/pages/reset-password/reset-password.page").then((m) => m.ResetPasswordPage) },
+    ],
   },
 ];

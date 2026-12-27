@@ -1,73 +1,79 @@
-import { Component } from "@angular/core";
+import { HttpErrorResponse } from "@angular/common/http";
+import { Component, inject, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { CommonModule } from "@angular/common";
+import { catchError, of, switchMap } from "rxjs";
 import { AuthService } from "../../../../core/services/auth.service";
 import { WorkspaceService } from "../../../../core/services/workspace.service";
+import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { connectionMessage, isEmail } from "../../auth-errors";
 
 @Component({
   selector: "app-login-page",
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent],
   templateUrl: "./login.page.html",
   styleUrl: "./login.page.scss",
 })
 export class LoginPage {
-  showPassword = false;
-  isLoading = false;
-  errorMessage = "";
+  private readonly authService = inject(AuthService);
+  private readonly workspaceService = inject(WorkspaceService);
+  private readonly router = inject(Router);
 
-  loginForm: FormGroup;
+  readonly showsPassword = signal(false);
+  readonly isSaving = signal(false);
+  readonly emailError = signal("");
+  readonly passwordError = signal("");
+  /** Senha errada marca os dois campos, porque a API não diz qual deles está errado. */
+  readonly isRefused = signal(false);
 
-  constructor(
-    private fb: FormBuilder,
-    private authService: AuthService,
-    private workspaceService: WorkspaceService,
-    private router: Router
-  ) {
-    this.loginForm = this.fb.group({
-      email: ["", [Validators.required, Validators.email]],
-      password: ["", [Validators.required]],
-    });
+  readonly form = inject(FormBuilder).nonNullable.group({
+    email: [(this.router.getCurrentNavigation()?.extras.state?.["email"] as string | undefined) ?? ""],
+    password: [""],
+    remember: [true],
+  });
+
+  constructor() {
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.clear());
   }
 
-  togglePasswordVisibility(): void {
-    this.showPassword = !this.showPassword;
+  submit(): void {
+    if (this.isSaving()) return;
+    this.clear();
+    const { email, password, remember } = this.form.getRawValue();
+    this.emailError.set(isEmail(email) ? "" : "Informe um e-mail válido");
+    this.passwordError.set(password ? "" : "Informe sua senha");
+    if (this.emailError() || this.passwordError()) return;
+
+    this.isSaving.set(true);
+    this.authService
+      .login({ email: email.trim(), password })
+      .pipe(
+        switchMap(({ accessToken, refreshToken }) => {
+          this.authService.keepConnected(remember);
+          this.authService.saveSession(accessToken, refreshToken);
+          // Sem a lista de espaços ainda dá para entrar: o cabeçalho tenta de novo.
+          return this.workspaceService.getAll().pipe(catchError(() => of([])));
+        }),
+      )
+      .subscribe({
+        next: ([workspace]) => {
+          if (workspace) this.workspaceService.saveWorkspace(workspace.id);
+          this.router.navigateByUrl("/app/dashboard");
+        },
+        error: (error: HttpErrorResponse) => {
+          this.isSaving.set(false);
+          const connection = connectionMessage(error);
+          this.isRefused.set(!connection);
+          this.passwordError.set(connection || "E-mail ou senha inválidos.");
+        },
+      });
   }
 
-  onSubmit(): void {
-    if (this.loginForm.invalid) {
-      this.loginForm.markAllAsTouched();
-      return;
-    }
-
-    this.isLoading = true;
-    this.errorMessage = "";
-
-    const { email, password } = this.loginForm.getRawValue();
-
-    this.authService.login({ email: email!, password: password! }).subscribe({
-      next: (response) => {
-        this.authService.saveSession(response.accessToken, response.refreshToken);
-
-        this.workspaceService.getAll().subscribe({
-          next: (workspaces) => {
-            if (workspaces.length > 0) {
-              this.workspaceService.saveWorkspace(workspaces[0].id);
-              this.router.navigate(["/app/dashboard"]);
-            }
-            this.isLoading = false;
-          },
-          error: () => {
-            this.errorMessage = "Não foi possível carregar seus workspaces.";
-            this.isLoading = false;
-          },
-        });
-      },
-      error: () => {
-        this.errorMessage = "Email ou senha inválidos.";
-        this.isLoading = false;
-      },
-    });
+  private clear(): void {
+    this.emailError.set("");
+    this.passwordError.set("");
+    this.isRefused.set(false);
   }
 }

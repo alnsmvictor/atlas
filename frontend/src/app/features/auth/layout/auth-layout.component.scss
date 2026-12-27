@@ -1,0 +1,27 @@
+:host { display: grid; min-height: 100dvh; grid-template-columns: minmax(460px, 44.45%) minmax(0, 1fr); background: #fff; font-size: 15px; line-height: 20px; }
+.sculpture { position: sticky; top: 16px; height: calc(100dvh - 32px); min-height: 480px; overflow: hidden; margin: 16px 16px 16px 0; background: #b9c8c2; border-radius: 28px; grid-area: 1 / 2; i { position: absolute; inset: 0; background: center / cover no-repeat; } }
+.together { background-image: url("/images/escultura-junta.webp") !important; }
+.apart { background-image: url("/images/escultura-separada.webp") !important; }
+.is-entering i { animation: settle var(--motion-object) var(--ease-object); }
+.scene-enter { animation: appear 400ms var(--ease-out); }
+.scene-leave { animation: hold 400ms forwards; }
+@keyframes settle { from { transform: scale(1.02); } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes hold { to { opacity: 0.99; } }
+
+main { display: flex; min-height: 100dvh; flex-direction: column; padding: 44px 48px 50px; grid-area: 1 / 1; }
+.brand { display: flex; height: 38px; align-items: center; gap: 11px; strong { margin-top: -1px; font-size: 27px; font-weight: 600; line-height: 30px; letter-spacing: -1.3px; } }
+.form { display: grid; width: 100%; max-width: 400px; flex: 1; align-content: center; margin: 0 auto; padding: 16px 0 78px; }
+footer { display: flex; justify-content: space-between; color: var(--atlas-text-muted); font-size: 13px; line-height: 18px; letter-spacing: -0.1px; p { display: flex; gap: 22px; margin: 0; } }
+
+@media (max-width: 899px) {
+  :host { display: block; }
+  .sculpture { position: relative; top: 0; height: clamp(196px, 36vw, 300px); min-height: 0; margin: 0; border-radius: 0; }
+  .together { background-image: url("/images/escultura-junta-celular.webp") !important; }
+  .apart { background-image: url("/images/escultura-separada-celular.webp") !important; }
+  main { min-height: calc(100dvh - clamp(196px, 36vw, 300px)); padding: 0 24px calc(26px + env(safe-area-inset-bottom)); }
+  .brand { position: absolute; top: 24px; left: 24px; }
+  .form { align-content: start; padding: var(--form-top, 40px) 0 40px; }
+  .form:has(app-register-page) { --form-top: 24px; }
+  footer p { gap: 16px; }
+}

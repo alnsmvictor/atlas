@@ -7,9 +7,7 @@ import { AuthService } from "../services/auth.service";
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const router = inject(Router);
-  const isAuthRequest = req.url.includes("/auth/login")
-    || req.url.includes("/auth/register")
-    || req.url.includes("/auth/refresh");
+  const isAuthRequest = req.url.includes("/auth/");
 
   const authenticatedRequest = addAuthHeaders(req, authService.getToken());
 

@@ -14,6 +14,10 @@ import {
   RegisterResponse,
 } from "../models/auth.model";
 
+const TEMPORARY_KEY = "atlas_temporary";
+/** Cookie sem validade: some quando o navegador fecha, e vale para todas as abas. */
+const OPEN_BROWSER = "atlas_open=1";
+
 @Injectable({
   providedIn: "root",
 })
@@ -22,7 +26,10 @@ export class AuthService {
   private readonly sessionExpiredSubject = new BehaviorSubject(false);
   readonly sessionExpired$ = this.sessionExpiredSubject.asObservable();
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) {
+    // Quem não pediu para continuar conectado sai quando o navegador é fechado.
+    if (localStorage.getItem(TEMPORARY_KEY) && !document.cookie.includes(OPEN_BROWSER)) this.logout();
+  }
 
   login(data: LoginRequest): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(
@@ -36,6 +43,24 @@ export class AuthService {
       `${this.apiUrl}/auth/register`,
       data
     );
+  }
+
+  /** Estes dois endereços ainda não existem na API: até lá, a tela avisa que a recuperação não está disponível. */
+  requestPasswordReset(email: string): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/auth/forgot-password`, { email });
+  }
+
+  resetPassword(token: string, password: string): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/auth/reset-password`, { token, password });
+  }
+
+  keepConnected(keep: boolean): void {
+    if (keep) {
+      localStorage.removeItem(TEMPORARY_KEY);
+      return;
+    }
+    localStorage.setItem(TEMPORARY_KEY, "1");
+    document.cookie = `${OPEN_BROWSER}; path=/; SameSite=Lax`;
   }
 
   saveToken(token: string): void {
@@ -80,5 +105,6 @@ export class AuthService {
     localStorage.removeItem("atlas_token");
     localStorage.removeItem("atlas_refresh_token");
     localStorage.removeItem("atlas_workspace");
+    localStorage.removeItem(TEMPORARY_KEY);
   }
 }
