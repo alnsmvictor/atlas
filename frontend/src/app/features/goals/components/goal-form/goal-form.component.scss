@@ -1,0 +1,49 @@
+@use "../../../../../styles/window";
+@use "../../../../../styles/elevator";
+@include window.base;
+@include window.fields;
+
+.window { display: grid; width: 980px; grid-template-columns: 330px 650px; align-items: stretch; gap: 0; }
+.paper { display: flex; min-width: 0; flex-direction: column; gap: 15px; margin: 28px 0; padding: 24px 32px 104px 64px; background: #fff url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 24px; box-shadow: 0 16px 40px #0e1a152b; grid-area: 1 / 2; }
+.paper__top { display: flex; align-items: center; justify-content: space-between; h2 { font-size: 22px; font-weight: 600; line-height: 30px; letter-spacing: -0.55px; } }
+.alert { display: flex; align-items: center; gap: 10px; padding: 11px 14px; font-weight: 500; line-height: 20px; app-icon { flex: none; } }
+.fields { gap: 12px; }
+.is-empty { color: var(--atlas-text-muted) !important; font-weight: 400 !important; }
+.control--date { position: relative; app-icon { position: absolute; right: 14px; color: #4c5b54; pointer-events: none; } em { position: absolute; left: 14px; color: var(--atlas-text-muted); font-style: normal; font-weight: 400; pointer-events: none; } input.is-empty:not(:focus) { opacity: 0; } input:focus + em { display: none; } input::-webkit-calendar-picker-indicator { position: absolute; right: 0; width: 46px; height: 46px; margin: 0; padding: 0; cursor: pointer; opacity: 0; } }
+.segmented { position: relative; display: flex; height: 46px; gap: 2px; padding: 4px; background: #e3e9e6; border-radius: 14px; button { flex: 1; color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; background: none; border-radius: 11px; } [aria-pressed="true"] { color: var(--atlas-text); font-weight: 600; } }
+// Botoeira do elevador: o ícone escolhido fica aceso.
+.buttons { display: flex; height: 68px; align-items: center; justify-content: space-between; padding: 0 14px; background: elevator.$beam; border-radius: 18px; button { display: grid; width: 44px; height: 44px; place-items: center; color: #d5e0da; background: #101c17; border: 2px solid #6e8279; border-radius: 50%; transition: background-color var(--motion-touch), color var(--motion-touch); } [aria-pressed="true"] { color: #0e1a15; background: #8fe3ba; border-color: #d9fbe9; } }
+.swatches { height: 34px; gap: 16px; button, label { width: 30px; height: 30px; border-radius: 11px; } }
+.actions { z-index: 1; align-self: end; margin: 0 32px 56px 64px; padding: 0; grid-area: 1 / 2; }
+
+// ---------- Elevador ----------
+aside { --cabin: 110px; position: relative; width: 358px; min-height: 657px; color: #fff; background: #056b40 url("/images/fundo-perfuradora.webp") center / cover; border-radius: 26px; box-shadow: 0 14px 34px #0e1a1559; grid-area: 1 / 1; }
+.target { position: absolute; top: 20px; left: 24px; span { display: block; color: #e3f6eb; font-size: 14px; font-weight: 500; line-height: 19px; } strong { font-size: 28px; font-weight: 600; line-height: 38px; letter-spacing: -0.7px; white-space: nowrap; } }
+.shaft { position: absolute; top: 104px; right: 20px; bottom: 92px; width: 200px; background: elevator.$shaft; border: solid elevator.$rail; border-width: 0 6px; }
+// Tudo aqui mede de 0 (térreo) a 1 (meta): o topo desconta a altura da cabine.
+.track { position: absolute; inset: calc(var(--cabin) + 6px) 0 0; }
+.floor { position: absolute; right: 0; bottom: calc(var(--level) * 100%); left: -14px; height: 1px; background: #ffffff4d; transition: bottom var(--motion-object) var(--ease-object); span, b { position: absolute; top: -9px; color: #e3f6eb; font-size: 14px; font-weight: 500; line-height: 19px; white-space: nowrap; } span { right: calc(100% + 76px); width: 34px; } b { right: calc(100% + 6px); letter-spacing: -0.3px; } }
+.floor--top { right: -6px; height: 2px; background: #8fe3ba; span, b { color: #fff; font-weight: 700; } }
+.floor--today { background: none; span, b { color: #fff; font-weight: 700; } }
+.fill { position: absolute; right: 0; bottom: 0; left: 0; height: calc(var(--p) * (100% - var(--cabin) - 6px)); overflow: hidden; padding: 14px; transition: height var(--motion-object) var(--ease-object), background-color var(--motion-switch); span { display: block; font-size: 14px; font-weight: 500; line-height: 19px; } strong { font-size: 19px; font-weight: 600; line-height: 26px; letter-spacing: -0.475px; } }
+.cabin { position: absolute; right: 5px; bottom: calc(var(--p) * (100% - var(--cabin) - 6px) + 3px); left: 5px; display: flex; height: var(--cabin); align-items: center; justify-content: space-between; padding: 0 16px; color: var(--atlas-text); background: #fff url("/images/papel-rolo.webp") center / cover; border-radius: 14px 14px 0 0; box-shadow: 0 8px 18px #04170f80; transition: bottom var(--motion-object) var(--ease-object); div { display: grid; } strong { font-size: 32px; font-weight: 600; line-height: 37px; letter-spacing: -0.8px; } div span { color: var(--atlas-text-muted); font-size: 13px; font-weight: 500; line-height: 18px; } }
+.seal { display: grid; width: 58px; height: 58px; flex: none; place-items: center; color: #fff; border-radius: 19px; transition: background-color var(--motion-switch); }
+.base { position: absolute; right: -2px; bottom: calc(var(--p) * (100% - var(--cabin) - 6px) - 5px); left: -2px; height: 9px; background: elevator.$beam; border-radius: 3px; transition: bottom var(--motion-object) var(--ease-object); }
+.cables { position: absolute; top: -8px; bottom: calc(var(--p) * (100% - var(--cabin) - 14px) + var(--cabin)); left: calc(50% - 7px); @include elevator.cables; transition: bottom var(--motion-object) var(--ease-object); }
+.beam { position: absolute; top: 86px; right: 6px; width: 228px; height: 16px; background: elevator.$beam; border: 1px solid #ffffff24; border-radius: 6px; }
+.pulley { position: absolute; top: 77px; right: 104px; @include elevator.pulley(32px); transform: rotate(calc(var(--p) * 900deg)); transition: transform var(--motion-object) var(--ease-object); }
+.ground { position: absolute; right: 14px; bottom: 18px; left: 14px; display: grid; height: 74px; align-content: center; padding: 0 18px; color: var(--atlas-text); background: #fff url("/images/papel-rolo.webp") center / cover; border-radius: 6px 6px 16px 16px; box-shadow: 0 8px 18px #04170f80; strong { overflow: hidden; font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.45px; text-overflow: ellipsis; white-space: nowrap; } span { color: var(--atlas-text-muted); font-size: 14px; line-height: 19px; } }
+.remove { display: none; }
+
+@media (max-width: 1060px) {
+  .window { display: flex; width: 100%; max-width: 480px; gap: 16px; }
+  .paper { order: 2; gap: 14px; margin: 0; padding: 20px; border-radius: 22px; box-shadow: none; }
+  .paper__top { display: none; }
+  .alert { font-size: 14px; line-height: 19px; }
+  .fields--details { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .buttons { display: grid; height: 126px; grid-template-columns: repeat(5, 44px); align-content: center; gap: 10px 0; }
+  aside { order: 3; width: auto; min-height: 660px; box-shadow: none; }
+  .actions { order: 4; margin: 0; align-self: stretch; }
+  .remove { order: 5; display: flex; height: 44px; align-items: center; justify-content: center; gap: 8px; color: var(--atlas-error); font-weight: 600; background: none; }
+}
+@media (max-width: 420px) { .fields--money:has(small) { grid-template-columns: minmax(0, 1fr); } }

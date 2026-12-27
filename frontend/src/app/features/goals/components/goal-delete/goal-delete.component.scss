@@ -1,0 +1,29 @@
+@use "../../../../../styles/window";
+@use "../../../../../styles/elevator";
+@include window.base;
+
+.window { display: grid; width: 760px; min-height: 372px; grid-template-columns: 270px 1fr; grid-template-rows: auto 1fr auto; align-items: stretch; gap: 0; overflow: hidden; background: #fff url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 24px; box-shadow: 0 16px 40px #0e1a152b; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 24px 32px 0; grid-column: 2; h2 { overflow: hidden; font-size: 22px; font-weight: 600; line-height: 30px; letter-spacing: -0.55px; text-overflow: ellipsis; } }
+.square--mobile { display: none; }
+aside { position: relative; overflow: hidden; background: #056b40 url("/images/fundo-perfuradora.webp") center / cover; grid-area: 1 / 1 / 4 / 2; }
+.shaft { position: absolute; top: 46px; right: 32px; bottom: 0; left: 32px; background: elevator.$shaft; border: solid elevator.$rail; border-width: 0 6px; }
+.beam { position: absolute; top: 28px; right: 18px; left: 18px; height: 18px; background: elevator.$beam; border-radius: 7px; }
+.pulley { position: absolute; top: 21px; left: calc(50% - 16px); @include elevator.pulley(32px); }
+.cables { position: absolute; top: 4px; left: calc(50% - 7px); height: 80px; @include elevator.cables(13px); transition: height 160ms var(--ease-in); }
+.cabin { position: absolute; top: 80px; left: 50%; display: flex; width: 178px; height: 110px; align-items: center; justify-content: space-between; margin-left: -89px; padding: 0 16px; color: var(--atlas-text); background: #fff url("/images/papel-rolo.webp") center / cover; border-radius: 14px; box-shadow: 0 8px 18px #04170f80; transition: top 340ms cubic-bezier(0.5, 0, 0.9, 0.6), rotate 340ms ease-in; div { display: grid; } strong { font-size: 32px; font-weight: 600; line-height: 37px; letter-spacing: -0.8px; } div span { color: var(--atlas-text-muted); font-size: 13px; font-weight: 500; line-height: 18px; } }
+// O cabo solta e a cabine tomba no fundo do poço.
+:host(.is-finishing) { .cables { height: 44px; clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 78%, 50% 100%, 0 100%); } .cabin { top: calc(100% - 128px); rotate: 7deg; } }
+.seal { display: grid; width: 56px; height: 56px; flex: none; place-items: center; color: #fff; border-radius: 18px; }
+section { display: flex; flex-direction: column; padding: 8px 32px 0; > p:first-child { color: var(--atlas-text-muted); font-size: 16px; line-height: 22px; } .alert { margin-top: 12px; } }
+.change { margin: auto 0; > span { color: var(--atlas-text-muted); font-size: 14px; font-weight: 500; line-height: 19px; } div { display: flex; align-items: center; gap: 9px; color: var(--atlas-text-muted); } s { font-size: 17px; font-weight: 500; line-height: 23px; text-decoration: none; } strong { color: var(--atlas-text); font-size: 20px; font-weight: 600; line-height: 27px; letter-spacing: -0.5px; } small { font-size: 14px; } }
+.actions { padding: 0 32px 28px; grid-column: 2; }
+
+@media (max-width: 1060px) {
+  .window { display: flex; width: 100%; max-width: 480px; min-height: 0; gap: 16px; background: none; border-radius: 0; box-shadow: none; }
+  header { justify-content: flex-start; padding: 0; h2 { font-size: 18px; line-height: 24px; letter-spacing: -0.45px; } }
+  .square--mobile { display: grid; color: var(--atlas-text); background: #fff; }
+  .square--desktop { display: none; }
+  aside { height: 350px; border-radius: 26px; }
+  section { gap: 16px; padding: 20px; background: #fff url("/images/papel-recibo.webp") center / 100% 100%; border-radius: 22px; > p:first-child { color: var(--atlas-text); font-weight: 500; } .alert { margin: 0; } }
+  .actions { padding: 0; }
+}

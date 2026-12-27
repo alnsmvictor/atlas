@@ -1,506 +1,127 @@
-import { CommonModule } from "@angular/common";
 import { Component, OnInit, computed, inject, signal } from "@angular/core";
-import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { finalize } from "rxjs";
-import {
-  CreateGoalRequest,
-  Goal,
-  GoalStatus,
-  UpdateGoalRequest,
-} from "../../../../core/models/goal.model";
+import { Goal } from "../../../../core/models/goal.model";
 import { GoalsService } from "../../../../core/services/goals.service";
+import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { CountUpDirective } from "../../../../shared/motion/count-up.directive";
+import { MotionService } from "../../../../shared/motion/motion";
+import { folderColor } from "../../../../shared/utils/category-visual";
+import { money, toNumber } from "../../../../shared/utils/finance";
+import { EmptyElevatorComponent } from "../../components/empty-elevator/empty-elevator.component";
+import { GoalDeleteComponent } from "../../components/goal-delete/goal-delete.component";
+import { GoalFormComponent } from "../../components/goal-form/goal-form.component";
+import { INACTIVE_COLOR, asPercentage, dueDateOf, fullDate, goalVisual, isPast, perMonth, progressOf, savedIn } from "../../utils/goal";
 
-type GoalModalMode = "create" | "edit";
-
-interface GoalSummaryCard {
-  icon: string;
-  label: string;
-  value: string;
-  helper: string;
-  tone: "primary" | "neutral" | "success";
-}
+const PER_ROW = 3;
 
 @Component({
   selector: "app-goals-page",
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [IconComponent, CountUpDirective, EmptyElevatorComponent, GoalDeleteComponent, GoalFormComponent],
   templateUrl: "./goals.page.html",
   styleUrl: "./goals.page.scss",
 })
 export class GoalsPage implements OnInit {
   private readonly goalsService = inject(GoalsService);
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly motion = inject(MotionService);
 
   readonly goals = signal<Goal[]>([]);
-  readonly isLoading = signal(false);
-  readonly isSubmitting = signal(false);
-  readonly isDeleting = signal(false);
-  readonly isGoalModalOpen = signal(false);
-  readonly isGoalModalClosing = signal(false);
-  readonly selectedGoal = signal<Goal | null>(null);
-  readonly goalToDelete = signal<Goal | null>(null);
-  readonly mode = signal<GoalModalMode>("create");
-  readonly activeGoalsLimit = signal(6);
-  readonly completedGoalsLimit = signal(4);
-  readonly canceledGoalsLimit = signal(4);
+  readonly hasLoaded = signal(false);
   readonly errorMessage = signal("");
-  readonly modalErrorMessage = signal("");
-  readonly deleteErrorMessage = signal("");
+  readonly isFirstVisit = this.motion.firstVisit("metas");
 
-  readonly goalStatuses: { value: GoalStatus; label: string }[] = [
-    { value: "ACTIVE", label: "Ativa" },
-    { value: "COMPLETED", label: "Concluida" },
-    { value: "CANCELED", label: "Cancelada" },
-  ];
+  readonly isFormOpen = signal(false);
+  readonly goalToEdit = signal<Goal | null>(null);
+  readonly goalToDelete = signal<Goal | null>(null);
 
-  readonly goalIconOptions = [
-    "track_changes",
-    "savings",
-    "health_and_safety",
-    "flight_takeoff",
-    "directions_car",
-    "home",
-    "school",
-    "laptop_mac",
-    "workspace_premium",
-    "celebration",
-  ];
+  readonly levels = [0, 25, 50, 75, 100];
+  readonly asMoney = money;
+  readonly asWhole = asPercentage;
 
-  readonly goalColorOptions = [
-    "#22C55E",
-    "#006E2F",
-    "#3B82F6",
-    "#8B5CF6",
-    "#F59E0B",
-    "#EF4444",
-  ];
-
-  readonly goalForm = this.formBuilder.nonNullable.group({
-    name: ["", [Validators.required, Validators.minLength(2)]],
-    description: [""],
-    targetAmount: [0, [Validators.required, Validators.min(0.01)]],
-    currentAmount: [0, [Validators.required, Validators.min(0)]],
-    status: ["ACTIVE" as GoalStatus, [Validators.required]],
-    dueDate: [""],
-    color: ["#22C55E"],
-    icon: ["track_changes"],
+  readonly shafts = computed(() =>
+    this.goals()
+      .filter((goal) => goal.status === "ACTIVE")
+      .map((goal) => {
+        const target = toNumber(goal.targetAmount);
+        const saved = toNumber(goal.currentAmount);
+        const due = dueDateOf(goal);
+        const progress = progressOf(saved, target);
+        const monthly = perMonth(saved, target, due);
+        const visual = goalVisual(goal);
+        return {
+          goal,
+          ...visual,
+          fill: folderColor(visual.color, 0),
+          progress,
+          percentage: progress * 100,
+          saved,
+          target,
+          left: Math.max(0, target - saved),
+          monthly,
+          plan: monthly !== null ? { label: "Por mês", value: money(monthly) } : { label: "Prazo", value: progress >= 1 ? "Meta batida" : !due ? "Sem prazo" : "Já venceu" },
+          due: !due ? "Sem prazo" : fullDate(due),
+          dueLine: !due ? "Sem prazo" : `${isPast(due) ? "Venceu em" : "Até"} ${fullDate(due)}`,
+          shortName: goal.name.split(" ")[0],
+        };
+      }),
+  );
+  /** Cada prédio tem até três elevadores. */
+  readonly buildings = computed(() => {
+    const shafts = this.shafts();
+    return Array.from({ length: Math.ceil(shafts.length / PER_ROW) }, (_, index) => shafts.slice(index * PER_ROW, (index + 1) * PER_ROW));
   });
-
-  readonly activeGoals = computed(() =>
-    this.goals().filter((goal) => goal.status === "ACTIVE")
+  readonly finished = computed(() =>
+    (["COMPLETED", "CANCELED"] as const).map((status) => ({
+      status,
+      title: status === "COMPLETED" ? "Concluídas" : "Canceladas",
+      empty: status === "COMPLETED" ? "Quando uma meta chegar ao topo, ela aparece aqui." : "Nenhuma meta cancelada.",
+      goals: this.goals()
+        .filter((goal) => goal.status === status)
+        .map((goal) => {
+          const visual = goalVisual(goal);
+          const amounts = `${money(toNumber(goal.currentAmount))} de ${money(toNumber(goal.targetAmount))}`;
+          return { goal, icon: visual.icon, color: status === "COMPLETED" ? visual.color : INACTIVE_COLOR, detail: status === "COMPLETED" ? amounts : `Parou em ${amounts}` };
+        }),
+    })),
   );
-
-  readonly completedGoals = computed(() =>
-    this.goals().filter((goal) => goal.status === "COMPLETED")
-  );
-
-  readonly canceledGoals = computed(() =>
-    this.goals().filter((goal) => goal.status === "CANCELED")
-  );
-
-  readonly totalTarget = computed(() =>
-    this.goals().reduce((total, goal) => total + this.toNumber(goal.targetAmount), 0)
-  );
-
-  readonly totalCurrent = computed(() =>
-    this.goals().reduce((total, goal) => total + this.toNumber(goal.currentAmount), 0)
-  );
-
-  readonly overallProgress = computed(() => {
-    const target = this.totalTarget();
-    return target > 0 ? Math.round((this.totalCurrent() / target) * 100) : 0;
+  readonly totals = computed(() => {
+    const saved = savedIn(this.goals());
+    const target = this.goals().reduce((sum, goal) => sum + toNumber(goal.targetAmount), 0);
+    return { saved, target, progress: progressOf(saved, target) * 100, completed: this.goals().filter((goal) => goal.status === "COMPLETED").length };
   });
-
-  readonly summaryCards = computed<GoalSummaryCard[]>(() => [
-    {
-      icon: "flag",
-      label: "Valor total das metas",
-      value: this.formatCurrency(this.totalTarget()),
-      helper: `${this.goals().length} meta(s) cadastrada(s)`,
-      tone: "primary",
-    },
-    {
-      icon: "savings",
-      label: "Total acumulado",
-      value: this.formatCurrency(this.totalCurrent()),
-      helper: `${this.getLimitedProgress(this.overallProgress())}% do objetivo geral`,
-      tone: "neutral",
-    },
-    {
-      icon: "workspace_premium",
-      label: "Metas concluidas",
-      value: `${this.completedGoals().length}`,
-      helper: `de ${this.goals().length} meta(s) totais`,
-      tone: "success",
-    },
-  ]);
 
   ngOnInit(): void {
-    this.loadGoals();
+    this.load();
   }
 
-  loadGoals(): void {
-    this.isLoading.set(true);
+  load(): void {
     this.errorMessage.set("");
-
-    this.goalsService.getAll().pipe(
-      finalize(() => {
-        this.isLoading.set(false);
-      })
-    ).subscribe({
-      next: (goals) => {
-        this.goals.set(goals);
-        this.activeGoalsLimit.set(6);
-        this.completedGoalsLimit.set(4);
-        this.canceledGoalsLimit.set(4);
-      },
-      error: () => {
-        this.errorMessage.set("Nao foi possivel carregar suas metas.");
-      },
-    });
+    this.goalsService
+      .getAll()
+      .pipe(finalize(() => this.hasLoaded.set(true)))
+      .subscribe({
+        next: (goals) => this.goals.set(goals),
+        error: () => this.errorMessage.set("Não foi possível carregar suas metas."),
+      });
   }
 
-  openCreateModal(): void {
-    this.mode.set("create");
-    this.selectedGoal.set(null);
-    this.modalErrorMessage.set("");
-    this.resetGoalForm();
-    this.isGoalModalClosing.set(false);
-    this.isGoalModalOpen.set(true);
+  openForm(goal: Goal | null = null): void {
+    this.goalToEdit.set(goal);
+    this.isFormOpen.set(true);
   }
 
-  openEditModal(goal: Goal): void {
-    this.mode.set("edit");
-    this.selectedGoal.set(goal);
-    this.modalErrorMessage.set("");
-    this.fillGoalForm(goal);
-    this.isGoalModalClosing.set(false);
-    this.isGoalModalOpen.set(true);
-  }
-
-  closeGoalModal(): void {
-    if (this.isSubmitting()) {
-      return;
-    }
-
-    this.isGoalModalClosing.set(true);
-    window.setTimeout(() => {
-      this.isGoalModalOpen.set(false);
-      this.isGoalModalClosing.set(false);
-      this.modalErrorMessage.set("");
-      this.mode.set("create");
-      this.selectedGoal.set(null);
-      this.resetGoalForm();
-    }, 220);
-  }
-
-  submitGoal(): void {
-    this.modalErrorMessage.set("");
-
-    if (this.goalForm.invalid) {
-      this.goalForm.markAllAsTouched();
-      this.modalErrorMessage.set("Preencha os campos obrigatorios para salvar a meta.");
-      return;
-    }
-
-    if (this.mode() === "edit") {
-      this.updateGoal();
-      return;
-    }
-
-    this.createGoal();
-  }
-
-  openDeleteConfirmation(goal: Goal): void {
-    this.deleteErrorMessage.set("");
+  askToDelete(goal: Goal): void {
+    this.isFormOpen.set(false);
     this.goalToDelete.set(goal);
   }
 
-  closeDeleteConfirmation(): void {
-    if (this.isDeleting()) {
-      return;
-    }
+  onSaved(): void {
+    this.isFormOpen.set(false);
+    this.load();
+  }
 
+  onDeleted(): void {
     this.goalToDelete.set(null);
-    this.deleteErrorMessage.set("");
-  }
-
-  confirmDeleteGoal(): void {
-    const goal = this.goalToDelete();
-
-    if (!goal) {
-      return;
-    }
-
-    this.isDeleting.set(true);
-    this.deleteErrorMessage.set("");
-
-    this.goalsService.delete(goal.id).pipe(
-      finalize(() => {
-        this.isDeleting.set(false);
-      })
-    ).subscribe({
-      next: () => {
-        this.goalToDelete.set(null);
-        this.loadGoals();
-      },
-      error: () => {
-        this.deleteErrorMessage.set("Nao foi possivel excluir esta meta.");
-      },
-    });
-  }
-
-  selectGoalIcon(icon: string): void {
-    this.goalForm.controls.icon.setValue(icon);
-  }
-
-  selectGoalColor(color: string): void {
-    this.goalForm.controls.color.setValue(color);
-  }
-
-  isCustomGoalColor(): boolean {
-    return !this.goalColorOptions.includes(this.goalForm.controls.color.value);
-  }
-
-  hasFieldError(field: keyof typeof this.goalForm.controls, error: string): boolean {
-    const control = this.goalForm.controls[field];
-    return control.hasError(error) && (control.dirty || control.touched);
-  }
-
-  getProgress(goal: Goal): number {
-    if (typeof goal.progress === "number" && Number.isFinite(goal.progress)) {
-      return Math.round(goal.progress);
-    }
-
-    const target = this.toNumber(goal.targetAmount);
-    const current = this.toNumber(goal.currentAmount);
-
-    return target > 0 ? Math.round((current / target) * 100) : 0;
-  }
-
-  getLimitedProgress(progress: number): number {
-    return Math.min(Math.max(progress, 0), 100);
-  }
-
-  getGoalIcon(goal: Goal): string {
-    return goal.icon || "track_changes";
-  }
-
-  getGoalColor(goal: Goal): string {
-    return goal.color || "#22C55E";
-  }
-
-  getStatusLabel(status: GoalStatus): string {
-    const labels: Record<GoalStatus, string> = {
-      ACTIVE: "Ativa",
-      COMPLETED: "Concluida",
-      CANCELED: "Cancelada",
-    };
-
-    return labels[status];
-  }
-
-  formatCurrency(value: number | string): string {
-    return new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    }).format(this.toNumber(value));
-  }
-
-  formatDueDate(date: string | null): string {
-    if (!date) {
-      return "Sem prazo";
-    }
-
-    const parsedDate = new Date(date);
-
-    if (Number.isNaN(parsedDate.getTime())) {
-      return "Sem prazo";
-    }
-
-    return new Intl.DateTimeFormat("pt-BR", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    }).format(parsedDate);
-  }
-
-  visibleActiveGoals(): Goal[] {
-    return this.activeGoals().slice(0, this.activeGoalsLimit());
-  }
-
-  visibleCompletedGoals(): Goal[] {
-    return this.completedGoals().slice(0, this.completedGoalsLimit());
-  }
-
-  visibleCanceledGoals(): Goal[] {
-    return this.canceledGoals().slice(0, this.canceledGoalsLimit());
-  }
-
-  canShowMoreActiveGoals(): boolean {
-    return this.activeGoals().length > this.activeGoalsLimit();
-  }
-
-  canShowMoreCompletedGoals(): boolean {
-    return this.completedGoals().length > this.completedGoalsLimit();
-  }
-
-  canShowMoreCanceledGoals(): boolean {
-    return this.canceledGoals().length > this.canceledGoalsLimit();
-  }
-
-  showMoreActiveGoals(): void {
-    this.activeGoalsLimit.update((limit) => limit + 6);
-  }
-
-  showMoreCompletedGoals(): void {
-    this.completedGoalsLimit.update((limit) => limit + 4);
-  }
-
-  showMoreCanceledGoals(): void {
-    this.canceledGoalsLimit.update((limit) => limit + 4);
-  }
-
-  private createGoal(): void {
-    const payload = this.buildCreatePayload();
-    this.isSubmitting.set(true);
-
-    this.goalsService.create(payload).pipe(
-      finalize(() => {
-        this.isSubmitting.set(false);
-      })
-    ).subscribe({
-      next: () => {
-        this.finishSubmit();
-      },
-      error: () => {
-        this.modalErrorMessage.set("Nao foi possivel salvar esta meta.");
-      },
-    });
-  }
-
-  private updateGoal(): void {
-    const goal = this.selectedGoal();
-
-    if (!goal) {
-      this.modalErrorMessage.set("Nao foi possivel salvar esta meta.");
-      return;
-    }
-
-    const payload = this.buildUpdatePayload();
-    this.isSubmitting.set(true);
-
-    this.goalsService.update(goal.id, payload).pipe(
-      finalize(() => {
-        this.isSubmitting.set(false);
-      })
-    ).subscribe({
-      next: () => {
-        this.finishSubmit();
-      },
-      error: () => {
-        this.modalErrorMessage.set("Nao foi possivel salvar esta meta.");
-      },
-    });
-  }
-
-  private finishSubmit(): void {
-    this.isGoalModalOpen.set(false);
-    this.isGoalModalClosing.set(false);
-    this.mode.set("create");
-    this.selectedGoal.set(null);
-    this.resetGoalForm();
-    this.loadGoals();
-  }
-
-  private buildCreatePayload(): CreateGoalRequest {
-    const formValue = this.goalForm.getRawValue();
-    const payload: CreateGoalRequest = {
-      name: formValue.name.trim(),
-      targetAmount: this.toNumber(formValue.targetAmount),
-      currentAmount: this.toNumber(formValue.currentAmount),
-    };
-
-    this.assignOptionalFields(payload, formValue);
-    return payload;
-  }
-
-  private buildUpdatePayload(): UpdateGoalRequest {
-    const formValue = this.goalForm.getRawValue();
-    const payload: UpdateGoalRequest = {
-      name: formValue.name.trim(),
-      targetAmount: this.toNumber(formValue.targetAmount),
-      currentAmount: this.toNumber(formValue.currentAmount),
-      status: formValue.status,
-    };
-
-    this.assignOptionalFields(payload, formValue);
-    return payload;
-  }
-
-  private assignOptionalFields(
-    payload: CreateGoalRequest | UpdateGoalRequest,
-    formValue: ReturnType<typeof this.goalForm.getRawValue>
-  ): void {
-    const description = formValue.description.trim();
-    const dueDate = formValue.dueDate.trim();
-    const color = formValue.color.trim();
-    const icon = formValue.icon.trim();
-
-    if (description) {
-      payload.description = description;
-    }
-
-    if (dueDate) {
-      payload.dueDate = dueDate;
-    }
-
-    if (color) {
-      payload.color = color;
-    }
-
-    if (icon) {
-      payload.icon = icon;
-    }
-  }
-
-  private fillGoalForm(goal: Goal): void {
-    this.goalForm.reset({
-      name: goal.name,
-      description: goal.description ?? "",
-      targetAmount: this.toNumber(goal.targetAmount),
-      currentAmount: this.toNumber(goal.currentAmount),
-      status: goal.status,
-      dueDate: this.formatDateInput(goal.dueDate),
-      color: goal.color || "#22C55E",
-      icon: goal.icon || "track_changes",
-    });
-  }
-
-  private resetGoalForm(): void {
-    this.goalForm.reset({
-      name: "",
-      description: "",
-      targetAmount: 0,
-      currentAmount: 0,
-      status: "ACTIVE",
-      dueDate: "",
-      color: "#22C55E",
-      icon: "track_changes",
-    });
-  }
-
-  private formatDateInput(date: string | null): string {
-    if (!date) {
-      return "";
-    }
-
-    const dateOnly = date.slice(0, 10);
-    return /^\d{4}-\d{2}-\d{2}$/.test(dateOnly) ? dateOnly : "";
-  }
-
-  private toNumber(value: number | string): number {
-    const amount = Number(value);
-    return Number.isFinite(amount) ? amount : 0;
+    this.load();
   }
 }

@@ -1,314 +1,106 @@
-<div class="goals-page">
-  <header class="goals-hero">
-    <div>
-      <span class="goals-hero__eyebrow">Atlas Goals</span>
-      <h1>Metas financeiras</h1>
-      <p>Acompanhe objetivos reais do workspace com progresso, prazos e conquistas.</p>
-    </div>
+<div class="page">
+  <h1>Metas</h1>
 
-    <button class="goals-primary-action" type="button" (click)="openCreateModal()">
-      <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      <span>Nova meta</span>
-    </button>
-  </header>
+  @if (!hasLoaded()) {
+    <div role="status"><span class="sr-only">Carregando metas…</span><i class="skeleton skeleton--building"></i></div>
+  } @else if (errorMessage()) {
+    <section class="state" role="alert"><p>{{ errorMessage() }}</p><button type="button" (click)="load()">Tentar de novo</button></section>
+  } @else if (!goals().length) {
+    <app-empty-elevator animate.leave="fade-leave" (create)="openForm()" />
+  } @else {
+    <section class="building" [class.is-entering]="isFirstVisit">
+      <header class="summary">
+        <div class="summary__main"><h2>Guardado em metas</h2><strong [appCountUp]="totals().saved" [countFormat]="asMoney" [countFromZero]="isFirstVisit"></strong></div>
+        <dl>
+          <div><dt>Total das metas</dt><dd [appCountUp]="totals().target" [countFormat]="asMoney"></dd></div>
+          <div><dt>Progresso geral</dt><dd [appCountUp]="totals().progress" [countFormat]="asWhole"></dd></div>
+          <div><dt>Concluídas</dt><dd>{{ totals().completed }} de {{ goals().length }}</dd></div>
+        </dl>
+        <p>{{ asWhole(totals().progress) }} de {{ asMoney(totals().target) }}, {{ totals().completed }} de {{ goals().length }} {{ totals().completed === 1 ? "concluída" : "concluídas" }}</p>
+        <button type="button" (click)="openForm()"><app-icon name="plus-bold" [size]="16" />Nova meta</button>
+      </header>
 
-  <section class="goals-summary" aria-label="Resumo das metas">
-    <article class="goals-summary-card goals-summary-card--main">
-      <div>
-        <p>Progresso geral</p>
-        <strong>{{ formatCurrency(totalCurrent()) }}</strong>
-        <span>de {{ formatCurrency(totalTarget()) }} acumulados</span>
-      </div>
-      <div class="goals-summary-card__progress">
-        <span>{{ getLimitedProgress(overallProgress()) }}%</span>
-        <div>
-          <i [style.width.%]="getLimitedProgress(overallProgress())"></i>
+      @for (building of buildings(); track $index) {
+        <div class="elevators">
+          <i class="beam"></i>
+          <div class="ruler" aria-hidden="true">@for (level of levels; track level) { <span [style.--level]="level / 100">{{ level }}%</span> }</div>
+          @for (shaft of building; track shaft.goal.id; let i = $index) {
+            <article class="elevator" [style.--p]="shaft.progress" [style.--i]="i" [class.is-low]="shaft.progress < 0.2" [class.is-high]="shaft.progress > 0.68" [class.is-crossing]="shaft.progress > 0.23 && shaft.progress < 0.38">
+              <div class="shaft">
+                <i class="cables"></i>
+                <div class="fill" [style.background-color]="shaft.fill">
+                  <span class="wide"><small>Guardado</small><strong>{{ asMoney(shaft.saved) }}</strong></span>
+                  <b class="narrow" [appCountUp]="shaft.percentage" [countFormat]="asWhole" [countFromZero]="isFirstVisit" [countDuration]="600"></b>
+                </div>
+                @for (level of levels.slice(1); track level) { <i class="level" [class.level--top]="level === 100" [style.--level]="level / 100"></i> }
+                <dl class="wide">
+                  <div><dt>Falta</dt><dd>{{ asMoney(shaft.left) }}</dd></div>
+                  <div><dt>{{ shaft.plan.label }}</dt><dd>{{ shaft.plan.value }}</dd></div>
+                </dl>
+                <div class="cabin">
+                  <div class="wide"><strong [appCountUp]="shaft.percentage" [countFormat]="asWhole" [countFromZero]="isFirstVisit" [countDuration]="600"></strong><span>do caminho</span></div>
+                  @if (shaft.image) { <img [src]="shaft.image" alt="" /> } @else { <span class="object" [style.background]="shaft.color"><app-icon [name]="shaft.icon" [size]="44" /></span> }
+                </div>
+                <i class="floor"></i>
+              </div>
+              <i class="pulley"></i>
+              <footer>
+                <div class="wide"><h3>{{ shaft.goal.name }}</h3><strong>{{ shaft.progress < 0.2 ? asMoney(shaft.saved) + " de" : "Meta de" }} {{ asMoney(shaft.target) }}</strong><small>{{ shaft.dueLine }}</small></div>
+                <div class="tools wide">
+                  <button type="button" [attr.aria-label]="'Editar ' + shaft.goal.name" (click)="openForm(shaft.goal)"><app-icon name="pencil-simple-fill" [size]="17" /></button>
+                  <button type="button" [attr.aria-label]="'Excluir ' + shaft.goal.name" (click)="goalToDelete.set(shaft.goal)"><app-icon name="trash-fill" [size]="17" /></button>
+                </div>
+                <strong class="narrow">{{ shaft.shortName }}</strong>
+              </footer>
+            </article>
+          }
         </div>
-      </div>
-    </article>
+      } @empty {
+        <p class="none">Nenhuma meta ativa agora. As concluídas e as canceladas estão logo abaixo.</p>
+      }
+    </section>
 
-    <article
-      *ngFor="let card of summaryCards()"
-      [class]="'goals-summary-card goals-summary-card--' + card.tone"
-    >
-      <span class="material-symbols-outlined" aria-hidden="true">{{ card.icon }}</span>
-      <p>{{ card.label }}</p>
-      <strong>{{ card.value }}</strong>
-      <small>{{ card.helper }}</small>
-    </article>
-  </section>
-
-  <div class="goals-alert goals-alert--error" *ngIf="!isLoading() && errorMessage()" role="alert">
-    <span class="material-symbols-outlined" aria-hidden="true">error</span>
-    <p>{{ errorMessage() }}</p>
-  </div>
-
-  <section class="goals-state" *ngIf="isLoading()">
-    <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
-    <p>Carregando metas...</p>
-  </section>
-
-  <section class="goals-empty-state" *ngIf="!isLoading() && !errorMessage() && goals().length === 0">
-    <div>
-      <span class="material-symbols-outlined" aria-hidden="true">track_changes</span>
-    </div>
-    <h2>Nenhuma meta cadastrada</h2>
-    <p>Crie sua primeira meta financeira para acompanhar seu progresso.</p>
-    <button class="goals-primary-action" type="button" (click)="openCreateModal()">
-      <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      <span>Nova meta</span>
-    </button>
-  </section>
-
-  <ng-container *ngIf="!isLoading() && !errorMessage() && goals().length > 0">
-    <section class="goals-section" *ngIf="activeGoals().length > 0">
-      <div class="goals-section__header">
+    @if (shafts().length) {
+      <section class="panel panel--active">
         <h2>Metas ativas</h2>
-        <span>{{ activeGoals().length }}</span>
-      </div>
-      <div class="goals-grid">
-        <ng-container *ngFor="let goal of visibleActiveGoals()">
-          <ng-container *ngTemplateOutlet="goalCard; context: { $implicit: goal }"></ng-container>
-        </ng-container>
-      </div>
-      <button class="goals-section__more" type="button" *ngIf="canShowMoreActiveGoals()" (click)="showMoreActiveGoals()">
-        Ver mais metas ativas
-      </button>
-    </section>
+        @for (shaft of shafts(); track shaft.goal.id) {
+          <button type="button" (click)="openForm(shaft.goal)">
+            <span class="title"><i [style.background]="shaft.color"></i><strong>{{ shaft.goal.name }}</strong><app-icon name="caret-right-bold" [size]="13" /></span>
+            <span><small>Guardado</small><strong>{{ asMoney(shaft.saved) }} de {{ asMoney(shaft.target).replace("R$", "").trim() }}</strong></span>
+            <span><small>Falta</small><strong>{{ asMoney(shaft.left) }}</strong></span>
+            @if (shaft.monthly !== null) { <span><small>Por mês</small><strong>{{ asMoney(shaft.monthly) }}</strong></span> }
+            <span><small>Prazo</small><strong>{{ shaft.due }}</strong></span>
+          </button>
+        }
+      </section>
+    }
 
-    <section class="goals-section" *ngIf="completedGoals().length > 0">
-      <div class="goals-section__header">
-        <h2>Metas concluidas</h2>
-        <span>{{ completedGoals().length }}</span>
-      </div>
-      <div class="goals-grid goals-grid--compact">
-        <ng-container *ngFor="let goal of visibleCompletedGoals()">
-          <ng-container *ngTemplateOutlet="goalCard; context: { $implicit: goal }"></ng-container>
-        </ng-container>
-      </div>
-      <button class="goals-section__more" type="button" *ngIf="canShowMoreCompletedGoals()" (click)="showMoreCompletedGoals()">
-        Ver mais metas concluidas
-      </button>
-    </section>
-
-    <section class="goals-section" *ngIf="canceledGoals().length > 0">
-      <div class="goals-section__header">
-        <h2>Metas canceladas</h2>
-        <span>{{ canceledGoals().length }}</span>
-      </div>
-      <div class="goals-grid goals-grid--compact">
-        <ng-container *ngFor="let goal of visibleCanceledGoals()">
-          <ng-container *ngTemplateOutlet="goalCard; context: { $implicit: goal }"></ng-container>
-        </ng-container>
-      </div>
-      <button class="goals-section__more" type="button" *ngIf="canShowMoreCanceledGoals()" (click)="showMoreCanceledGoals()">
-        Ver mais metas canceladas
-      </button>
-    </section>
-  </ng-container>
-
-  <button class="goals-fab" type="button" aria-label="Nova meta" (click)="openCreateModal()">
-    <span class="material-symbols-outlined" aria-hidden="true">add</span>
-  </button>
-
-  <div
-    class="goals-modal"
-    *ngIf="isGoalModalOpen()"
-    [class.goals-modal--closing]="isGoalModalClosing()"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="goal-modal-title"
-  >
-    <button class="goals-modal__backdrop" type="button" aria-label="Fechar" (click)="closeGoalModal()"></button>
-
-    <section class="goals-modal__sheet">
-      <header class="goals-modal__header">
-        <div>
-          <span>Atlas Goals</span>
-          <h2 id="goal-modal-title">{{ mode() === "edit" ? "Editar meta" : "Nova meta" }}</h2>
-          <p>{{ mode() === "edit" ? "Atualize os detalhes desta meta." : "Crie uma meta financeira para acompanhar seu progresso." }}</p>
-        </div>
-        <button type="button" aria-label="Fechar" (click)="closeGoalModal()">
-          <span class="material-symbols-outlined" aria-hidden="true">close</span>
-        </button>
-      </header>
-
-      <form class="goals-form" [formGroup]="goalForm" (ngSubmit)="submitGoal()">
-        <div class="goal-preview-card">
-          <div class="goal-preview-card__icon" [style.background]="goalForm.controls.color.value">
-            <span class="material-symbols-outlined" aria-hidden="true">{{ goalForm.controls.icon.value }}</span>
-          </div>
-          <strong>{{ goalForm.controls.name.value || "Minha meta" }}</strong>
-          <span>{{ formatCurrency(goalForm.controls.currentAmount.value) }} de {{ formatCurrency(goalForm.controls.targetAmount.value) }}</span>
-        </div>
-
-        <div class="goals-form__grid">
-          <label class="goals-field goals-field--wide">
-            <span>Nome</span>
-            <input type="text" formControlName="name" placeholder="Ex: Reserva de emergencia" />
-            <small *ngIf="hasFieldError('name', 'required')">Informe o nome da meta.</small>
-            <small *ngIf="hasFieldError('name', 'minlength')">Use pelo menos 2 caracteres.</small>
-          </label>
-
-          <label class="goals-field goals-field--wide">
-            <span>Descricao</span>
-            <textarea rows="3" formControlName="description" placeholder="Detalhes opcionais"></textarea>
-          </label>
-
-          <label class="goals-field">
-            <span>Valor alvo</span>
-            <input type="number" min="0.01" step="0.01" formControlName="targetAmount" />
-            <small *ngIf="hasFieldError('targetAmount', 'required')">Informe o valor alvo.</small>
-            <small *ngIf="hasFieldError('targetAmount', 'min')">O valor alvo deve ser maior que zero.</small>
-          </label>
-
-          <label class="goals-field">
-            <span>Valor atual</span>
-            <input type="number" min="0" step="0.01" formControlName="currentAmount" />
-            <small *ngIf="hasFieldError('currentAmount', 'required')">Informe o valor atual.</small>
-            <small *ngIf="hasFieldError('currentAmount', 'min')">O valor atual nao pode ser negativo.</small>
-          </label>
-
-          <label class="goals-field">
-            <span>Prazo</span>
-            <input type="date" formControlName="dueDate" />
-          </label>
-
-          <label class="goals-field" *ngIf="mode() === 'edit'">
-            <span>Status</span>
-            <select formControlName="status">
-              <option *ngFor="let status of goalStatuses" [value]="status.value">{{ status.label }}</option>
-            </select>
-          </label>
-        </div>
-
-        <section class="goals-picker">
-          <span>Icone</span>
-          <div class="goals-icon-grid">
-            <button
-              type="button"
-              *ngFor="let icon of goalIconOptions"
-              class="goals-icon-option"
-              [class.goals-icon-option--active]="goalForm.controls.icon.value === icon"
-              (click)="selectGoalIcon(icon)"
-            >
-              <span class="material-symbols-outlined" aria-hidden="true">{{ icon }}</span>
-            </button>
-          </div>
+    <div class="below">
+      @for (group of finished(); track group.status) {
+        <section class="panel">
+          <h2>{{ group.title }}</h2>
+          <ul>
+            @for (item of group.goals; track item.goal.id) {
+              <li animate.enter="fade-enter">
+                <span class="seal" [style.background]="item.color"><app-icon [name]="item.icon" [size]="23" /></span>
+                <div><strong>{{ item.goal.name }}</strong><small>{{ item.detail }}</small></div>
+                <button class="tool" type="button" [attr.aria-label]="'Editar ' + item.goal.name" (click)="openForm(item.goal)"><app-icon name="pencil-simple-fill" [size]="16" /></button>
+                <button class="tool" type="button" [attr.aria-label]="'Excluir ' + item.goal.name" (click)="goalToDelete.set(item.goal)"><app-icon name="trash-fill" [size]="16" /></button>
+                <button class="whole" type="button" [attr.aria-label]="'Abrir ' + item.goal.name" (click)="openForm(item.goal)"><app-icon name="caret-right-bold" [size]="13" /></button>
+              </li>
+            } @empty {
+              <li class="empty">{{ group.empty }}</li>
+            }
+          </ul>
         </section>
-
-        <section class="goals-picker">
-          <span>Cor</span>
-          <div class="goals-color-row">
-            <button
-              type="button"
-              *ngFor="let color of goalColorOptions"
-              class="goals-color-option"
-              [style.background]="color"
-              [style.color]="color"
-              [class.goals-color-option--active]="goalForm.controls.color.value === color"
-              (click)="selectGoalColor(color)"
-            ></button>
-            <label
-              class="goals-color-custom"
-              [class.goals-color-option--active]="isCustomGoalColor()"
-              [style.--custom-color]="goalForm.controls.color.value"
-              aria-label="Selecionar cor personalizada"
-            >
-              <input type="color" formControlName="color" />
-              <span class="material-symbols-outlined" aria-hidden="true">palette</span>
-            </label>
-          </div>
-        </section>
-
-        <div class="goals-alert goals-alert--error" *ngIf="modalErrorMessage()" role="alert">
-          <span class="material-symbols-outlined" aria-hidden="true">error</span>
-          <p>{{ modalErrorMessage() }}</p>
-        </div>
-
-        <footer class="goals-modal__actions">
-          <button class="goals-secondary-action" type="button" (click)="closeGoalModal()" [disabled]="isSubmitting()">
-            Cancelar
-          </button>
-          <button class="goals-primary-action" type="submit" [disabled]="isSubmitting()">
-            <span class="goals-spinner" *ngIf="isSubmitting()" aria-hidden="true"></span>
-            <span>{{ isSubmitting() ? "Salvando..." : (mode() === "edit" ? "Salvar alteracoes" : "Criar meta") }}</span>
-          </button>
-        </footer>
-      </form>
-    </section>
-  </div>
-
-  <div class="goals-modal" *ngIf="goalToDelete()" role="dialog" aria-modal="true" aria-labelledby="delete-goal-title">
-    <button class="goals-modal__backdrop" type="button" aria-label="Cancelar exclusao" (click)="closeDeleteConfirmation()"></button>
-
-    <section class="goals-modal__sheet goals-modal__sheet--small">
-      <header class="goals-modal__header">
-        <div>
-          <span>Atlas Goals</span>
-          <h2 id="delete-goal-title">Excluir meta</h2>
-          <p>Tem certeza que deseja excluir esta meta?</p>
-        </div>
-      </header>
-
-      <div class="goals-delete">
-        <div class="goals-alert goals-alert--error" *ngIf="deleteErrorMessage()" role="alert">
-          <span class="material-symbols-outlined" aria-hidden="true">error</span>
-          <p>{{ deleteErrorMessage() }}</p>
-        </div>
-
-        <footer class="goals-modal__actions">
-          <button class="goals-secondary-action" type="button" (click)="closeDeleteConfirmation()" [disabled]="isDeleting()">
-            Cancelar
-          </button>
-          <button class="goals-danger-action" type="button" (click)="confirmDeleteGoal()" [disabled]="isDeleting()">
-            <span class="goals-spinner" *ngIf="isDeleting()" aria-hidden="true"></span>
-            <span>{{ isDeleting() ? "Excluindo..." : "Excluir" }}</span>
-          </button>
-        </footer>
-      </div>
-    </section>
-  </div>
-
-  <ng-template #goalCard let-goal>
-    <article class="goal-card" [class.goal-card--completed]="goal.status === 'COMPLETED'">
-      <div class="goal-card__header">
-        <div class="goal-card__title">
-          <span class="goal-card__icon" [style.background]="getGoalColor(goal)">
-            <span class="material-symbols-outlined" aria-hidden="true">{{ getGoalIcon(goal) }}</span>
-          </span>
-          <div>
-            <h3>{{ goal.name }}</h3>
-            <p>{{ goal.description || formatDueDate(goal.dueDate) }}</p>
-          </div>
-        </div>
-
-        <div class="goal-card__actions">
-          <button type="button" aria-label="Editar meta" (click)="openEditModal(goal)">
-            <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-          </button>
-          <button type="button" aria-label="Excluir meta" (click)="openDeleteConfirmation(goal)">
-            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="goal-card__amounts">
-        <strong>{{ formatCurrency(goal.currentAmount) }}</strong>
-        <span>Meta: {{ formatCurrency(goal.targetAmount) }}</span>
-      </div>
-
-      <div class="goal-card__progress">
-        <div>
-          <span>{{ getProgress(goal) }}% progresso</span>
-          <small>{{ formatDueDate(goal.dueDate) }}</small>
-        </div>
-        <div class="goal-card__bar">
-          <i [style.width.%]="getLimitedProgress(getProgress(goal))" [style.background]="getGoalColor(goal)"></i>
-        </div>
-      </div>
-
-      <span class="goal-card__status">{{ getStatusLabel(goal.status) }}</span>
-    </article>
-  </ng-template>
+      }
+    </div>
+  }
 </div>
+
+@if (isFormOpen()) {
+  <app-goal-form animate.leave="window-leave" [goal]="goalToEdit()" (closed)="isFormOpen.set(false)" (saved)="onSaved()" (deleteRequested)="askToDelete($event)" />
+}
+@if (goalToDelete(); as goal) {
+  <app-goal-delete animate.leave="window-leave" [goal]="goal" [goals]="goals()" (closed)="goalToDelete.set(null)" (deleted)="onDeleted()" />
+}

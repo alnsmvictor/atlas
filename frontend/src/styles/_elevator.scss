@@ -1,0 +1,8 @@
+// Peças do elevador: viga, poço, polia, cabos e cabine.
+$beam: linear-gradient(#2b4037, #34493f 60%, #2b3f36);
+$shaft: linear-gradient(#04170f, #0a3d29);
+$rail: #5e7469;
+$cable: #9db0a7;
+
+@mixin pulley($size, $border: 3px) { width: $size; height: $size; background: radial-gradient(circle, #c9d6d0 3px, #0000 3.5px), $beam; border: $border solid #c9d6d0; border-radius: 50%; }
+@mixin cables($gap: 12px) { width: $gap + 2px; background: linear-gradient(90deg, $cable 2px, #0000 2px $gap, $cable $gap); }

@@ -1,0 +1,33 @@
+@use "../../../../../styles/elevator";
+:host { display: block; container-type: inline-size; }
+h2, p, dl, dd { margin: 0; }
+.building { position: relative; height: 904px; overflow: hidden; color: #fff; background: #056b40 url("/images/fundo-gabinete.webp") center / 100% 100%; border-radius: 28px; }
+.total { position: absolute; top: 24px; left: 32px; span { display: block; color: #e3f6eb; font-weight: 500; line-height: 20px; } strong { font-size: 50px; font-weight: 600; line-height: 60px; letter-spacing: -1.8px; } }
+dl { position: absolute; top: 34px; right: 28px; display: flex; gap: 30px; div { width: 150px; } div:last-child { width: 100px; } dt { color: #e3f6eb; font-size: 14px; font-weight: 500; line-height: 19px; } dd { margin-top: 3px; font-size: 20px; font-weight: 600; line-height: 27px; letter-spacing: -0.5px; } }
+.ground { position: absolute; right: 0; bottom: 0; left: 0; height: 88px; background: #04170f73; i { position: absolute; top: 0; left: calc(max(94px, 28.55cqw - 228px) + 64.8px); width: 326px; height: 90px; background: linear-gradient(#fff1cfb0, #fff1cf00); clip-path: polygon(29.2% 0, 70.8% 0, 100% 100%, 0 100%); } }
+.scene { position: absolute; bottom: 88px; left: max(94px, 28.55cqw - 228px); width: 456px; }
+.dial { display: block; width: 336px; margin: 0 auto 6px; overflow: visible; filter: drop-shadow(0 10px 11px #04170f8c); text { fill: var(--atlas-text-muted); font-size: 16px; font-weight: 500; text-anchor: middle; } .is-now { fill: var(--atlas-primary); font-weight: 700; } }
+.needle { transform-origin: 168px 165px; animation: settle 1100ms var(--ease-object); }
+@keyframes settle { from { transform: rotate(60deg); } 70% { transform: rotate(-4deg); } }
+.frame { height: 472px; padding: 28px 28px 0; background: linear-gradient(#2f4539, #364e44 40%); border-radius: 14px 14px 0 0; box-shadow: 0 10px 22px #04170f8c; }
+.car { position: relative; height: 444px; overflow: hidden; background: linear-gradient(#a87a44, #a87a44) bottom / 100% 6% no-repeat, linear-gradient(#b98a54, #b98a54) 0 57% / 100% 6px no-repeat, linear-gradient(#fff6df, #f1d9a6); }
+.door { position: absolute; inset: 0 auto 0 0; width: 33%; background: #9fb3a9 url("/images/porta-elevador.webp") center / cover; box-shadow: inset -5px 0 #4e6158; animation: open var(--motion-object) 200ms var(--ease-object) both; }
+.door--right { inset: 0 0 0 auto; box-shadow: inset 5px 0 #4e6158; }
+@keyframes open { from { width: 50%; } }
+.text { position: absolute; top: 330px; left: max(600px, 28.55cqw + 318px); width: 410px; h2 { font-size: 42px; font-weight: 600; line-height: 47px; letter-spacing: -1.05px; } > p { margin-top: 16px; color: #e3f6eb; font-size: 18px; line-height: 24px; letter-spacing: -0.2px; } .hint { max-width: 370px; margin-top: 24px; font-size: 16px; line-height: 22px; letter-spacing: -0.1px; } }
+.panel { display: flex; width: 330px; height: 98px; align-items: center; gap: 16px; margin-top: 34px; padding: 0 18px; background: elevator.$beam; border-radius: 24px; box-shadow: 0 10px 22px #04170f8c; span { display: grid; width: 58px; height: 58px; flex: none; place-items: center; color: #ffe3a0; background: #0b1712; border: 3px solid; border-radius: 50%; } button { display: flex; height: 50px; flex: 1; align-items: center; justify-content: center; gap: 8px; color: var(--atlas-primary); font-size: 16px; font-weight: 600; cursor: pointer; background: #fff; border: 0; border-radius: 15px; } }
+
+@container (max-width: 1080px) { .scene { left: 40px; } .ground i { left: 104.8px; } .text { left: 536px; width: 360px; } dl { gap: 10px; } }
+@container (max-width: 919px) {
+  .building { height: 806px; padding: 20px; background-size: cover; border-radius: 26px; }
+  .total, .text, .hint { position: static; }
+  .total strong { font-size: 42px; line-height: 50px; }
+  dl, .panel span { display: none; }
+  .text { width: auto; h2 { margin-top: 24px; font-size: 22px; line-height: 30px; letter-spacing: -0.55px; } > p { margin-top: 4px; font-size: 15px; line-height: 20px; letter-spacing: -0.1px; } .hint { position: absolute; right: 20px; bottom: 24px; left: 20px; max-width: none; margin: 0 auto; padding: 0 14px; color: #fff; font-size: 14px; font-weight: 500; line-height: 19px; text-align: center; } }
+  .panel { width: auto; height: 50px; margin-top: 16px; padding: 0; background: none; box-shadow: none; }
+  .ground { height: 104px; i { left: calc(50% - 88px); width: 176px; height: 36px; opacity: 0.8; } }
+  .scene { bottom: 104px; left: calc(50% - 123px); width: 246px; }
+  .dial { width: 208px; text { font-size: 22px; } }
+  .frame { height: 285px; padding: 15px 15px 0; }
+  .car { height: 270px; }
+}

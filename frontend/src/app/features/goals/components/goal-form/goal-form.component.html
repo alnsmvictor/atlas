@@ -1,0 +1,92 @@
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="goal-form-title">
+  <button class="dialog__backdrop" type="button" tabindex="-1" aria-label="Fechar" data-still (click)="close()"></button>
+
+  <form class="window" [formGroup]="form" (ngSubmit)="submit()">
+    <header class="mobile-top">
+      <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      <strong>{{ isEdit() ? "Editar meta" : "Nova meta" }}</strong>
+    </header>
+
+    <section class="paper">
+      <header class="paper__top">
+        <h2 id="goal-form-title">{{ isEdit() ? "Editar meta" : "Nova meta" }}</h2>
+        <button class="square" type="button" aria-label="Fechar" (click)="close()"><app-icon name="x-bold" [size]="17" /></button>
+      </header>
+
+      @if (errorMessage() || (wasSubmitted() && isInvalid())) {
+        <p class="alert" role="alert" animate.enter="error-enter"><app-icon name="warning-circle-fill" [size]="20" />{{ errorMessage() || "Preencha os campos obrigatórios para salvar a meta." }}</p>
+      }
+      <label class="field" [class.field--invalid]="wasSubmitted() && nameError()">
+        <span>Nome</span>
+        <span class="control"><input #nameInput type="text" formControlName="name" maxlength="60" placeholder="Ex.: Reserva de emergência" autocomplete="off" /></span>
+        @if (wasSubmitted() && nameError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+      </label>
+      <div class="fields fields--money">
+        <label class="field" [class.field--invalid]="wasSubmitted() && targetError()">
+          <span>Valor alvo</span>
+          <span class="control">R$ <input appMoneyInput formControlName="targetAmount" [class.is-empty]="!value().targetAmount" /></span>
+          @if (wasSubmitted() && targetError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+        </label>
+        <label class="field"><span>Valor atual</span><span class="control">R$ <input appMoneyInput formControlName="currentAmount" [class.is-empty]="!value().currentAmount" /></span></label>
+      </div>
+      <div class="fields fields--details">
+        <label class="field" [class.field--invalid]="dueError()">
+          <span>Prazo</span>
+          <span class="control control--date"><input type="date" formControlName="dueDate" [class.is-empty]="!value().dueDate" />@if (!value().dueDate) { <em>Sem prazo</em> }<app-icon name="calendar-blank-fill" [size]="18" /></span>
+          @if (dueError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
+        </label>
+        <label class="field"><span>Descrição</span><span class="control"><input type="text" formControlName="description" maxlength="120" placeholder="Opcional" autocomplete="off" /></span></label>
+      </div>
+      @if (isEdit()) {
+        <div class="field">
+          <span>Situação</span>
+          <div class="segmented" appSlidingPill="[aria-pressed=true]" role="group" aria-label="Situação">
+            @for (status of statuses; track status.value) { <button type="button" [attr.aria-pressed]="value().status === status.value" (click)="form.controls.status.setValue(status.value)">{{ status.label }}</button> }
+          </div>
+        </div>
+      }
+      <div class="field">
+        <span>Ícone</span>
+        <div class="buttons" role="group" aria-label="Ícone">
+          @for (option of icons; track option.value) { <button type="button" [attr.aria-label]="option.label" [attr.aria-pressed]="value().icon === option.value" (click)="form.controls.icon.setValue(option.value)"><app-icon [name]="option.icon" [size]="21" /></button> }
+        </div>
+      </div>
+      <div class="field">
+        <span>Cor</span>
+        <div class="swatches" role="group" aria-label="Cor">
+          @for (color of colors; track color) {
+            <button type="button" [style.background]="color" [style.color]="inkOn(color)" [attr.aria-label]="'Cor ' + color" [attr.aria-pressed]="value().color.toLowerCase() === color.toLowerCase()" (click)="form.controls.color.setValue(color.toLowerCase())">@if (value().color.toLowerCase() === color.toLowerCase()) { <app-icon name="check-bold" [size]="15" /> }</button>
+          }
+          <label [class.is-active]="isCustomColor()" [style.background]="isCustomColor() ? value().color : null"><input type="color" aria-label="Outra cor" formControlName="color" /><app-icon name="palette-fill" [size]="17" /></label>
+        </div>
+      </div>
+    </section>
+
+    <aside [style.--p]="elevator().progress">
+      <div class="target"><span>Meta</span><strong [appCountUp]="value().targetAmount" [countFormat]="asMoney" [countDuration]="240"></strong></div>
+      <div class="shaft">
+        <div class="track">
+          @for (floor of elevator().floors; track $index) { <p class="floor" [style.--level]="floor.level" animate.enter="fade-enter"><span>{{ floor.label }}</span><b>{{ asPlain(floor.amount) }}</b></p> }
+          @if (elevator().top; as top) { <p class="floor floor--top" [style.--level]="1"><span>{{ top }}</span><b>{{ asPlain(value().targetAmount) }}</b></p> }
+          @if (elevator().showsToday) { <p class="floor floor--today" [style.--level]="elevator().progress"><span>hoje</span><b>{{ asPlain(value().currentAmount) }}</b></p> }
+        </div>
+        <i class="cables"></i>
+        <div class="fill" [style.background-color]="elevator().fill">@if (elevator().progress > 0.17) { <span>Guardado</span><strong>{{ asMoney(value().currentAmount) }}</strong> }</div>
+        <div class="cabin">
+          <div><strong [appCountUp]="elevator().percentage" [countFormat]="asWhole" [countDuration]="240"></strong><span>do caminho</span></div>
+          <span class="seal" [style.background]="elevator().color"><app-icon [name]="elevator().icon" [size]="32" /></span>
+        </div>
+        <i class="base"></i>
+      </div>
+      <i class="beam"></i>
+      <i class="pulley"></i>
+      <div class="ground" aria-live="polite"><strong>{{ elevator().ground.title }}</strong><span>{{ elevator().ground.detail }}</span></div>
+    </aside>
+
+    <div class="actions">
+      <button class="button" type="button" [disabled]="isSaving()" (click)="close()">Cancelar</button>
+      <button class="button button--primary" type="submit" [disabled]="isSaving()">{{ isSaving() ? "Salvando…" : isEdit() ? "Salvar alterações" : "Criar meta" }}</button>
+    </div>
+    @if (goal(); as current) { <button class="remove" type="button" [disabled]="isSaving()" (click)="deleteRequested.emit(current)"><app-icon name="trash-fill" [size]="17" />Excluir meta</button> }
+  </form>
+</div>

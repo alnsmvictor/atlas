@@ -54,6 +54,7 @@ export const routes: Routes = [
       },
       {
         path: "goals",
+        data: { title: "Metas" },
         loadComponent: () =>
           import("./features/goals/pages/goals/goals.page").then(
             (m) => m.GoalsPage,
