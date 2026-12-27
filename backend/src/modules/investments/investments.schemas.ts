@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { dateOnlySchema } from "../../shared/utils/dates";
+import { atNoon, dateOnlySchema, today } from "../../shared/utils/dates";
+import { nonNegativeMoney, positiveMoney } from "../../shared/utils/money";
 
 export const investmentTypeSchema = z.enum([
   "FIXED_INCOME",
@@ -26,8 +27,8 @@ const investmentSchema = z.object({
   name: z.string().min(2, "Nome do investimento deve possuir no minimo 2 caracteres"),
   institution: z.string().optional(),
   type: investmentTypeSchema,
-  investedAmount: z.number().min(0, "Valor investido nao pode ser negativo"),
-  currentAmount: z.number().min(0, "Valor atual nao pode ser negativo").optional(),
+  investedAmount: nonNegativeMoney("Valor investido nao pode ser negativo"),
+  currentAmount: nonNegativeMoney("Valor atual nao pode ser negativo").optional(),
   indexType: investmentIndexTypeSchema.default("NONE"),
   indexPercent: z.number().min(0, "Percentual do indexador nao pode ser negativo").optional(),
   investmentDate: dateOnlySchema,
@@ -40,10 +41,14 @@ const investmentSchema = z.object({
   icon: z.string().optional(),
 });
 
+/** Aporte e resgate valem na hora, então não dá para lançar um que ainda não aconteceu. */
+const pastDateSchema = dateOnlySchema.refine((date) => atNoon(date) <= today(), "A data não pode ser futura");
+
 /** A conta de onde o dinheiro sai, ou para onde volta. Sem ela, nenhum saldo muda: o valor já estava investido. */
 const movementAccountId = z.uuid().optional();
 
 export const createInvestmentSchema = investmentSchema.extend({
+  investmentDate: pastDateSchema,
   movementAccountId,
 });
 
@@ -52,12 +57,12 @@ export const updateInvestmentSchema = investmentSchema.extend({
 });
 
 export const contributionSchema = z.object({
-  amount: z.number().positive("Valor deve ser maior que zero"),
-  referenceDate: dateOnlySchema,
+  amount: positiveMoney("Valor deve ser maior que zero"),
+  referenceDate: pastDateSchema,
   notes: z.string().optional(),
   movementAccountId,
 });
 
 export const updateInvestmentValueSchema = z.object({
-  currentAmount: z.number().min(0, "Valor atual nao pode ser negativo"),
+  currentAmount: nonNegativeMoney("Valor atual nao pode ser negativo"),
 });

@@ -101,6 +101,41 @@ export class TransactionsRepository {
       },
     });
   }
+
+  /** Segura o lançamento até o fim da transação: editar, excluir e entrar no saldo não se cruzam. */
+  async lock(id: string, tx: PrismaTransaction) {
+    await tx.$queryRaw`SELECT "id" FROM "transactions" WHERE "id" = ${id} FOR UPDATE`;
+  }
+
+  async findDue(workspaceId: string, date: Date) {
+    return prisma.transaction.findMany({
+      where: {
+        workspaceId,
+        status: "PENDING",
+        cardId: null,
+        transactionDate: {
+          lte: date,
+        },
+      },
+      select: {
+        id: true,
+      },
+      orderBy: {
+        transactionDate: "asc",
+      },
+    });
+  }
+
+  async markAsPaid(id: string, tx: PrismaTransaction) {
+    return tx.transaction.update({
+      where: {
+        id,
+      },
+      data: {
+        status: "PAID",
+      },
+    });
+  }
 }
 
 export const transactionsRepository = new TransactionsRepository();

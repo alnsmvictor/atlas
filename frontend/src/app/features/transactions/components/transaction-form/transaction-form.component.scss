@@ -131,6 +131,7 @@ button:disabled { cursor: wait; opacity: 0.6; }
 .stub__rows > div + div { border-top: 1px solid #ffffff2e; }
 .stub__rows dd { font-size: 17px; line-height: 23px; }
 .stub__bar { display: flex; height: 12px; gap: 2px; overflow: hidden; background: #ffffff38; border-radius: 6px; i, b { transition: width 240ms var(--ease-out); } i { background: #8fd9b5; } b { background: #fff; border-radius: 0 6px 6px 0; } }
+.stub__warning { display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: #8f1a12; font-size: 14px; font-weight: 600; line-height: 19px; background: #ffe3df; border-radius: 12px; app-icon { flex: none; } }
 .stub__change { display: grid; gap: 8px; }
 .stub__change > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .stub__change dd { font-size: 16px; font-weight: 500; line-height: 22px; }

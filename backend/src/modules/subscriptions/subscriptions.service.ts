@@ -82,9 +82,9 @@ export class SubscriptionsService {
         {
           accountId: data.accountId ?? null,
           cardId: data.cardId ?? null,
-          categoryId: data.categoryId,
+          categoryId: data.categoryId ?? null,
           name: data.name,
-          description: data.description,
+          description: data.description ?? null,
           amount: data.amount,
           billingCycle: data.billingCycle,
           nextBillingDate: isResuming
@@ -200,7 +200,7 @@ export class SubscriptionsService {
     data: {
       accountId?: string;
       cardId?: string;
-      categoryId?: string;
+      categoryId?: string | null;
     }
   ) {
     if (!data.accountId && !data.cardId) {
@@ -236,6 +236,10 @@ export class SubscriptionsService {
 
       if (!category) {
         throw new AppError("Categoria não encontrada", 404);
+      }
+
+      if (category.type !== "EXPENSE") {
+        throw new AppError("Escolha uma categoria de despesa para a assinatura", 400);
       }
     }
   }

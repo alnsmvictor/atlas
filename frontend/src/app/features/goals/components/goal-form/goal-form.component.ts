@@ -67,9 +67,7 @@ export class GoalFormComponent implements OnInit, AfterViewInit {
     return length === 0 ? "Informe o nome da meta." : length < 2 ? "Use pelo menos 2 caracteres." : "";
   });
   readonly targetError = computed(() => (this.value().targetAmount > 0 ? "" : "O valor alvo deve ser maior que zero."));
-  /** A API ainda não apaga o prazo de uma meta. Melhor avisar do que fingir que salvou. */
-  readonly dueError = computed(() => (this.goal()?.dueDate && !this.value().dueDate ? "Dá para mudar o prazo, mas ainda não para tirar." : ""));
-  readonly isInvalid = computed(() => !!(this.nameError() || this.targetError() || this.dueError()));
+  readonly isInvalid = computed(() => !!(this.nameError() || this.targetError()));
 
   readonly elevator = computed(() => {
     const value = this.value();
@@ -84,7 +82,7 @@ export class GoalFormComponent implements OnInit, AfterViewInit {
     const ground = missing
       ? { title: value.name.trim() || "Minha meta", detail: `Falta ${missing}` }
       : left === 0
-        ? { title: "Meta batida", detail: "O elevador chegou ao último andar" }
+        ? { title: "Meta batida", detail: value.status === "ACTIVE" ? "Ao salvar, ela vai para as concluídas" : "O elevador chegou ao último andar" }
         : monthly !== null
           ? { title: `${money(monthly)} por mês`, detail: `para chegar lá em ${fullDate(due!)}` }
           : { title: `Faltam ${money(left)}`, detail: due && isPast(due) ? "O prazo já passou" : "Sem prazo para chegar lá" };

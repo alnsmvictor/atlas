@@ -90,7 +90,7 @@
             @if (wasSubmitted() && accountError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
           </label>
           <label class="field" [class.field--invalid]="wasSubmitted() && dateError()">
-            <span>Data</span><span class="control control--date"><input type="date" formControlName="date" /><app-icon name="calendar-blank-fill" [size]="18" /></span>
+            <span>Data</span><span class="control control--date"><input type="date" formControlName="date" [max]="today" /><app-icon name="calendar-blank-fill" [size]="18" /></span>
             @if (wasSubmitted() && dateError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
           </label>
           <label class="field"><span>Observação</span><span class="control"><input type="text" formControlName="notes" maxlength="200" placeholder="Detalhes opcionais" autocomplete="off" /></span></label>

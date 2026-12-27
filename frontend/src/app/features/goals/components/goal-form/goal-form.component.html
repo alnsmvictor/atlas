@@ -30,10 +30,9 @@
         <label class="field"><span>Valor atual</span><span class="control">R$ <input appMoneyInput formControlName="currentAmount" [class.is-empty]="!value().currentAmount" /></span></label>
       </div>
       <div class="fields fields--details">
-        <label class="field" [class.field--invalid]="dueError()">
+        <label class="field">
           <span>Prazo</span>
           <span class="control control--date"><input type="date" formControlName="dueDate" [class.is-empty]="!value().dueDate" />@if (!value().dueDate) { <em>Sem prazo</em> }<app-icon name="calendar-blank-fill" [size]="18" /></span>
-          @if (dueError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
         </label>
         <label class="field"><span>Descrição</span><span class="control"><input type="text" formControlName="description" maxlength="120" placeholder="Opcional" autocomplete="off" /></span></label>
       </div>

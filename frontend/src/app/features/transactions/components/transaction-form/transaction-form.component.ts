@@ -33,6 +33,7 @@ import {
   joinWords,
   money,
   movementOf,
+  parseDay,
   toDateInput,
   toNumber,
 } from "../../../../shared/utils/finance";
@@ -54,6 +55,8 @@ interface Stub {
   text: string;
   rows: { label: string; value: string }[];
   more?: string;
+  /** Falta saldo ou limite. Avisa, mas a pessoa decide. */
+  warning?: string;
   section?: { title: string; before: string; after: number; used?: number; added?: number };
 }
 
@@ -285,6 +288,7 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
       cardId: this.paysWithCard() ? value.cardId : null,
       installments: this.paysWithCard() ? Number(value.installmentsCount) : 1,
       date: value.transactionDate,
+      isSettled: this.paysWithCard() || value.transactionDate <= toDateInput(new Date()),
     };
   }
 
@@ -310,6 +314,7 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
       used: share(usedByOthers),
       added: Math.min(share(next.amount), 100 - share(usedByOthers)),
     };
+    const warning = section.after < 0 && section.after < limit - used ? `Passa ${money(-section.after)} do limite do cartão.` : undefined;
     const dueLabel = (index: number): string => dayMonth(invoiceDueDate(card, invoiceMonth(card, next.date, index)));
 
     if (next.installments > 1) {
@@ -326,6 +331,7 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
         })),
         more: rest ? `E mais ${rest} ${rest === 1 ? "fatura" : "faturas"}, até ${dueLabel(next.installments - 1)}` : undefined,
         section,
+        warning,
       };
     }
 
@@ -347,6 +353,7 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
             { label: "Entra", value: `+ ${money(next.amount)}` },
           ],
       section,
+      warning,
     };
   }
 
@@ -360,6 +367,24 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
     const isTransfer = next.type === "TRANSFER";
     const isExpense = next.type === "EXPENSE";
     const source = accounts.find((account) => account.id === next.sourceAccountId);
+    const short = [source].filter((account) => account && after(account.id) < 0 && after(account.id) < balance(account.id))[0];
+    const warning = short ? `${short.name} fica negativa em ${money(-after(short.id))}.` : undefined;
+
+    if (!next.isSettled) {
+      const day = dayMonth(parseDay(next.date));
+      const now = after(main.id);
+      return {
+        value: next.amount,
+        format: money,
+        long: false,
+        text: `${isTransfer ? `Vai para ${main.name}` : isExpense ? `Sai de ${main.name}` : `Entra em ${main.name}`} em ${day}. Até lá, fica como previsto.`,
+        rows: [
+          { label: `${main.name} hoje`, value: money(balance(main.id)) },
+          ...(now === balance(main.id) ? [] : [{ label: "Depois de salvar", value: money(now) }]),
+        ],
+      };
+    }
+
     // Se a conta é de investimento, o total mostrado precisa incluir os investimentos.
     const counted = isInvestment(main) ? accounts : accounts.filter((account) => !isInvestment(account));
     const total = counted.reduce((sum, account) => sum + toNumber(account.currentBalance), 0);
@@ -383,6 +408,7 @@ export class TransactionFormComponent implements OnInit, AfterViewInit {
         isTransfer && source
           ? { title: source.name, before: money(balance(source.id)), after: after(source.id) }
           : { title: isInvestment(main) ? "Total com investimentos" : "Saldo em contas", before: money(total), after: totalAfter },
+      warning,
     };
   }
 }

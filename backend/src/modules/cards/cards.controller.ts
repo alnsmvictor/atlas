@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 
+import { dueService } from "../due/due.service";
 import { AuthenticatedRequest } from "../../shared/types/authenticated-request";
 import { createCardSchema, updateCardSchema } from "./cards.schemas";
 import { cardsService } from "./cards.service";
@@ -17,6 +18,7 @@ export class CardsController {
   async findAll(req: Request, res: Response) {
     const { workspaceId } = req as AuthenticatedRequest;
 
+    await dueService.run(workspaceId);
     const cards = await cardsService.findAll(workspaceId);
 
     return res.status(200).json(cards);

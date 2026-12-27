@@ -55,10 +55,10 @@ export class AccountsService {
         id,
         {
           name: data.name,
-          institution: data.institution,
+          institution: data.institution ?? null,
           type: data.type,
           currency: data.currency,
-          description: data.description,
+          description: data.description ?? null,
           initialBalance: Number(account.initialBalance),
           color: data.color,
           icon: data.icon,

@@ -35,9 +35,9 @@ export class CardsRepository {
   async create(
     data: {
       workspaceId: string;
-      accountId?: string;
+      accountId?: string | null;
       name: string;
-      institution?: string;
+      institution?: string | null;
       brand: "VISA" | "MASTERCARD" | "ELO" | "AMEX" | "HIPERCARD" | "OTHER";
       limit: number;
       closingDay: number;
@@ -81,9 +81,9 @@ async findById(
   async update(
     id: string,
     data: {
-      accountId?: string;
+      accountId?: string | null;
       name: string;
-      institution?: string;
+      institution?: string | null;
       brand: "VISA" | "MASTERCARD" | "ELO" | "AMEX" | "HIPERCARD" | "OTHER";
       limit: number;
       closingDay: number;

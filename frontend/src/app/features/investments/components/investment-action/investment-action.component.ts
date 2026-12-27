@@ -103,7 +103,12 @@ export class InvestmentActionComponent implements OnInit, AfterViewInit {
     if (!this.wasSubmitted() || amount > 0) return "";
     return this.action() === "value" || this.action() === "delete" ? "" : "Informe um valor maior que zero.";
   });
-  readonly dateError = computed(() => (this.value().date || this.action() === "value" || this.action() === "delete" ? "" : "Informe a data."));
+  readonly today = toDateInput(new Date());
+  readonly dateError = computed(() => {
+    if (this.action() === "value" || this.action() === "delete") return "";
+    const { date } = this.value();
+    return !date ? "Informe a data." : date > this.today ? "A data não pode ser futura." : "";
+  });
 
   readonly accountError = computed(() => {
     if (this.value().accountId || (this.action() !== "contribute" && this.action() !== "withdraw")) return "";

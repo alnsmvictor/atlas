@@ -2,6 +2,7 @@ import { accountsRepository } from "../accounts/accounts.repository";
 import { investmentContributionsRepository } from "../investment-contributions/investment-contributions.repository";
 import { prisma } from "../../shared/database/prisma";
 import { AppError } from "../../shared/errors/AppError";
+import { toCents } from "../../shared/utils/money";
 import { transactionsRepository } from "../transactions/transactions.repository";
 import {
   CreateInvestmentDTO,
@@ -18,8 +19,6 @@ const PRISMA_TRANSACTION_OPTIONS = {
 
 type PrismaTransaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 type InvestmentRecord = NonNullable<Awaited<ReturnType<typeof investmentsRepository.findById>>>;
-
-const toCents = (value: unknown) => Math.round(Number(value ?? 0) * 100);
 
 export class InvestmentsService {
   async create(workspaceId: string, data: CreateInvestmentDTO) {

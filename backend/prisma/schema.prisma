@@ -198,6 +198,7 @@ model Transaction {
   paidInvoice         CardInvoice?         @relation("InvoicePayments", fields: [cardInvoiceId], references: [id])
 
   @@index([cardInvoiceId])
+  @@index([workspaceId, status, transactionDate])
   @@map("transactions")
 }
 
@@ -450,6 +451,7 @@ model Subscription {
   category  Category?            @relation(fields: [categoryId], references: [id])
   charges   SubscriptionCharge[]
 
+  @@index([workspaceId, status, nextBillingDate])
   @@map("subscriptions")
 }
 

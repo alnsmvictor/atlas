@@ -1,38 +1,29 @@
+import { Goal, GoalStatus } from "@prisma/client";
 import { AppError } from "../../shared/errors/AppError";
 import { goalsRepository } from "./goals.repository";
 import { CreateGoalDTO, UpdateGoalDTO } from "./goals.types";
 
 export class GoalsService {
     async create(workspaceId: string, data: CreateGoalDTO) {
-        return goalsRepository.create({
+        const goal = await goalsRepository.create({
             workspaceId,
             name: data.name,
             description: data.description,
             targetAmount: data.targetAmount,
             currentAmount: data.currentAmount,
+            status: this.statusOf(data, "ACTIVE"),
             dueDate: data.dueDate,
             color: data.color,
             icon: data.icon,
         });
+
+        return this.toViewModel(goal);
     }
 
     async findAll(workspaceId: string) {
         const goals = await goalsRepository.findAllByWorkspace(workspaceId);
 
-        return goals.map((goal) => ({
-            ...goal,
-
-            progress:
-                Number(goal.targetAmount) === 0
-                    ? 0
-                    : Number(
-                        (
-                            (Number(goal.currentAmount) /
-                                Number(goal.targetAmount)) *
-                            100
-                        ).toFixed(2)
-                    ),
-        }));
+        return goals.map((goal) => this.toViewModel(goal));
     }
 
     async update(id: string, workspaceId: string, data: UpdateGoalDTO) {
@@ -42,16 +33,18 @@ export class GoalsService {
             throw new AppError("Meta não encontrada", 404);
         }
 
-        return goalsRepository.update(id, {
+        const updatedGoal = await goalsRepository.update(id, {
             name: data.name,
-            description: data.description,
+            description: data.description ?? null,
             targetAmount: data.targetAmount,
             currentAmount: data.currentAmount,
-            status: data.status,
-            dueDate: data.dueDate,
+            status: this.statusOf(data, data.status),
+            dueDate: data.dueDate ?? null,
             color: data.color,
             icon: data.icon,
         });
+
+        return this.toViewModel(updatedGoal);
     }
 
     async delete(id: string, workspaceId: string) {
@@ -65,6 +58,20 @@ export class GoalsService {
 
         return {
             message: "Meta removida com sucesso",
+        };
+    }
+
+    /** Chegou ao valor, está concluída. Cancelar continua sendo escolha da pessoa. */
+    private statusOf(data: { targetAmount: number; currentAmount: number }, status: GoalStatus): GoalStatus {
+        return status === "ACTIVE" && data.currentAmount >= data.targetAmount ? "COMPLETED" : status;
+    }
+
+    private toViewModel(goal: Goal) {
+        const target = Number(goal.targetAmount);
+
+        return {
+            ...goal,
+            progress: target === 0 ? 0 : Number(((Number(goal.currentAmount) / target) * 100).toFixed(2)),
         };
     }
 }

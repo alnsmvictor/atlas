@@ -78,7 +78,11 @@ export class InvestmentFormComponent implements OnInit, AfterViewInit {
     const { length } = this.value().name.trim();
     return length === 0 ? "Informe o nome." : length < 2 ? "Use pelo menos 2 caracteres." : "";
   });
-  readonly dateError = computed(() => (this.value().investmentDate ? "" : "Informe a data."));
+  readonly today = toDateInput(new Date());
+  readonly dateError = computed(() => {
+    const { investmentDate } = this.value();
+    return !investmentDate ? "Informe a data." : !this.isEdit() && investmentDate > this.today ? "A data não pode ser futura." : "";
+  });
   /** Só no cadastro: depois, o dinheiro entra e sai por aporte e resgate. */
   readonly movementError = computed(() => {
     const { investedAmount, movementAccountId } = this.value();

@@ -70,9 +70,9 @@ export class CardsService {
       const updatedCard = await cardsRepository.update(
         id,
         {
-          accountId: data.accountId,
+          accountId: data.accountId ?? null,
           name: data.name,
-          institution: data.institution,
+          institution: data.institution ?? null,
           brand: data.brand,
           limit: data.limit,
           closingDay: data.closingDay,

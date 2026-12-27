@@ -24,6 +24,8 @@ export interface Movement {
   cardId: string | null;
   installments: number;
   date: string;
+  /** Falso enquanto é só uma previsão: a data ainda não chegou e nenhum saldo mudou. */
+  isSettled: boolean;
 }
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -76,6 +78,9 @@ export function transactionVisual(transaction: Transaction, category: Category |
   return visual.icon === "arrows-left-right-fill" ? { ...visual, icon: "arrows-down-up-fill" } : visual;
 }
 
+/** Lançamento de conta com data futura: entra no saldo quando o dia chegar. */
+export const isScheduled = (transaction: Transaction): boolean => transaction.status === "PENDING" && !transaction.cardId;
+
 export const movementOf = (transaction: Transaction): Movement => ({
   type: transaction.type,
   amount: toNumber(transaction.amount),
@@ -84,10 +89,11 @@ export const movementOf = (transaction: Transaction): Movement => ({
   cardId: transaction.cardId,
   installments: installmentsOf(transaction),
   date: transaction.transactionDate.slice(0, 10),
+  isSettled: !isScheduled(transaction),
 });
 
 export const accountDelta = (movement: Movement | null, accountId: string): number =>
-  !movement
+  !movement?.isSettled
     ? 0
     : (movement.destinationAccountId === accountId ? movement.amount : 0) -
       (movement.sourceAccountId === accountId ? movement.amount : 0);

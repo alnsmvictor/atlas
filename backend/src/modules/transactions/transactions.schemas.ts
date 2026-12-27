@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { dateOnlySchema } from "../../shared/utils/dates";
+import { positiveMoney } from "../../shared/utils/money";
 
 export const createTransactionSchema = z.object({
   type: z.enum(["INCOME", "EXPENSE", "TRANSFER"]),
-  amount: z.number().positive("Valor deve ser maior que zero"),
+  amount: positiveMoney("Valor deve ser maior que zero"),
   description: z.string().min(2, "Descrição deve possuir no mínimo 2 caracteres"),
   sourceAccountId: z.string().uuid().optional(),
   destinationAccountId: z.string().uuid().optional(),
@@ -16,7 +17,7 @@ export const createTransactionSchema = z.object({
 
 export const updateTransactionSchema = z.object({
   type: z.enum(["INCOME", "EXPENSE", "TRANSFER"]),
-  amount: z.number().positive("Valor deve ser maior que zero"),
+  amount: positiveMoney("Valor deve ser maior que zero"),
   description: z.string().min(2, "Descrição deve possuir no mínimo 2 caracteres"),
   sourceAccountId: z.string().uuid().optional(),
   destinationAccountId: z.string().uuid().optional(),

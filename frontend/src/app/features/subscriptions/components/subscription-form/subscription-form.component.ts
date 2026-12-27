@@ -73,8 +73,6 @@ export class SubscriptionFormComponent implements OnInit, AfterViewInit {
   readonly isEdit = computed(() => this.subscription() !== null);
   readonly isCustomColor = computed(() => !this.colors.some((color) => color.toLowerCase() === this.value().color.toLowerCase()));
   readonly expenseCategories = computed(() => this.categories().filter((category) => category.type === "EXPENSE"));
-  /** A API ainda não tira a categoria de uma assinatura; por isso a opção vazia só aparece quando já não há uma. */
-  readonly canHaveNoCategory = computed(() => !this.subscription()?.categoryId);
   readonly cardOptions = computed(() => {
     const current = this.subscription()?.card;
     const cards = this.cards().map((card) => ({ id: card.id, label: `${card.name}, ${brandLabel(card.brand)}` }));

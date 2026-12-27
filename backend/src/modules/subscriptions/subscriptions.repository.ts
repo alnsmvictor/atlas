@@ -15,9 +15,9 @@ export class SubscriptionsRepository {
       workspaceId: string;
       accountId?: string;
       cardId?: string;
-      categoryId?: string;
+      categoryId?: string | null;
       name: string;
-      description?: string;
+      description?: string | null;
       amount: number;
       billingCycle: SubscriptionBillingCycle;
       nextBillingDate: Date;

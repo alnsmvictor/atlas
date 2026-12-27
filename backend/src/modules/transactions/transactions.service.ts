@@ -1,6 +1,8 @@
 import { prisma } from "../../shared/database/prisma";
-import { Installment, Transaction } from "@prisma/client";
+import { Installment, Transaction, TransactionStatus } from "@prisma/client";
 import { AppError } from "../../shared/errors/AppError";
+import { atNoon, today } from "../../shared/utils/dates";
+import { toCents } from "../../shared/utils/money";
 import { accountsRepository } from "../accounts/accounts.repository";
 import { cardInvoicesRepository } from "../card-invoices/card-invoices.repository";
 import { InvoiceBalance, cardInvoicesService } from "../card-invoices/card-invoices.service";
@@ -39,13 +41,14 @@ export class TransactionsService {
         await cardsRepository.lock(data.cardId, tx);
       }
 
-      await this.applyTransactionImpact(data, tx);
+      const status = this.getTransactionStatus(data);
+      await this.applyTransactionImpact({ ...data, status }, tx);
 
       const createdTransaction = await transactionsRepository.create(
         {
           workspaceId,
           type: data.type,
-          status: this.getTransactionStatus(data),
+          status,
           amount: data.amount,
           description: data.description,
           sourceAccountId: data.sourceAccountId,
@@ -89,6 +92,35 @@ export class TransactionsService {
     return transactions.map((transaction) => this.withInstallmentsCount(transaction));
   }
 
+  /** Lançamentos previstos entram no saldo quando o dia chega. */
+  async settleDue(workspaceId: string) {
+    const transactions = await transactionsRepository.findDue(workspaceId, atNoon(today()));
+
+    for (const { id } of transactions) {
+      await prisma.$transaction(async (tx) => {
+        await transactionsRepository.lock(id, tx);
+        const transaction = await transactionsRepository.findById(id, workspaceId, tx);
+
+        // Outra tela aberta ao mesmo tempo pode ter lançado, editado ou excluído antes.
+        if (!transaction || transaction.status !== "PENDING" || transaction.cardId || atNoon(transaction.transactionDate) > today()) {
+          return;
+        }
+
+        await transactionsRepository.markAsPaid(id, tx);
+        await this.applyTransactionImpact(
+          {
+            type: transaction.type,
+            amount: Number(transaction.amount),
+            sourceAccountId: transaction.sourceAccountId ?? undefined,
+            destinationAccountId: transaction.destinationAccountId ?? undefined,
+            status: "PAID",
+          },
+          tx
+        );
+      }, PRISMA_TRANSACTION_OPTIONS);
+    }
+  }
+
   async update(id: string, workspaceId: string, data: UpdateTransactionDTO) {
     const transaction = await transactionsRepository.findById(id, workspaceId);
 
@@ -102,10 +134,12 @@ export class TransactionsService {
       return this.updateText(transaction, workspaceId, data);
     }
 
-    await this.validateTransactionData(workspaceId, data);
+    await this.validateTransactionData(workspaceId, data, transaction.categoryId);
+    const status = this.getTransactionStatus(data);
 
     return prisma.$transaction(async (tx) => {
       const cardIds = await this.lockCards([transaction.cardId, data.cardId], tx);
+      await transactionsRepository.lock(id, tx);
       const current = await this.reload(id, workspaceId, tx);
       const before = await this.getInvoiceBalances(cardIds, workspaceId, tx);
 
@@ -115,7 +149,7 @@ export class TransactionsService {
         id,
         {
           type: data.type,
-          status: this.getTransactionStatus(data),
+          status,
           amount: data.amount,
           description: data.description,
           sourceAccountId: data.sourceAccountId ?? null,
@@ -128,7 +162,7 @@ export class TransactionsService {
         tx
       );
 
-      await this.applyTransactionImpact(data, tx);
+      await this.applyTransactionImpact({ ...data, status }, tx);
 
       if (data.type === "EXPENSE" && data.cardId) {
         await this.createInstallments(
@@ -176,6 +210,7 @@ export class TransactionsService {
       }
 
       const cardIds = await this.lockCards([transaction.cardId], tx);
+      await transactionsRepository.lock(id, tx);
       const current = await this.reload(id, workspaceId, tx);
       const before = await this.getInvoiceBalances(cardIds, workspaceId, tx);
 
@@ -198,7 +233,7 @@ export class TransactionsService {
     workspaceId: string,
     data: UpdateTransactionDTO
   ) {
-    await this.validateCategory(workspaceId, data.categoryId);
+    await this.validateCategory(workspaceId, data, transaction.categoryId);
 
     const updatedTransaction = await transactionsRepository.update(transaction.id, {
       type: transaction.type,
@@ -217,7 +252,7 @@ export class TransactionsService {
 
     return (
       transaction.type !== data.type ||
-      Number(transaction.amount) !== data.amount ||
+      toCents(transaction.amount) !== toCents(data.amount) ||
       transaction.sourceAccountId !== (data.sourceAccountId ?? null) ||
       transaction.destinationAccountId !== (data.destinationAccountId ?? null) ||
       transaction.cardId !== (data.cardId ?? null) ||
@@ -260,16 +295,22 @@ export class TransactionsService {
   private async revertTransactionImpact(transaction: TransactionWithInstallments, tx: PrismaTransaction) {
     const amount = Number(transaction.amount);
 
+    if (transaction.type === "EXPENSE" && transaction.cardId) {
+      await installmentsRepository.deleteByTransaction(transaction.id, transaction.workspaceId, tx);
+      return;
+    }
+
+    // Previsto ainda não mexeu em saldo nenhum.
+    if (transaction.status !== "PAID") {
+      return;
+    }
+
     if (transaction.type === "INCOME" && transaction.destinationAccountId) {
       await accountsRepository.decreaseBalance(transaction.destinationAccountId, amount, tx);
     }
 
     if (transaction.type === "EXPENSE" && transaction.sourceAccountId) {
       await accountsRepository.increaseBalance(transaction.sourceAccountId, amount, tx);
-    }
-
-    if (transaction.type === "EXPENSE" && transaction.cardId) {
-      await installmentsRepository.deleteByTransaction(transaction.id, transaction.workspaceId, tx);
     }
 
     // Aporte e resgate têm conta em um lado só: do outro está o investimento.
@@ -289,9 +330,14 @@ export class TransactionsService {
       amount: number;
       sourceAccountId?: string;
       destinationAccountId?: string;
+      status: TransactionStatus;
     },
     tx: PrismaTransaction
   ) {
+    if (transaction.status !== "PAID") {
+      return;
+    }
+
     if (transaction.type === "INCOME" && transaction.destinationAccountId) {
       await accountsRepository.increaseBalance(
         transaction.destinationAccountId,
@@ -462,7 +508,8 @@ export class TransactionsService {
 
   private async validateTransactionData(
     workspaceId: string,
-    data: CreateTransactionDTO | UpdateTransactionDTO
+    data: CreateTransactionDTO | UpdateTransactionDTO,
+    currentCategoryId?: string | null
   ) {
     if (data.type === "INCOME" && !data.destinationAccountId) {
       throw new AppError("Receitas precisam de uma conta de destino", 400);
@@ -487,6 +534,10 @@ export class TransactionsService {
         "Transferências precisam de conta de origem e destino",
         400
       );
+    }
+
+    if (data.type === "TRANSFER" && data.sourceAccountId === data.destinationAccountId) {
+      throw new AppError("Escolha contas diferentes para a transferência", 400);
     }
 
     if (data.type === "TRANSFER" && data.cardId) {
@@ -540,12 +591,30 @@ export class TransactionsService {
       }
     }
 
-    await this.validateCategory(workspaceId, data.categoryId);
+    await this.validateCategory(workspaceId, data, currentCategoryId);
   }
 
-  private async validateCategory(workspaceId: string, categoryId?: string) {
-    if (categoryId && !(await categoriesRepository.findById(categoryId, workspaceId))) {
+  private async validateCategory(
+    workspaceId: string,
+    data: { type: Transaction["type"]; categoryId?: string },
+    currentCategoryId?: string | null
+  ) {
+    if (!data.categoryId) {
+      return;
+    }
+
+    const category = await categoriesRepository.findById(data.categoryId, workspaceId);
+
+    if (!category) {
       throw new AppError("Categoria não encontrada", 404);
+    }
+
+    // Transferência aceita categoria de despesa: é dinheiro separado para ela no planejamento.
+    const isCompatible = category.type === data.type || (data.type === "TRANSFER" && category.type === "EXPENSE");
+
+    // Um lançamento antigo pode já ter a categoria trocada; ele ainda pode ser corrigido no resto.
+    if (!isCompatible && data.categoryId !== currentCategoryId) {
+      throw new AppError("Esta categoria é de outro tipo de lançamento", 400);
     }
   }
 
@@ -559,8 +628,10 @@ export class TransactionsService {
     };
   }
 
+  /** Compra no cartão espera a fatura; lançamento de conta com data futura espera o dia. */
   private getTransactionStatus(data: CreateTransactionDTO | UpdateTransactionDTO) {
-    return data.type === "EXPENSE" && data.cardId ? "PENDING" as const : "PAID" as const;
+    const isOnCard = data.type === "EXPENSE" && data.cardId;
+    return isOnCard || atNoon(data.transactionDate) > today() ? ("PENDING" as const) : ("PAID" as const);
   }
 
   private ensureStandardTransaction(kind: string) {

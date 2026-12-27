@@ -102,3 +102,34 @@ it("padroniza os e-mails sem juntar contas repetidas", async () => {
   const { rows } = await database.query<{ email: string }>(`SELECT email FROM users ORDER BY id`);
   expect(rows.map((row) => row.email)).toEqual(["ana@x.com", "bia@x.com", "BIA@x.com", "Caio@x.com", "CAIO@x.com"]);
 });
+
+it("tira do saldo só o que ainda está no futuro", async () => {
+  const name = "20261227050000_add_scheduled_transactions";
+  const database = new PGlite();
+  for (const item of migrationNames().filter((migration) => migration < name)) await runMigration(database, item);
+  const transaction = (id: string, type: string, amount: number, date: string, extra: { source?: string; target?: string; card?: string; status?: string } = {}) =>
+    `('${id}','w','${type}','${extra.status ?? "PAID"}',${amount},'x',${date},now(),${[extra.source, extra.target, extra.card].map((value) => (value ? `'${value}'` : "NULL")).join()})`;
+  await database.exec(`
+    INSERT INTO users (id,name,email,password_hash,updated_at) VALUES ('u','Ana','a@a.com','x',now());
+    INSERT INTO workspaces (id,owner_id,name,type,updated_at) VALUES ('w','u','Casa','PERSONAL',now());
+    INSERT INTO accounts (id,workspace_id,name,type,current_balance,updated_at) VALUES ('a','w','A','CHECKING',1000,now()), ('b','w','B','CHECKING',500,now());
+    INSERT INTO cards (id,workspace_id,name,brand,"limit",closing_day,due_day,updated_at) VALUES ('c','w','C','VISA',1,1,10,now());
+    INSERT INTO goals (id,workspace_id,name,target_amount,current_amount,updated_at) VALUES ('cheia','w','A',10,10,now()), ('meio','w','B',10,5,now());
+    INSERT INTO transactions (id,workspace_id,type,status,amount,description,transaction_date,updated_at,source_account_id,destination_account_id,card_id) VALUES
+      ${[
+        transaction("receita", "INCOME", 300, "now() + interval '40 days'", { target: "a" }),
+        transaction("despesa", "EXPENSE", 50, "now() + interval '40 days'", { source: "a" }),
+        transaction("troca", "TRANSFER", 100, "now() + interval '40 days'", { source: "a", target: "b" }),
+        transaction("antiga", "EXPENSE", 70, "now() - interval '40 days'", { source: "a", status: "PENDING" }),
+        transaction("cartao", "EXPENSE", 90, "now() - interval '40 days'", { card: "c", status: "PENDING" }),
+      ].join()};
+  `);
+  await runMigration(database, name);
+
+  const accounts = await database.query<{ balance: number }>(`SELECT current_balance::float AS balance FROM accounts ORDER BY id`);
+  expect(accounts.rows.map((row) => row.balance)).toEqual([850, 400]);
+  const statuses = await database.query<{ id: string; status: string }>(`SELECT id, status FROM transactions`);
+  expect(Object.fromEntries(statuses.rows.map((row) => [row.id, row.status]))).toEqual({ receita: "PENDING", despesa: "PENDING", troca: "PENDING", antiga: "PAID", cartao: "PENDING" });
+  const goals = await database.query<{ status: string }>(`SELECT status FROM goals ORDER BY id`);
+  expect(goals.rows.map((row) => row.status)).toEqual(["COMPLETED", "ACTIVE"]);
+});

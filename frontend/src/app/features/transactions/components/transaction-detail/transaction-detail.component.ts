@@ -92,7 +92,7 @@ export class TransactionDetailComponent {
       return paid ? `Paga na fatura de ${due}` : `Na fatura que vence em ${due}`;
     }
 
-    if (transaction.status === "PENDING") return "Pendente";
+    if (transaction.status === "PENDING") return `Previsto, ${{ INCOME: "entra no saldo", EXPENSE: "sai do saldo", TRANSFER: "muda de conta" }[transaction.type]} em ${dayMonth(parseDay(transaction.transactionDate))}`;
     return { INCOME: "Recebida na conta", EXPENSE: "Paga pela conta", TRANSFER: "Entre suas contas" }[transaction.type];
   });
 

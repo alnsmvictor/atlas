@@ -39,7 +39,7 @@ import {
   typeLabel,
 } from "../../../../shared/utils/finance";
 
-type Situation = "Pago" | "Na fatura" | "Pendente" | "Cancelada";
+type Situation = "Pago" | "Na fatura" | "Previsto" | "Cancelada";
 
 interface TransactionRow {
   transaction: Transaction;
@@ -136,7 +136,7 @@ export class TransactionsPage implements OnInit, OnDestroy {
     { value: "EXPENSE", label: "Despesas" },
     { value: "TRANSFER", label: "Transferências" },
   ];
-  readonly situationOptions: Situation[] = ["Pago", "Na fatura", "Pendente", "Cancelada"];
+  readonly situationOptions: Situation[] = ["Pago", "Na fatura", "Previsto", "Cancelada"];
 
   readonly context = computed<FinanceContext>(() => ({
     accounts: this.accounts(),
@@ -446,7 +446,7 @@ export class TransactionsPage implements OnInit, OnDestroy {
     if (transaction.status === "PAID") return "Pago";
 
     const card = this.cards().find((item) => item.id === transaction.cardId);
-    if (!card) return transaction.cardId ? "Na fatura" : "Pendente";
+    if (!card) return transaction.cardId ? "Na fatura" : "Previsto";
 
     // A parcelada só está paga depois da última parcela, e isso quem diz é a API.
     if (Number(transaction.installmentsCount ?? 1) > 1) return "Na fatura";

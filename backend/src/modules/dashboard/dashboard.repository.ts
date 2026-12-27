@@ -55,9 +55,7 @@ export class DashboardRepository {
           gte: startDate,
           lt: endDate,
         },
-        status: {
-          not: "CANCELED",
-        },
+        status: view === "realized" ? "PAID" : { not: "CANCELED" },
         kind: {
           in: ["STANDARD", "SUBSCRIPTION_CHARGE"],
         },
@@ -141,14 +139,14 @@ export class DashboardRepository {
     });
   }
 
-  async getMonthlyCashFlow(workspaceId: string, startDate?: Date, endDate?: Date) {
+  async getMonthlyCashFlow(workspaceId: string, startDate: Date, endDate: Date) {
     return prisma.transaction.findMany({
       where: {
         workspaceId,
-        transactionDate: startDate && endDate ? {
+        transactionDate: {
           gte: startDate,
           lt: endDate,
-        } : undefined,
+        },
         status: {
           not: "CANCELED",
         },
@@ -172,7 +170,6 @@ export class DashboardRepository {
         type: true,
         amount: true,
         transactionDate: true,
-        cardId: true,
       },
       orderBy: {
         transactionDate: "asc",
@@ -181,7 +178,8 @@ export class DashboardRepository {
   }
 
   async getExpenseSummaryTransactions(workspaceId: string, startDate: Date, endDate: Date) {
-    const accountExpenses = await prisma.transaction.aggregate({
+    const accountExpenses = await prisma.transaction.groupBy({
+      by: ["status"],
       where: {
         workspaceId,
         type: "EXPENSE",
@@ -205,9 +203,13 @@ export class DashboardRepository {
       },
     });
 
+    const total = (expenses: typeof accountExpenses) =>
+      expenses.reduce((sum, item) => sum + Number(item._sum.amount ?? 0), 0);
+
     return {
-      realized: accountExpenses._sum.amount ?? 0,
-      accountExpenses: accountExpenses._sum.amount ?? 0,
+      // O que está previsto para os próximos dias ainda não saiu da conta.
+      realized: total(accountExpenses.filter((item) => item.status === "PAID")),
+      accountExpenses: total(accountExpenses),
     };
   }
 
@@ -231,6 +233,7 @@ export class DashboardRepository {
         ],
       },
       select: {
+        dueDate: true,
         totalAmount: true,
       },
       orderBy: {

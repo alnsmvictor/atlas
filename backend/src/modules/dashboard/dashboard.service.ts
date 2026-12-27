@@ -1,7 +1,7 @@
 import { dashboardRepository } from "./dashboard.repository";
 import { cardInvoicesService } from "../card-invoices/card-invoices.service";
 import { today } from "../../shared/utils/dates";
-import { subscriptionsService } from "../subscriptions/subscriptions.service";
+import { dueService } from "../due/due.service";
 
 interface DashboardPeriodInput {
   month?: string;
@@ -17,7 +17,7 @@ interface CategoryExpenseItem {
 
 export class DashboardService {
   async summary(workspaceId: string, period?: { startDate: Date; endDate: Date }) {
-    await subscriptionsService.processDueSubscriptions(workspaceId);
+    await dueService.run(workspaceId);
     await cardInvoicesService.refreshInvoiceStatuses(workspaceId);
     const accountsBalance = await dashboardRepository.getAccountsBalance(workspaceId);
     const transactionsSummary = await dashboardRepository.getTransactionsSummary(
@@ -85,34 +85,7 @@ export class DashboardService {
       requestedPeriod.endDate
     );
     const balancesByAccount = await dashboardRepository.getBalancesByAccount(workspaceId);
-    const monthlyCashFlowRaw = await dashboardRepository.getMonthlyCashFlow(workspaceId);
-    const monthlyMap = new Map<string, { month: string; income: number; expense: number; accountExpense: number }>();
-
-    monthlyCashFlowRaw.forEach((transaction) => {
-      const date = new Date(transaction.transactionDate);
-      const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-
-      const current = monthlyMap.get(month) ?? {
-        month,
-        income: 0,
-        expense: 0,
-        accountExpense: 0,
-      };
-
-      if (transaction.type === "INCOME") {
-        current.income += Number(transaction.amount);
-      }
-
-      if (transaction.type === "EXPENSE") {
-        current.expense += Number(transaction.amount);
-
-        if (!transaction.cardId) {
-          current.accountExpense += Number(transaction.amount);
-        }
-      }
-
-      monthlyMap.set(month, current);
-    });
+    const monthlyCashFlow = await this.getMonthlyCashFlow(workspaceId, requestedPeriod);
 
     const dashboardMonthKey = requestedPeriod.monthKey;
     const currentMonthAccountExpense = Math.max(0, Number(expenseSummaryTransactions.accountExpenses));
@@ -122,7 +95,7 @@ export class DashboardService {
     );
     const predictedExpense = currentMonthAccountExpense + cardInvoiceExpense;
     const expenseSummary = {
-      realized: currentMonthAccountExpense,
+      realized: expenseSummaryTransactions.realized,
       predicted: predictedExpense,
     };
     const normalizedSummary = {
@@ -134,11 +107,7 @@ export class DashboardService {
       summary: normalizedSummary,
       expensesByCategory,
       predictedExpensesByCategory,
-      monthlyCashFlow: Array.from(monthlyMap.values()).map(({ month, income, expense }) => ({
-        month,
-        income,
-        expense,
-      })),
+      monthlyCashFlow,
       recentTransactions,
       balancesByAccount,
       expenseSummary,
@@ -148,6 +117,27 @@ export class DashboardService {
       cardInvoiceExpense,
       selectedMonth: dashboardMonthKey,
     };
+  }
+
+  /** Um ano até o mês pedido. A fatura entra no mês em que vence, igual ao total de despesas. */
+  private async getMonthlyCashFlow(workspaceId: string, period: { startDate: Date; endDate: Date }) {
+    const startDate = new Date(period.startDate.getFullYear(), period.startDate.getMonth() - 11, 1);
+    const [transactions, invoices] = await Promise.all([
+      dashboardRepository.getMonthlyCashFlow(workspaceId, startDate, period.endDate),
+      dashboardRepository.getCardInvoicesForPeriod(workspaceId, startDate, period.endDate),
+    ]);
+    const months = new Map<string, { month: string; income: number; expense: number }>();
+    const add = (date: Date, type: "income" | "expense", amount: number) => {
+      const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+      const current = months.get(month) ?? { month, income: 0, expense: 0 };
+      current[type] += amount;
+      months.set(month, current);
+    };
+
+    transactions.forEach((item) => add(item.transactionDate, item.type === "INCOME" ? "income" : "expense", Number(item.amount)));
+    invoices.forEach((invoice) => add(invoice.dueDate, "expense", this.getInvoiceDisplayTotal(invoice)));
+
+    return [...months.values()].sort((first, second) => first.month.localeCompare(second.month));
   }
 
   private getCurrentPeriod() {

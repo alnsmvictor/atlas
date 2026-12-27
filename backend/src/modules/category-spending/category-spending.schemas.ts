@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { positiveMoney } from "../../shared/utils/money";
 
 const categorySpendingItemSchema = z.object({
   categoryId: z.string().uuid("Categoria invalida"),
@@ -8,7 +9,7 @@ const categorySpendingItemSchema = z.object({
 export const categorySpendingPlanSchema = z.object({
   referenceMonth: z.number().int().min(1, "Mes deve estar entre 1 e 12").max(12, "Mes deve estar entre 1 e 12"),
   referenceYear: z.number().int().min(2000, "Ano invalido").max(2100, "Ano invalido"),
-  baseAmount: z.number().positive("Valor-base deve ser maior que zero"),
+  baseAmount: positiveMoney("Valor-base deve ser maior que zero"),
   categories: z.array(categorySpendingItemSchema).min(1, "Informe pelo menos uma categoria"),
 }).superRefine((data, context) => {
   const categoryIds = new Set<string>();

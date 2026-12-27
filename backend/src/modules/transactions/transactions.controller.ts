@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 
+import { dueService } from "../due/due.service";
 import { AuthenticatedRequest } from "../../shared/types/authenticated-request";
 import { createTransactionSchema, updateTransactionSchema } from "./transactions.schemas";
 import { transactionsService } from "./transactions.service";
@@ -18,6 +19,7 @@ export class TransactionsController {
   async findAll(req: Request, res: Response) {
     const { workspaceId } = req as AuthenticatedRequest;
 
+    await dueService.run(workspaceId);
     const transactions = await transactionsService.findAll(workspaceId);
 
     return res.status(200).json(transactions);

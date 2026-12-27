@@ -67,7 +67,7 @@
       }
       <div class="fields fields--three">
         <label class="field whole" [class.field--invalid]="wasSubmitted() && dateError()">
-          <span>Data do investimento</span><span class="control control--date"><input type="date" formControlName="investmentDate" /><app-icon name="calendar-blank-fill" [size]="18" /></span>
+          <span>Data do investimento</span><span class="control control--date"><input type="date" formControlName="investmentDate" [max]="isEdit() ? null : today" /><app-icon name="calendar-blank-fill" [size]="18" /></span>
           @if (wasSubmitted() && dateError(); as error) { <small animate.enter="error-enter">{{ error }}</small> }
         </label>
         <label class="field"><span>Vencimento</span><span class="control control--date"><input type="date" formControlName="maturityDate" [class.is-empty]="!value().maturityDate" /><app-icon name="calendar-blank-fill" [size]="18" /></span></label>

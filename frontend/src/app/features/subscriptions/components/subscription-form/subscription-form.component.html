@@ -37,7 +37,7 @@
             <span>Categoria</span>
             <span class="control control--select">
               <select formControlName="categoryId" [class.is-empty]="!value().categoryId">
-                @if (canHaveNoCategory()) { <option value="">Sem categoria</option> }
+                <option value="">Sem categoria</option>
                 @for (category of expenseCategories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }
               </select>
               <app-icon name="caret-down-bold" [size]="14" />

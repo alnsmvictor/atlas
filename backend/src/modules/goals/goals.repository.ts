@@ -7,10 +7,11 @@ export class GoalsRepository {
     data: {
       workspaceId: string;
       name: string;
-      description?: string;
+      description?: string | null;
       targetAmount: number;
       currentAmount: number;
-      dueDate?: Date;
+      status: "ACTIVE" | "COMPLETED" | "CANCELED";
+      dueDate?: Date | null;
       color?: string;
       icon?: string;
     },
@@ -36,11 +37,11 @@ export class GoalsRepository {
     id: string,
     data: {
       name: string;
-      description?: string;
+      description?: string | null;
       targetAmount: number;
       currentAmount: number;
       status: "ACTIVE" | "COMPLETED" | "CANCELED";
-      dueDate?: Date;
+      dueDate?: Date | null;
       color?: string;
       icon?: string;
     },

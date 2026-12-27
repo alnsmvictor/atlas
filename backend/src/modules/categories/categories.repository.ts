@@ -64,6 +64,25 @@ export class CategoriesRepository {
             data,
         });
     }
+
+    async isInUse(id: string) {
+        const category = await prisma.category.findUnique({
+            where: {
+                id,
+            },
+            select: {
+                _count: {
+                    select: {
+                        transactions: true,
+                        subscriptions: true,
+                        spendingPlanItems: true,
+                    },
+                },
+            },
+        });
+
+        return Object.values(category?._count ?? {}).some((count) => count > 0);
+    }
 }
 
 export const categoriesRepository = new CategoriesRepository();

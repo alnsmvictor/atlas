@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 
+import { dueService } from "../due/due.service";
 import { AuthenticatedRequest } from "../../shared/types/authenticated-request";
 import { accountsService } from "./accounts.service";
 import { createAccountSchema, updateAccountSchema } from "./accounts.schemas";
@@ -17,6 +18,7 @@ export class AccountsController {
     async findAll(req: Request, res: Response) {
         const { workspaceId } = req as AuthenticatedRequest;
 
+        await dueService.run(workspaceId);
         const accounts = await accountsService.findAll(workspaceId);
 
         return res.status(200).json(accounts);

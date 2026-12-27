@@ -175,11 +175,7 @@ export class CategoryManagerComponent implements AfterViewInit {
         this.notice.set(`${payload.name} ${selected ? "foi atualizada" : "entrou na estante"}.`);
       },
       error: (error: HttpErrorResponse) =>
-        this.errorMessage.set(
-          error.status === 409
-            ? "Esta categoria já existe neste espaço."
-            : apiErrorMessage(error, "Não foi possível salvar a categoria. Tente de novo."),
-        ),
+        this.errorMessage.set(apiErrorMessage(error, "Não foi possível salvar a categoria. Tente de novo.")),
     });
   }
 

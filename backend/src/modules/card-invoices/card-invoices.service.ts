@@ -1,6 +1,7 @@
 import { Prisma, TransactionStatus } from "@prisma/client";
 import { prisma } from "../../shared/database/prisma";
 import { AppError } from "../../shared/errors/AppError";
+import { toCents } from "../../shared/utils/money";
 import { atNoon, today } from "../../shared/utils/dates";
 import { accountsRepository } from "../accounts/accounts.repository";
 import { cardsRepository } from "../cards/cards.repository";
@@ -49,8 +50,6 @@ export interface InvoiceBalance {
   status: InvoiceStatus;
   isOutdated: boolean;
 }
-
-const toCents = (value: unknown) => Math.round(Number(value ?? 0) * 100);
 
 export class CardInvoicesService {
   /**

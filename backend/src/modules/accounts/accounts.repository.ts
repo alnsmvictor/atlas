@@ -7,10 +7,10 @@ export class AccountsRepository {
         data: {
             workspaceId: string;
             name: string;
-            institution?: string;
+            institution?: string | null;
             type: "CHECKING" | "SAVINGS" | "INVESTMENT" | "CASH";
             currency: string;
-            description?: string;
+            description?: string | null;
             initialBalance: number;
             currentBalance: number;
             color?: string;
@@ -49,10 +49,10 @@ export class AccountsRepository {
         id: string,
         data: {
             name: string;
-            institution?: string;
+            institution?: string | null;
             type: "CHECKING" | "SAVINGS" | "INVESTMENT" | "CASH";
             currency: string;
-            description?: string;
+            description?: string | null;
             initialBalance: number;
             color?: string;
             icon?: string;

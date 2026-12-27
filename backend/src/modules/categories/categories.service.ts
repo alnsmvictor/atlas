@@ -7,7 +7,7 @@ export class CategoriesService {
     const categoryAlreadyExists = await categoriesRepository.findByName(workspaceId, data.name);
 
     if (categoryAlreadyExists) {
-      throw new AppError("Categoria já cadastrada neste workspace", 409);
+      throw new AppError("Categoria já cadastrada neste espaço", 409);
     }
 
     return categoriesRepository.create({
@@ -27,13 +27,17 @@ export class CategoriesService {
     const category = await categoriesRepository.findById(id, workspaceId);
 
     if (!category) {
-      throw new AppError("Categoria nao encontrada", 404);
+      throw new AppError("Categoria não encontrada", 404);
     }
 
     const categoryAlreadyExists = await categoriesRepository.findByName(workspaceId, data.name);
 
     if (categoryAlreadyExists && categoryAlreadyExists.id !== id) {
-      throw new AppError("Categoria ja cadastrada neste workspace", 409);
+      throw new AppError("Categoria já cadastrada neste espaço", 409);
+    }
+
+    if (category.type !== data.type && (await categoriesRepository.isInUse(id))) {
+      throw new AppError("Esta categoria já está em uso, então o tipo dela não pode mudar. Crie outra categoria.", 409);
     }
 
     return categoriesRepository.update(id, {
